@@ -1,7 +1,7 @@
 import { shuffle } from "lodash";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { imageList } from "./image";
+import { imageList } from "./assets/地標";
 
 const Background = styled.div`
   background-color: black;
@@ -15,19 +15,21 @@ const Background = styled.div`
 `;
 
 const ImageContainer = styled.img`
-  width: 35vmax;
+  width: 70vmax;
   object-fit: cover;
   object-position: center;
 `;
 
 export default function App() {
-  const [list, setList] = useState(shuffle(imageList));
+  const [list, setList] = useState(["", ...shuffle(imageList)]);
 
   useEffect(() => {
     if (list.length === 1) {
       setList((prev) => [...prev, ...shuffle(imageList)]);
     } else {
+      console.clear();
       console.log(list.length, list[0].match(/\/([^/]+)-\d+/)?.[1]);
+      console.log(list.length, list[1].match(/\/([^/]+)-\d+/)?.[1]);
     }
   }, [list]);
 

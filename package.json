@@ -1,5 +1,6 @@
 {
-  "name": "vite-project",
+  "name": "heureuse-heure",
+  "repository": "https://github.com/Donkey0322/heureuse-heure",
   "private": true,
   "version": "0.0.0",
   "type": "module",
