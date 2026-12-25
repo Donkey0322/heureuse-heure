@@ -1,11 +1,24 @@
-# Heureuse Heure — Real-time Game Release Specification
+# Heureuse Heure — Picture Quiz and Shared Room Specification
 
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
-**Version** 0.1, planning baseline, 2026-12-18  
-**Status** Proposed design and acceptance criteria. Multiplayer implementation pending.
+**Version** 0.3, planning baseline, 2026-12-25\
+**Status** Proposed design and acceptance criteria. M0 implemented locally. Multiplayer implementation pending. Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
-> [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. This specification defines the proposed first playable release. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
+> [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
+
+## Platform room contract
+
+A **room** owns the PIN, host, display grants, membership, join policy and expiry. A **match** is one playthrough of a selected game. A room can contain several finished matches and at most one active match. Keep each result until its retention deadline.
+
+1. The catalog exposes a stable game ID, localized title, description, modes, player limits and settings schema. The server validates availability and configuration on creation. A PIN or QR link resolves the active game automatically.
+2. Persist `Match(id, roomId, gameId, rulesVersion, settings, phase, version, startedAt, finishedAt)`. Move pack version and question order into the Picture Quiz match. Reference the match from rounds, scores, deadlines and events. Pin a roster per match and keep guest identity at room scope.
+3. Each registered game validates settings and commands, computes transitions and scores from explicit inputs, exposes the next deadline and produces audience-specific views. Shared services authenticate, lock, persist receipts, dispatch updates and authorize resync. The server selects the game from the persisted match.
+4. Include `matchId` on live commands, receipts, events and snapshots alongside room ID. The v1 examples below illustrate a single Picture Quiz match. Use the extended v2 envelope for multi-game rooms. Scope deduplication to actor, room, match and request. An authenticated retry of a committed command can recover its original receipt. Reject fresh commands for a prior match with `STALE_MATCH`.
+5. After completion the host can end the room, replay or choose another game. A version-checked host action creates a fresh match in the lobby, clears readiness and requests participation again. Retain the room PIN, grants and nicknames. Refresh each role's view and discard cached private game data. A stale timer can affect only its originating match.
+6. On resume fetch the current match ID before comparing versions. Replace the prior game view when the ID changes. Drop late events from previous matches. Ended rooms revoke the PIN and grants. A standalone rematch can still create a separate room.
+
+**Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 
 ## 1. Product goal
 
@@ -90,7 +103,7 @@ Identifiers are opaque and stable across reconnects. Persist instants in UTC and
 3. Only a revealed, valid round contributes points. Derive standings from eligible answers. A cached leaderboard must reconcile to that sum.
 4. A control version increments on each phase or settings change. Submission counts and presence updates travel separately to avoid invalidating host commands on every answer.
 5. Public projections exclude source keys, future clues, private grants, correctness and potential points until the relevant release phase. A player can read only their own receipt.
-6. A game can finish once. Opening a rematch creates a new room ID and a new history.
+6. A match can finish once. A standalone rematch creates a new room ID and history. An in-room replay creates a new match ID under the existing room.
 
 ### Example wire exchange
 
@@ -217,7 +230,8 @@ heureuse-heure/
 │   ├── web/                 host, display, player, solo, studio
 │   └── server/              HTTP, sockets, transactions, migrations, workers
 ├── packages/
-│   ├── game-core/           clock-independent rules with explicit time input
+│   ├── game-core/           shared match lifecycle and game registry
+│   ├── games/               picture-quiz and fishbowl rules and projections
 │   └── contracts/           runtime validation and audience projections
 ├── tests/
 │   ├── fixtures/            cleared five-question pack and expected scores
@@ -227,7 +241,8 @@ heureuse-heure/
 ├── infra/                   local dependencies, staging, release and rollback
 └── docs/
     ├── PROJECT_CONTEXT.md
-    └── REALTIME_GAME_SPEC.md
+    ├── REALTIME_GAME_SPEC.md
+    └── FISHBOWL_SPEC.md
 ```
 
 Introduce each boundary when it has an executable responsibility. Keep the rules independent of timers, sockets and storage. Keep the public projection schemas independent of authoring secrets.
@@ -236,13 +251,26 @@ Introduce each boundary when it has an executable responsibility. Keep the rules
 
 ### M0 — Reproducible baseline
 
-**Build** a pinned toolchain, clean install, working production bundle, type checks, lint and test runner. Scope terminal logging to development. Replace the release dependency on local images with a cleared five-question fixture.
+**Build** a pinned toolchain, clean install, working production bundle, type checks, lint and test runner. Scope terminal logging to development. Remove the release dependency on local images. Add a cleared fixture of five Fishbowl submissions. The five-question picture fixture moves to M2, where Picture Quiz first needs it.
 
 **Acceptance** — In a clean checkout, install from the lockfile, run checks and serve the production build. Verify the bundle contains no private collection, answer key or filename hints. Record exact commands in the repository.
 
+**Evidence** — Observed on 2026-12-25 on macOS with Node.js 22.24.0 and pnpm 11.1.2, in a copy of the working tree without `node_modules` or `dist`. The changes were not yet committed.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check      # type check, lint, tests, production build, bundle check
+pnpm preview    # serve the production build
+```
+
+- All steps passed, with four tests in two files. The served landing page rendered at 1280 and 500 pixels wide.
+- The bundle check compares file names and text in `dist` with the names of all 729 local photos and the fixture prompts. It passed on the real build. It failed as intended on a build with the slideshow's development guard removed.
+- Before the change, a clean clone passed type checks and lint and failed `vite build` on the terminal plugin.
+- Deployment to Vercel has not been tested.
+
 ### M1 — Rules and transactions
 
-**Build** the deterministic engine, schema validation, migrations and transactional command handlers. Use a controllable clock in rule tests and a real database for races.
+**Build** the deterministic engine, schema validation, migrations and transactional command handlers. Start with the shared room and match records and the Fishbowl rules. Add the Picture Quiz rules when that game begins. Use a controllable clock in rule tests and a real database for races.
 
 **Acceptance** — Check each stage boundary at minus one millisecond, exactly on it and plus one millisecond. Race duplicate answers, conflicting choices, host close and scheduler close. Recompute final scores from records. Test ties, voids and invalid role transitions.
 
@@ -277,7 +305,8 @@ All thresholds below are **proposed engineering targets**. Attach the revision, 
 | Scenario | Method | Initial acceptance target |
 |---|---|---|
 | Correctness | Compare a seeded reference simulation to committed answers, receipts and standings | Zero duplicate scores, lost acknowledged answers or unexplained score differences. |
-| Peak load | Two replicas, 20 rooms × 50 simulated players, five synchronized rounds. Send 80% of first attempts in the final two seconds. | Measure p50/p95/p99 from send to receipt. Aim for p95 ≤ 300 ms on a same-region run. Report timeouts, retries and late rejections separately. |
+| Fishbowl reconnect | Two replicas, 100 rooms × 10 simulated clients with turns in progress. Terminate one replica, so that about 500 clients reconnect together. | Zero lost or duplicate credits. Aim for p95 ≤ 5 seconds from termination to a usable snapshot. Report failures and maximum. |
+| Picture Quiz peak load | Two replicas, 20 rooms × 50 simulated players, five synchronized rounds. Send 80% of first attempts in the final two seconds. | Measure p50/p95/p99 from send to receipt. Aim for p95 ≤ 300 ms on a same-region run. Report timeouts, retries and late rejections separately. |
 | Recovery | Repeat post-commit interruption 30 times and measure from restored connectivity to a usable snapshot | Same receipt every time, p95 recovery ≤ 5 seconds. Report failures and maximum. |
 | Stage fairness | Record server boundary to visible clue on representative phones and compare across devices | Report p50/p95 skew, image failures and stage-specific rejection rates. Tune before setting a public target. |
 | Isolation | Request another room's state, another player's receipt, restricted actions and future assets in integration tests | Zero unauthorized reads or writes in the test matrix. |
@@ -314,7 +343,7 @@ Run a warm-up, at least three measured runs and a separate fault run. Report att
 1. **Gameplay** — Compare reveal durations and rewards with real players. Check whether early guesses feel worthwhile and wrong answers leave too much idle time.
 2. **Content** — Identify the first five cleared questions, decide how withdrawal is handled for historical recaps and review clue accessibility.
 3. **Identity and privacy** — Select host login, guest session lifetime, retention periods and recovery behavior across devices.
-4. **Deployment** — Choose provider, region, transport policy, database sizing, object storage, observability and monthly operating budget based on measured behavior.
+4. **Deployment** — Confirm the [proposed hosting](PROJECT_CONTEXT.md#hosting-and-cost), transport policy and database sizing with measured behavior. Choose object storage and observability.
 5. **Limits** — Validate maximum guests, PIN lifetime, upload bounds and per-host room limits. The synthetic workload establishes a test scenario only.
 6. **Fairness** — Examine how row-lock delay and network jitter affect stage boundaries. Document the authoritative cutoff in the player rules and revise it if the measurements warrant a change.
 

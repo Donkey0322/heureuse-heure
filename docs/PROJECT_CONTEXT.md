@@ -2,15 +2,26 @@
 
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
-**Project type** Browser-based picture quiz for live events  
-**Status** Local slideshow prototype, with a proposed multiplayer release  
-**Updated** 2026-12-18
+**Project type** Browser-based party game platform for live events\
+**Status** Reproducible web baseline (M0). Multiplayer release proposed, Fishbowl first  
+**Updated** 2026-12-25
 
-> This file describes the product, current repository and intended direction. [Real-time game specification](REALTIME_GAME_SPEC.md) defines the proposed first release, including game rules, message contracts, failure cases and acceptance tests. Use the specification for implementation details. Resolve conflicts between the two documents when decisions change.
+> This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
 
 ## 1. Product vision
 
-**Heureuse Heure（痾呵痾呵）** lets an organizer turn familiar photos into a live guessing game. A host runs the room, a projector shows the clues and guests answer on their phones. A visitor opening the public site alone can try five questions immediately.
+**Heureuse Heure（痾呵痾呵）** brings several party games together on one site. An organizer selects a game, adjusts its settings and opens a room. Guests scan a QR code or enter a PIN on their phones. The room takes each guest straight to the right game.
+
+### Game catalog
+
+Keep **「輸入房號」** visible alongside the game selection. Give each available game an original cover, short description, player requirements, equipment, estimated duration and supported actions. Enable an entry once its playable route is ready.
+
+| Game | What the group does | How the host prepares | Ways to play |
+|---|---|---|---|
+| 看圖猜題 (Picture Quiz) | Guess a location or person as a photo expands. | Pick a pack and set the pace. | Host a room or try five solo questions. |
+| Fishbowl | Contribute secret prompts, form teams and take turns giving clues. | Choose team sizes, submission quota and turn length. | Host a live group in earshot. |
+
+After the results, the host can select another game for the same room. Guests keep their nicknames and confirm participation again. Each match has its own rules, scores and recap. See the [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract).
 
 The first audience to test is organizers of Taiwanese campus events, company socials and community gatherings. Start with Traditional Chinese controls and content. A host should be able to prepare a session and run it without the developer in the room.
 
@@ -25,17 +36,20 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree inspected on 2026-12-18. A fresh checkout may differ.
+The following observations describe the working tree on 2026-12-25, after the M0 work.
 
-- [App.tsx](../src/App.tsx) shuffles local URLs, starts with a blank screen and advances by click or right arrow. It prints filename-derived hints for the current and next image. The browser owns the entire queue.
-- The local loader at `src/assets/地標/index.ts` eagerly imports image URLs. The working tree has 729 matching files across 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Only 地標 is wired into the app. File counts say nothing about unique questions or publication rights.
-- The five directories and `pnpm-lock.yaml` were untracked at inspection. The old image list and several older assets had pending deletions. Preserve the owner's work during migration. A clean build needs a small, redistributable fixture independent of these directories.
-- [package.json](../package.json) describes a single React 18, TypeScript and Vite app. The prior local check passed type checking and lint. Production bundling failed on the terminal plugin's virtual console import. An isolated build omitting that plugin succeeded. See [Vite configuration](../vite.config.ts).
-- Multiplayer services, a pack editor, persistence, automated game tests and a public environment are planned work. No capacity or recovery claim has been measured.
+- [App.tsx](../src/App.tsx) is a static landing page that lists the [game catalog](../src/catalog.ts). Both games are marked as in development. Room entry arrives with its working route in F0.
+- The original [slideshow](../src/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
+- The slideshow reads `src/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
+- **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
+- [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
+- Multiplayer services, a pack editor, persistence, game rules and a public environment are planned work. No capacity or recovery claim has been measured.
 
 ## 2. Two connected product workflows
 
-### A. Host studio and content publishing
+### A. Game selection and preparation
+
+The host chooses a game before seeing its settings. Fishbowl collects prompts from the room during setup. Picture Quiz offers a cleared starter pack and a studio for custom photos.
 
 An organizer uploads an authorized photo, frames three clues, writes four options, marks the answer and previews the question on a phone and projector. They save a draft, publish an immutable pack version for an allowed audience and open a room from that version.
 
@@ -52,15 +66,15 @@ Hosts may revise a draft during an event. Running rooms retain the choices, clue
 ### B. Live rooms and public play
 
 ```text
-Host opens room -> projector shows QR and temporary PIN
+Host picks game -> opens room -> projector shows QR and temporary PIN
                 -> players join with nicknames
-                -> rounds, reveal and standings
-                -> final results and host recap
+                -> game-specific setup, play and scoring
+                -> results -> switch games or end room
 
 Public visitor -> five-question solo session -> results -> play again or host
 ```
 
-The projector is a read-only audience view. The host can see controls and submission counts privately. A phone shows the player's own answer receipt. After a reconnect each screen gets a fresh view appropriate to its role. Solo play reuses the same published content rules and scoring engine.
+The projector is a read-only audience view. In Picture Quiz the host can see controls and submission counts privately. A phone shows the player's own answer receipt. After a reconnect each screen gets a fresh view appropriate to its role. Solo play reuses the same published content rules and scoring engine.
 
 **Demo success** means a host can create a question, play it with a live audience, recover an interrupted submission and show why the player received exactly one score. A separate repeatable load run supplies the evidence for scale.
 
@@ -71,16 +85,39 @@ The projector is a read-only audience view. The host can see controls and submis
 | Outcome | Owner goal | A playable online project with a substantial technical demonstration. |
 | Interaction | Owner direction | Real-time social play and an adjustable host interface. Use an original visual design. |
 | Web | Existing foundation | Keep React, TypeScript and Vite. Split host, display, player and solo views. |
-| Game | Proposed | Progressive reveal with one irreversible four-choice answer per round. |
+| Catalog | Owner direction | Multiple selectable games with shared hosting and joining. |
+| Release order | Owner direction | Fishbowl first. Picture Quiz follows on the same room service. |
+| Fishbowl | Proposed | Team turns, private prompts and host adjudication. |
+| Picture Quiz | Proposed | Progressive reveal with one irreversible four-choice answer per round. |
 | Runtime | Proposed | Node.js and Socket.IO, with versioned commands and role-specific snapshots. |
 | Consistency | Proposed | PostgreSQL transactions own timing decisions, submissions, scores and the outbox. |
-| Cross-instance delivery | Proposed | Two application replicas in the demo environment and a Redis Streams adapter. |
+| Cross-instance delivery | Owner direction | Keep the two-replica recovery demonstration with a Redis Streams adapter. Run one replica for ordinary use. |
+| Web hosting | Owner direction | Vercel at `heureuse.donkeylee.com`. |
+| Service hosting | Proposed | Render in Singapore at `api.heureuse.donkeylee.com`, next to its database. |
 | Authoring | Proposed | Private originals, derived clue images, explicit audience scope and immutable versions. |
 | Verification | Proposed | Deterministic rule tests, real database races, multi-browser journeys, controlled failure and load runs. |
 
-Hosting provider, identity provider, object store, framework for HTTP routes, package manager version and monitoring vendor remain open. Choose them against the release tests in the specification. Record any significant change to this baseline with its rationale.
+Identity provider, object store, framework for HTTP routes and monitoring vendor remain open. The repository pins pnpm and Node.js in `package.json`. Choose them against the release tests in the specification. Record any significant change to this baseline with its rationale.
+
+### Hosting and cost
+
+Vercel serves the static web client. Socket.IO, turn deadlines and the outbox worker need a long-running process, and the recovery demonstration needs a specific replica to terminate. Run those on Render. Keep the service and database in the same region.
+
+| Setup | Contents | Estimated monthly cost |
+|---|---|---|
+| Development and first playtests | Free service and free PostgreSQL | $0 |
+| Live events | One service at $7, PostgreSQL at $6 | About $13 |
+| Recovery demonstration and load runs | Two services, PostgreSQL at $6, Redis at about $10 | About $30 |
+
+Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB. The Redis price comes from a third-party summary, and the terms of the Vercel plan still need checking. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
+
+- A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
+- Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
+- Measure round trips from Taiwanese mobile networks after the first deployment. Verify whether the load balancer keeps a client on one replica. If it does not, allow only the WebSocket transport.
 
 ## 4. Product behavior and data principles
+
+Every game uses shared room identity, versioned match rules, private role views and durable outcomes. Each game defines its timing, inputs and scoring. The following examples apply to Picture Quiz.
 
 - **The host controls pacing.** Choose the pack, number of questions and stage duration in the lobby. During the game the host can close a question early, void it or advance after the reveal. Make the scoring consequence visible before voiding.
 - **Players can trust the receipt.** Show pending, accepted, rejected and reconnecting states. An accepted answer survives a reload. A lost receipt can be recovered. Award points by stage and explain the outcome after reveal.
@@ -97,22 +134,36 @@ heureuse-heure/
 │   ├── web/                  React views and pack editor
 │   └── server/               HTTP, Socket.IO, scheduling and outbox delivery
 ├── packages/
-│   ├── game-core/            deterministic rules and scoring
+│   ├── game-core/            shared match lifecycle and game registry
+│   ├── games/                picture-quiz and fishbowl rules and projections
 │   └── contracts/            validated wire formats and public projections
 ├── tests/                    multi-client, failure and load scenarios
 ├── infra/                    reproducible runtime and release configuration
 └── docs/
     ├── PROJECT_CONTEXT.md
-    └── REALTIME_GAME_SPEC.md
+    ├── REALTIME_GAME_SPEC.md
+    └── FISHBOWL_SPEC.md
 ```
 
 This is a proposed TypeScript workspace. The current entry point is [src/main.tsx](../src/main.tsx). Move it when the workspace has a working build and a tested replacement for local image loading. Keep the public client dependency graph free of server-only answer data. Introduce directories as they gain runnable code.
 
 ## 6. First release roadmap
 
+Fishbowl ships first. M0 and the shared parts of M1 serve both games. F0–F4 are the [Fishbowl milestones](FISHBOWL_SPEC.md#6-delivery-and-acceptance).
+
+| Step | Work | Result |
+|---|---|---|
+| 1 | M0 | A reproducible build and test baseline. |
+| 2 | M1 with the Fishbowl rules | Rooms, receipts and scoring proven against a real database. |
+| 3 | F0–F2 | A complete Fishbowl game, playtested on one replica. |
+| 4 | F3 | Recovery across two replicas and a load report. |
+| 5 | M1 with the Picture Quiz rules, then M2–M5 and F4 | Picture Quiz and game switching in the same room. |
+
+Step 3 may open to invited groups before F3 passes. Claim cross-replica recovery only after step 4. The table below describes the outcomes of the shared and Picture Quiz milestones.
+
 | Milestone | Observable outcome |
 |---|---|
-| **M0 — Reproducible baseline** | A clean checkout builds with a cleared fixture and no private images. |
+| **M0 — Reproducible baseline** | A clean checkout builds with a cleared fixture and no private images. Implemented locally on 2026-12-25. |
 | **M1 — Rules and transactions** | Boundary-time tests and concurrent submissions produce a single explainable result. |
 | **M2 — Playable room** | A host, display and phones finish a game. A solo visitor completes five questions. |
 | **M3 — Recovery across instances** | A lost receipt and terminated replica leave a recoverable room and correct scores. |
@@ -131,14 +182,14 @@ Invite three organizers with upcoming events to run sessions independently. Obse
 | Progressive reveal creates a real choice | Answer distribution and accuracy by stage, player interviews | Tune crop difficulty, duration and rewards. |
 | Hosts return for recurring events | Repeat sessions on distinct dates and requests for shared editing | Evaluate team workspaces, reusable themes and event history. |
 
-Later experiments include team play, audience polls and alternate reveal formats. Billing, public matchmaking and a creator marketplace require separate product validation.
+Measure game selection, second-game starts in the same room and participant drop-off during game switches. Later experiments include audience polls and alternate reveal formats. Billing, public matchmaking and a creator marketplace require separate product validation.
 
 ## 8. Instructions to Codex
 
-1. Read both documents in `docs/` and inspect the working tree before implementing a milestone. Distinguish the existing prototype, proposed decisions and verified results.
+1. Read the project context and relevant specifications in `docs/` and inspect the working tree before implementing a milestone. Distinguish the existing prototype, proposed decisions and verified results.
 2. Preserve local media and pending edits. Exercise public builds from a clean fixture and inspect generated assets for unintended content.
 3. Keep scoring deterministic and server-authoritative. Validate commands and test both successful and interrupted paths.
 4. Update these documents together when changing a rule, contract, release target or milestone. Record exact verification commands and observed results with the implementation.
 5. Keep production data, live credentials and destructive failure injection out of routine tests. Use an isolated environment for load and recovery demonstrations.
 
-**North-star goal** — An organizer can turn a photo into a memorable live round, and every player can trust the result even after a connection drops.
+**North-star goal** — An organizer can gather guests once, run different games and explain each result even after a connection drops.

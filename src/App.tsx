@@ -1,51 +1,70 @@
-import { shuffle } from "lodash";
-import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { imageList } from "./assets/地標";
+import { catalog } from "./catalog";
 
-const Background = styled.div`
-  background-color: black;
-  width: 100vw;
-  height: 100vh;
-  position: fixed;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0px;
+const Page = styled.main`
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 3rem 1.25rem;
+  background-color: #14213d;
+  color: #fdf6e3;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  line-height: 1.6;
 `;
 
-const ImageContainer = styled.img`
-  width: 70vmax;
-  object-fit: cover;
-  object-position: center;
+const Content = styled.div`
+  max-width: 44rem;
+  margin: 0 auto;
+`;
+
+const Title = styled.h1`
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  line-height: 1.2;
+`;
+
+const GameList = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const GameCard = styled.li`
+  padding: 1.25rem;
+  border: 1px solid #52618a;
+  border-radius: 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+`;
+
+const Status = styled.p`
+  margin: 0.25rem 0 0;
+  color: #fca311;
+  font-weight: 600;
 `;
 
 export default function App() {
-  const [list, setList] = useState(["", ...shuffle(imageList)]);
-
-  useEffect(() => {
-    if (list.length === 1) {
-      setList((prev) => [...prev, ...shuffle(imageList)]);
-    } else {
-      console.clear();
-      console.log(list.length, list[0].match(/\/([^/]+)-\d+/)?.[1]);
-      console.log(list.length, list[1].match(/\/([^/]+)-\d+/)?.[1]);
-    }
-  }, [list]);
-
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => {
-      if (event.code === "ArrowRight") setList((prev) => prev.slice(1));
-    };
-    document.addEventListener("keydown", listener);
-    return () => {
-      document.removeEventListener("keydown", listener);
-    };
-  }, []);
-
   return (
-    <Background onClick={() => setList((prev) => prev.slice(1))}>
-      <ImageContainer src={list[0]} alt="" />
-    </Background>
+    <Page>
+      <Content>
+        <Title>痾呵痾呵</Title>
+        <p>選一個遊戲、開一個房間，大家用手機掃碼就能一起玩。</p>
+        <GameList>
+          {catalog.map((game) => (
+            <GameCard key={game.id}>
+              <h2>{game.title}</h2>
+              {!game.available && <Status>製作中</Status>}
+              <p>{game.description}</p>
+              <div>人數：{game.players}</div>
+              <div>器材：{game.equipment}</div>
+            </GameCard>
+          ))}
+        </GameList>
+      </Content>
+    </Page>
   );
 }
