@@ -1,8 +1,8 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 0.3, proposed rules for playtesting, 2026-12-25\
-**Status** Rules and transactions implemented and tested locally (M1). Screens and live updates pending. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
+**Version** 0.4, proposed rules for playtesting, 2026-12-25\
+**Status** Rules and transactions (M1), room creation and joining (F0) implemented and tested locally. Teams, prompts and turns have no screens yet. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
@@ -87,6 +87,25 @@ Keep hidden text and contributor IDs out of room broadcasts, public receipts, an
 Record the time to first turn, incomplete submissions, pass frequency, disputed credits and how often a group chooses a second game. Measure Fishbowl workloads separately from synchronized Picture Quiz submissions.
 
 **Release order** — M0 and the shared room work in M1 come first. Invited groups may playtest on one replica after F2. F3 is required before claiming recovery across replicas. A restart of the single replica must still restore the room from the database.
+
+**F0 evidence** — Observed on 2026-12-25 on macOS with Chrome. Phones were emulated. No real phone has been tested.
+
+```sh
+pnpm db:up
+pnpm test:db     # includes 12 tests against a running HTTP and Socket.IO server
+pnpm test:e2e    # 3 browser journeys in the installed Chrome
+```
+
+| Acceptance condition | Test |
+|---|---|
+| Configure a room | The host sets the quota before opening the room and changes the turn length in the lobby. Guests see the change without reloading. |
+| Join by QR and PIN | One phone opens the link decoded from the code's pixels. Another types the PIN on the home page. |
+| Unavailable games | An unknown ID and the unfinished Picture Quiz are refused by the server. The page explains an unknown ID. |
+| Invalid settings | Refused by the form, by room creation and by the lobby command. |
+| Interrupted requests | The answers to creating and joining were dropped once. Trying again found the same room and guest. |
+| Reload and restart | Host and guest reload into the same room. In a manual run, a setting saved while the API restarted was applied once it was back. |
+
+The catalog keeps Fishbowl marked as in development. Its room button appears only on the development server until F2 is complete.
 
 ## 7. Playtest decisions
 

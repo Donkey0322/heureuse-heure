@@ -2,8 +2,8 @@
 
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
-**Version** 0.4, planning baseline, 2026-12-25\
-**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. Network service and screens pending. Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
+**Version** 0.5, planning baseline, 2026-12-25\
+**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and joining screens are implemented for Fishbowl, see its [F0 evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
 > [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
 
@@ -19,6 +19,10 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
 6. On resume fetch the current match ID before comparing versions. Replace the prior game view when the ID changes. Drop late events from previous matches. Ended rooms revoke the PIN and grants. A standalone rematch can still create a separate room.
 7. Each device generates a random session token and stores it before asking to create or join a room. Repeating the request with that token returns the same room or guest, so a lost response cannot create a duplicate. The server stores only a hash of the token.
 8. Append every accepted command and applied deadline to a private log with its actor, authoritative time and random seed. Replaying the log through the pinned rules version must reproduce the stored state. Delete the log with the match, because it contains guest submissions.
+9. Create and join rooms with `POST /api/rooms` and `POST /api/rooms/join`. Everything after that uses one Socket.IO connection, authenticated by the session token. It allows only the WebSocket transport, so a client may reconnect to any replica.
+10. A committed change adds a notification that names only the room. The server then sends each connected device a complete snapshot projected for its role. Devices replace their view and never merge partial updates. A periodic sweep delivers notifications left by a stopped process.
+11. Without an acknowledgement a client repeats the same command envelope until it learns the outcome.
+12. Limit wrong PINs and new rooms per network address. Successful joins do not count, because guests at an event often share one address. The counters are local to each process.
 
 **Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 
@@ -275,7 +279,7 @@ pnpm test:db    # transactions against PostgreSQL, 20 tests
 
 Eighteen deliberate faults were introduced one at a time in a disposable copy, such as removing the row lock, reading the clock before the lock or leaking a scene to other players. The tests caught all of them.
 
-A command takes nine database round trips, six of them while it holds the match lock. No load has been measured. Killing a server process and dispatching the outbox belong to F3 and F0.
+A command takes nine database round trips, six of them while it holds the match lock. No load has been measured. Killing a server process belongs to F3.
 
 ### M2 — Playable room
 

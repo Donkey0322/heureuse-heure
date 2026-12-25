@@ -96,8 +96,8 @@ export async function commitEvent(
        INSERT INTO match_event (match_id, seq, event, created_at)
        VALUES ($1, $5, $9, to_timestamp($8::float8 / 1000.0))
      ), notified AS (
-       INSERT INTO outbox (room_id, match_id, seq, version, created_at)
-       VALUES ($10, $1, $5, $4, to_timestamp($8::float8 / 1000.0))
+       INSERT INTO outbox (room_id, created_at)
+       VALUES ($10, to_timestamp($8::float8 / 1000.0))
      )
      UPDATE match
      SET state = $2, phase = $3, version = $4, seq = $5,

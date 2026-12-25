@@ -1,0 +1,124 @@
+import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
+import { GameError } from "../modules/games/error.ts";
+import type { ErrorCode } from "../types/protocol.ts";
+import type { Database } from "./db/database.ts";
+import { createRateLimit } from "./rateLimit.ts";
+import { createRoom, joinRoom } from "./services/rooms.ts";
+
+export type HttpOptions = {
+  /** Web client origin, when it differs from this server's. */
+  clientOrigin?: string | undefined;
+  /** Whether a reverse proxy sets X-Forwarded-For. */
+  trustProxy?: boolean;
+  /** Called after a request changed a room. */
+  onChange: () => void;
+};
+
+const MAX_BODY_BYTES = 16 * 1024;
+const MINUTE = 60_000;
+
+const statusOf: Partial<Record<ErrorCode, number>> = {
+  FORBIDDEN: 403,
+  GAME_UNAVAILABLE: 404,
+  RATE_LIMITED: 429,
+  ROOM_FULL: 409,
+  ROOM_NOT_FOUND: 404,
+  UNAVAILABLE: 503,
+};
+
+function send(response: ServerResponse, status: number, body: unknown) {
+  response.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw new GameError("INVALID_COMMAND");
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new GameError("INVALID_COMMAND");
+  }
+}
+
+export function createHttpHandler(
+  database: Database,
+  { clientOrigin, trustProxy = false, onChange }: HttpOptions
+): RequestListener {
+  const roomsCreated = createRateLimit(20, MINUTE);
+  // Guests at an event often share one address, so only wrong PINs count.
+  const wrongPins = createRateLimit(60, MINUTE);
+
+  const addressOf = (request: IncomingMessage) => {
+    // The proxy appends the address it saw. Earlier entries can be forged.
+    const forwarded = trustProxy
+      ? String(request.headers["x-forwarded-for"] ?? "").split(",").at(-1)
+      : undefined;
+    return forwarded?.trim() || request.socket.remoteAddress || "unknown";
+  };
+
+  const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> = {
+    "GET /api/health": async () => {
+      await database.pool.query("SELECT 1");
+      return { status: "ok" };
+    },
+
+    "POST /api/rooms": async (request) => {
+      const address = addressOf(request);
+      if (roomsCreated.exceeded(address)) throw new GameError("RATE_LIMITED");
+      const room = await createRoom(database, await readJson(request));
+      roomsCreated.record(address);
+      return room;
+    },
+
+    "POST /api/rooms/join": async (request) => {
+      const address = addressOf(request);
+      if (wrongPins.exceeded(address)) throw new GameError("RATE_LIMITED");
+      try {
+        const guest = await joinRoom(database, await readJson(request));
+        onChange();
+        return guest;
+      } catch (error) {
+        if (error instanceof GameError && error.code === "ROOM_NOT_FOUND") {
+          wrongPins.record(address);
+        }
+        throw error;
+      }
+    },
+  };
+
+  const handle = async (request: IncomingMessage, response: ServerResponse) => {
+    if (clientOrigin) {
+      response.setHeader("Access-Control-Allow-Origin", clientOrigin);
+      response.setHeader("Vary", "Origin");
+      if (request.method === "OPTIONS") {
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        response.writeHead(204).end();
+        return;
+      }
+    }
+    const path = request.url?.split("?")[0];
+    const route = routes[`${request.method} ${path}`];
+    if (!route) return send(response, 404, { code: "NOT_FOUND" });
+    try {
+      send(response, 200, await route(request));
+    } catch (error) {
+      if (error instanceof GameError) {
+        const { code, details } = error;
+        return send(response, statusOf[code] ?? 400, { code, details });
+      }
+      console.error("Request failed", request.method, path, error);
+      send(response, 503, { code: "UNAVAILABLE" });
+    }
+  };
+
+  return (request, response) => void handle(request, response);
+}

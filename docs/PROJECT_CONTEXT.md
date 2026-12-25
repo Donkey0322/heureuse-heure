@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Web baseline (M0) and Fishbowl rules with transactions (M1). No playable game yet  
+**Status** Fishbowl rooms can be opened and joined locally (F0). No playable game yet  
 **Updated** 2026-12-25
 
 > This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
@@ -36,15 +36,15 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree on 2026-12-25, after the M0 work and the Fishbowl part of M1.
+The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1 and F0.
 
-- [App.tsx](../src/app/App.tsx) is a static landing page that lists the [game catalog](../src/constants/catalog.ts). Both games are marked as in development. Room entry arrives with its working route in F0.
+- [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's lobby and the guest's page. Both games are marked as in development.
 - The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
 - The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
 - **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
-- The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the server code without a build step. It does not listen on a network port yet. Section 5 describes the directories.
-- HTTP and Socket.IO endpoints, game screens, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
+- The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. Section 5 describes the directories.
+- Screens for teams, prompts and turns, a projector view, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
 
 ## 2. Two connected product workflows
 
@@ -114,7 +114,8 @@ Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 pe
 
 - A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
-- Measure round trips from Taiwanese mobile networks after the first deployment. Verify whether the load balancer keeps a client on one replica. If it does not, allow only the WebSocket transport.
+- Measure round trips from Taiwanese mobile networks after the first deployment. Sockets use only the WebSocket transport, so the load balancer need not keep a client on one replica.
+- The API reads `DATABASE_URL`, `PORT`, `CLIENT_ORIGIN` and `TRUST_PROXY`. The web build reads `VITE_API_URL`. [vercel.json](../vercel.json) serves the client for every path, so that join links open directly.
 
 ## 4. Product behavior and data principles
 

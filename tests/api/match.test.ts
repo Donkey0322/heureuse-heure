@@ -54,7 +54,7 @@ describe("a whole match", () => {
     ).toMatchObject({ code: "STALE_MATCH" });
 
     const snapshot = await room.snapshot();
-    expect(snapshot).toMatchObject({ matchId: a.matchId, seq: 0 });
+    expect(snapshot).toMatchObject({ matchId: a.matchId });
     expect(snapshot.participants).toHaveLength(5);
     expect(await room.view()).toMatchObject({ phase: "LOBBY", scores: [] });
     const { stored } = await replayMatch(test.database, room.matchId);

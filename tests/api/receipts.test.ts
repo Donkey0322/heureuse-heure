@@ -69,6 +69,14 @@ describe("receipts", () => {
     const room = await prepared();
     const { turnId } = await room.startTurn();
     const before = await room.snapshot();
+    const countNotifications = async () => {
+      const { rows } = await test.database.pool.query(
+        "SELECT count(*)::int AS n FROM outbox WHERE room_id = $1",
+        [room.roomId]
+      );
+      return rows[0].n;
+    };
+    const notifications = await countNotifications();
     const envelope = room.envelope("credit", {
       turnId,
       sceneRevision: 1,
@@ -85,11 +93,8 @@ describe("receipts", () => {
     await pool.query("ALTER TABLE command_receipt DROP CONSTRAINT injected");
 
     expect(await room.snapshot()).toEqual(before);
-    const { rows } = await pool.query(
-      "SELECT count(*)::int AS n FROM outbox WHERE match_id = $1",
-      [room.matchId]
-    );
-    expect(rows[0].n).toBe(before.seq);
+    expect(await countNotifications()).toBe(notifications);
+    await expectReplayMatches(room);
     expectAccepted(await executeCommand(test.database, room.host, envelope));
   });
 });

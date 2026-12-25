@@ -18,6 +18,13 @@ export default defineConfig(({ command, mode }) => ({
     hmr: {
       overlay: false,
     },
+    // The browser talks to one origin, so phones need only this port.
+    proxy: Object.fromEntries(
+      ["/api", "/socket.io"].map((path) => [
+        path,
+        { target: process.env.API_TARGET ?? "http://127.0.0.1:3001", ws: true },
+      ])
+    ),
   },
   test: {
     include: ["tests/{app,modules}/**/*.test.{ts,tsx}"],

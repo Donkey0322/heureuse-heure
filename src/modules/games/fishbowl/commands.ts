@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { countCharacters } from "../../../utils/text.ts";
+import { settingsLimits } from "./limits.ts";
 
 const id = z.string().min(1).max(64);
 const version = z.int().nonnegative();
@@ -15,11 +16,13 @@ export const part = z.enum(["place", "action"]);
 export type Part = z.infer<typeof part>;
 export const parts = part.options;
 
+const limited = (limits: { min: number; max: number; default: number }) =>
+  z.int().min(limits.min).max(limits.max).default(limits.default);
+
 export const settingsSchema = z.strictObject({
-  /** Most place-and-action pairs that one participant may submit. */
-  maxPairs: z.int().min(1).max(5).default(1),
-  turnSeconds: z.int().min(15).max(180).default(45),
-  turnsPerTeam: z.int().min(1).max(10).default(2),
+  maxPairs: limited(settingsLimits.maxPairs),
+  turnSeconds: limited(settingsLimits.turnSeconds),
+  turnsPerTeam: limited(settingsLimits.turnsPerTeam),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

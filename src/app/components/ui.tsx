@@ -1,0 +1,108 @@
+import type { ReactNode } from "react";
+import styled from "styled-components";
+
+const Background = styled.main`
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 2rem 1.25rem 3rem;
+  background-color: #14213d;
+  color: #fdf6e3;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  line-height: 1.6;
+
+  *:focus-visible {
+    outline: 3px solid #fca311;
+    outline-offset: 2px;
+  }
+`;
+
+const Content = styled.div`
+  max-width: 56rem;
+  margin: 0 auto;
+`;
+
+export const Page = ({ children }: { children: ReactNode }) => (
+  <Background>
+    <Content>{children}</Content>
+  </Background>
+);
+
+export const Title = styled.h1`
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  line-height: 1.2;
+`;
+
+export const Card = styled.section`
+  padding: 1.25rem;
+  border: 1px solid #52618a;
+  border-radius: 0.75rem;
+
+  h2 {
+    margin: 0 0 0.5rem;
+  }
+`;
+
+export const Columns = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1.5rem;
+`;
+
+export const Button = styled.button`
+  min-height: 3rem;
+  padding: 0.5rem 1.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: #fca311;
+  color: #14213d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+`;
+
+export const Field = styled.label`
+  display: block;
+  margin-bottom: 1rem;
+  font-weight: 600;
+
+  input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3rem;
+    margin-top: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #52618a;
+    border-radius: 0.5rem;
+    background-color: #fdf6e3;
+    color: #14213d;
+    font: inherit;
+  }
+
+  small {
+    color: #c5cde3;
+    font-weight: 400;
+  }
+`;
+
+const Notice = styled.p`
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #fca311;
+  background-color: #1f2f55;
+`;
+
+export const ErrorNotice = ({ children }: { children: ReactNode }) => (
+  <Notice role="alert">{children}</Notice>
+);
+
+export const StatusNotice = ({ children }: { children: ReactNode }) => (
+  <Notice role="status">{children}</Notice>
+);

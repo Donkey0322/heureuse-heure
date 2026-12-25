@@ -7,8 +7,15 @@ import {
   sessionToken,
 } from "../../modules/protocol/schemas.ts";
 import type { Actor, Role } from "../../types/game.ts";
+import type {
+  CreatedRoom,
+  JoinedRoom,
+  Participant,
+  RoomSnapshot,
+} from "../../types/room.ts";
 import { type Client, type Database, transaction } from "../db/database.ts";
-import { insertMatch, lockMatch, reconcileMatch } from "./matches.ts";
+import { insertMatch, lockMatch } from "./matches.ts";
+import { notifyRoom } from "./outbox.ts";
 
 // Provisional limits, to be confirmed by playtests.
 const ROOM_LIFETIME_MS = 12 * 60 * 60 * 1000;
@@ -87,13 +94,6 @@ export async function listPlayers(
   return rows.map(({ id }) => id);
 }
 
-export type CreatedRoom = {
-  roomId: string;
-  pin: string;
-  matchId: string;
-  participantId: string;
-};
-
 /** Opens a room. Repeating the call with the same host token returns it. */
 export async function createRoom(
   database: Database,
@@ -153,8 +153,6 @@ async function insertRoom(client: Client, now: number) {
   throw new Error("Could not find a free PIN");
 }
 
-export type JoinedRoom = { roomId: string; participantId: string };
-
 /** Joins a room. Repeating the call with the same token returns the guest. */
 export async function joinRoom(
   database: Database,
@@ -196,6 +194,7 @@ export async function joinRoom(
     );
     // The token already belongs to a host or to another room.
     if (!rows[0]) throw new GameError("FORBIDDEN");
+    await notifyRoom(client, roomId, now);
     return { roomId, participantId: rows[0].id };
   });
 }
@@ -243,41 +242,81 @@ export async function startNextMatch(
       now,
       match.id
     );
+    await notifyRoom(client, session.roomId, now);
     return { matchId };
   });
 }
 
-/** Everything one device needs to draw its screen after connecting. */
-export async function getSnapshot(database: Database, token: string) {
+export type LoadedRoom = {
+  open: boolean;
+  /** Projects the room for one of its participants. */
+  snapshotFor(actor: Actor): RoomSnapshot;
+};
+
+/**
+ * Reads a room once, to be projected for each of its devices. A turn past its
+ * deadline already appears closed, even if no worker has recorded that yet.
+ */
+export async function loadRoom(
+  database: Database,
+  roomId: string
+): Promise<LoadedRoom> {
   return transaction(database, async (client) => {
-    const session = await authenticate(client, token);
-    const locked = (await lockMatch(
-      client,
-      session.roomId,
-      session.activeMatchId
-    ))!;
-    const now = await database.clock(client);
-    requireOpen(session, now);
-    const match = await reconcileMatch(client, locked, now);
-    const { rows: participants } = await client.query<{
-      id: string;
-      role: Role;
-      nickname: string | null;
+    const { rows } = await client.query<{
+      pin: string;
+      closes_at: number;
+      match_id: string;
+      game_id: string;
+      state: unknown;
+      participants: Participant[];
     }>(
-      `SELECT id, role, nickname FROM participant
-       WHERE room_id = $1 ORDER BY position`,
-      [session.roomId]
+      `SELECT pin, match.id AS match_id, game_id, state,
+              (extract(epoch FROM coalesce(ended_at, expires_at)) * 1000)::float8
+                AS closes_at,
+              (SELECT jsonb_agg(jsonb_build_object(
+                        'id', id, 'role', role, 'nickname', nickname
+                      ) ORDER BY position)
+               FROM participant WHERE room_id = room.id) AS participants
+       FROM room JOIN match ON match.id = active_match_id
+       WHERE room.id = $1`,
+      [roomId]
     );
+    const row = rows[0];
+    if (!row) throw new GameError("ROOM_NOT_FOUND");
+    const now = await database.clock(client);
+    const game = getGame(row.game_id);
+    const state = game.reconcile(row.state, now);
     return {
-      v: 2 as const,
-      serverTimeMs: now,
-      roomId: session.roomId,
-      me: session.actor,
-      participants,
-      matchId: match.id,
-      gameId: match.game.id,
-      seq: match.seq,
-      view: match.game.view(match.state, session.actor),
+      open: row.closes_at > now,
+      snapshotFor: (actor) => ({
+        v: 2,
+        serverTimeMs: now,
+        roomId,
+        pin: row.pin,
+        me: actor,
+        participants: row.participants,
+        matchId: row.match_id,
+        gameId: game.id,
+        view: game.view(state, actor),
+      }),
     };
   });
+}
+
+/** Identifies a device by its session token. */
+export async function getSession(
+  database: Database,
+  token: string
+): Promise<Session> {
+  return transaction(database, (client) => authenticate(client, token));
+}
+
+export async function getSnapshot(
+  database: Database,
+  token: string
+): Promise<RoomSnapshot> {
+  const { roomId, actor } = await getSession(database, token);
+  const room = await loadRoom(database, roomId);
+  if (!room.open) throw new GameError("ROOM_EXPIRED");
+  return room.snapshotFor(actor);
 }

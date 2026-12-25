@@ -1,5 +1,7 @@
 export const errorCodes = [
   "UNAUTHENTICATED",
+  "UNAVAILABLE",
+  "RATE_LIMITED",
   "FORBIDDEN",
   "INVALID_COMMAND",
   "INVALID_SETTINGS",
