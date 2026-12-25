@@ -7,23 +7,22 @@ const WEB_PORT = 5199;
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
+  fullyParallel: true,
+  workers: 3,
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     channel: "chrome",
-    locale: "zh-TW",
+    locale: "en-US",
     trace: "retain-on-failure",
+    // Everything is local, so waiting longer only delays a failure.
+    actionTimeout: 8_000,
   },
   projects: [{ name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
   webServer: [
     {
-      command: "node src/api/main.ts",
+      command: "node tests/e2e/server.ts",
       url: `http://localhost:${API_PORT}/api/health`,
-      env: {
-        PORT: String(API_PORT),
-        DATABASE_URL:
-          process.env.TEST_DATABASE_URL ??
-          "postgres://heureuse:heureuse@localhost:54329/heureuse",
-      },
+      env: { PORT: String(API_PORT) },
     },
     {
       command: `pnpm exec vite --port ${WEB_PORT} --strictPort`,

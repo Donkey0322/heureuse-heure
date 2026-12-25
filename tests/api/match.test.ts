@@ -44,10 +44,10 @@ describe("a whole match", () => {
     await expectReplayMatches(room);
 
     // A duplicate switch, and a request left over from the finished match.
-    const next = { finishedMatchId: room.matchId, gameId: "fishbowl" };
+    const next = { token: room.host, finishedMatchId: room.matchId, gameId: "fishbowl" };
     const [a, b] = await Promise.all([
-      startNextMatch(test.database, room.host, next),
-      startNextMatch(test.database, room.host, next),
+      startNextMatch(test.database, next),
+      startNextMatch(test.database, next),
     ]);
     expect(a).toEqual(b);
     expect(
@@ -60,6 +60,55 @@ describe("a whole match", () => {
     expect(await room.view()).toMatchObject({ phase: "LOBBY", scores: [] });
     const { stored } = await replayMatch(test.database, room.matchId);
     expect(stored).toMatchObject({ phase: "FINISHED" });
+  });
+
+  it("ties after a pass, partial credit and a correction, and replays", async () => {
+    const room = await prepared();
+    const credit = (turnId: string, sceneRevision: number, part: string) =>
+      room.send(room.host, "credit", { turnId, sceneRevision, part });
+
+    // Team A passes, then guesses both parts early.
+    const first = await room.startTurn();
+    const { turnId } = first;
+    expectAccepted(
+      await room.send(first.performer, "pass", { turnId, sceneRevision: 1 })
+    );
+    expect(await credit(turnId, 1, "place")).toMatchObject({
+      code: "STALE_SCENE",
+    });
+    expectAccepted(await credit(turnId, 2, "place"));
+    expectAccepted(await credit(turnId, 2, "action"));
+    expect((await room.view()).scores).toEqual([3, 0]);
+    // The host misheard one of them, which also costs the bonus.
+    await room.hostSend("correct", {
+      turnId,
+      part: "action",
+      credited: false,
+      reason: "聽錯了",
+    });
+    expect((await room.view()).scores).toEqual([1, 0]);
+
+    // Team B guesses one part before the time runs out.
+    const second = await room.startTurn();
+    expectAccepted(await credit(second.turnId, 1, "place"));
+    test.time.now = second.deadlineAt;
+    expect(await credit(second.turnId, 1, "action")).toMatchObject({
+      code: "TURN_CLOSED",
+    });
+    await room.refresh();
+    await room.hostSend("advance");
+
+    expect(await room.view()).toMatchObject({
+      phase: "FINISHED",
+      passesLeft: [0, 1],
+      scores: [1, 1],
+      ranks: [1, 1],
+      turns: [
+        { points: 1, closeReason: "complete", corrections: [{ part: "action" }] },
+        { points: 1, closeReason: "deadline", corrections: [] },
+      ],
+    });
+    await expectReplayMatches(room);
   });
 });
 

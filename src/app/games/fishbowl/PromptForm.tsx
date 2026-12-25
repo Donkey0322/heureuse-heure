@@ -1,6 +1,5 @@
 import { type FormEvent, useState } from "react";
-import type { Part } from "../../../modules/games/fishbowl/commands.ts";
-import { MAX_PROMPT_CHARACTERS } from "../../../modules/games/fishbowl/limits.ts";
+import { MAX_PROMPT_CHARACTERS, parts } from "../../../modules/games/fishbowl/limits.ts";
 import type { View } from "../../../modules/games/fishbowl/view.ts";
 import { countCharacters } from "../../../utils/text.ts";
 import {
@@ -11,11 +10,7 @@ import {
   StatusNotice,
 } from "../../components/ui.tsx";
 import { type Send, useAction } from "../../lib/useAction.ts";
-
-const fields: { part: Part; label: string; example: string }[] = [
-  { part: "place", label: "地點", example: "例如：電影院" },
-  { part: "action", label: "動作", example: "例如：刷牙" },
-];
+import { text } from "../../text.ts";
 
 type Props = {
   slot: number;
@@ -35,11 +30,11 @@ export function PromptForm({ slot, stored, send }: Props) {
     place: countCharacters(texts.place.trim()),
     action: countCharacters(texts.action.trim()),
   };
-  const valid = fields.every(
-    ({ part }) => lengths[part] > 0 && lengths[part] <= MAX_PROMPT_CHARACTERS
+  const valid = parts.every(
+    (part) => lengths[part] > 0 && lengths[part] <= MAX_PROMPT_CHARACTERS
   );
-  const changed = fields.some(
-    ({ part }) => texts[part].trim() !== (stored?.[part] ?? "")
+  const changed = parts.some(
+    (part) => texts[part].trim() !== (stored?.[part] ?? "")
   );
 
   const submit = (event: FormEvent) => {
@@ -54,15 +49,15 @@ export function PromptForm({ slot, stored, send }: Props) {
   };
 
   return (
-    <Card aria-label={`第 ${slot + 1} 題`}>
-      <h2>第 {slot + 1} 題</h2>
+    <Card aria-label={text.collecting.prompt(slot + 1)}>
+      <h2>{text.collecting.prompt(slot + 1)}</h2>
       <form onSubmit={submit}>
-        {fields.map(({ part, label, example }) => (
+        {parts.map((part) => (
           <Field key={part}>
-            {label}
+            {text.partNames[part]}
             <input
               autoComplete="off"
-              placeholder={example}
+              placeholder={text.collecting.examples[part]}
               value={texts[part]}
               disabled={busy || done}
               onChange={(event) =>
@@ -71,19 +66,22 @@ export function PromptForm({ slot, stored, send }: Props) {
             />
             {lengths[part] > MAX_PROMPT_CHARACTERS && (
               <small role="alert">
-                太長了，最多 {MAX_PROMPT_CHARACTERS} 個字，現在有{" "}
-                {lengths[part]} 個字。
+                {text.collecting.tooLong(MAX_PROMPT_CHARACTERS, lengths[part])}
               </small>
             )}
           </Field>
         ))}
         <Button type="submit" disabled={!valid || !changed || busy || done}>
-          {busy ? "送出中…" : stored ? "更新" : "送出"}
+          {busy
+            ? text.collecting.sending
+            : stored
+              ? text.collecting.update
+              : text.collecting.send}
         </Button>
       </form>
       {stored && (
         <StatusNotice>
-          {changed ? "修改還沒送出。" : "已送出。鎖定前都可以改。"}
+          {changed ? text.collecting.edited : text.collecting.stored}
         </StatusNotice>
       )}
       <RejectionNotice rejection={rejection} />

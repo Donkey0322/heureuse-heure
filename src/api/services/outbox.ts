@@ -14,7 +14,7 @@ export async function notifyRoom(client: Client, roomId: string, now: number) {
 /**
  * Publishes pending notifications and returns how many. If the process stops
  * before the commit they stay pending, so a room may be published twice but
- * never missed.
+ * never missed. A room that fails stays pending without holding up the others.
  */
 export async function dispatchOutbox(
   database: Database,
@@ -26,13 +26,22 @@ export async function dispatchOutbox(
        ORDER BY id LIMIT ${BATCH} FOR UPDATE SKIP LOCKED`
     );
     if (rows.length === 0) return 0;
+    const published = new Set<string>();
     await Promise.all(
-      [...new Set(rows.map((row) => row.room_id))].map(publish)
+      [...new Set(rows.map((row) => row.room_id))].map(async (roomId) => {
+        try {
+          await publish(roomId);
+          published.add(roomId);
+        } catch (error) {
+          console.error("Could not update room", roomId, error);
+        }
+      })
     );
+    const done = rows.filter((row) => published.has(row.room_id));
     await client.query(
       "UPDATE outbox SET dispatched_at = clock_timestamp() WHERE id = ANY($1)",
-      [rows.map((row) => row.id)]
+      [done.map((row) => row.id)]
     );
-    return rows.length;
+    return done.length;
   });
 }

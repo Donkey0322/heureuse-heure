@@ -26,6 +26,13 @@ export const createRoomRequest = z.strictObject({
 });
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 
+export const nextMatchRequest = z.strictObject({
+  token: sessionToken,
+  finishedMatchId: id,
+  gameId: id,
+  settings: z.unknown().optional(),
+});
+
 export const joinRoomRequest = z.strictObject({
   pin: z.string().regex(/^\d{6}$/),
   nickname: z

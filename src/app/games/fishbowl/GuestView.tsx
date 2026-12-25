@@ -1,40 +1,55 @@
-import type { View } from "../../../modules/games/fishbowl/view.ts";
-import type { RoomSnapshot } from "../../../types/room.ts";
-import { Card, Columns, Title } from "../../components/ui.tsx";
-import type { Send } from "../../lib/useAction.ts";
+import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
+import {
+  Button,
+  Card,
+  Columns,
+  RejectionNotice,
+  StatusNotice,
+  Title,
+} from "../../components/ui.tsx";
+import { type Send, useAction } from "../../lib/useAction.ts";
+import { text } from "../../text.ts";
+import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
-import { teamNames } from "./teams.ts";
+import {
+  FinalResult,
+  Scene,
+  Scoreboard,
+  Timer,
+  TurnHeading,
+  TurnResult,
+} from "./TurnParts.tsx";
 
-type Props = { snapshot: RoomSnapshot<View>; send: Send };
+type StepProps = { snapshot: Snapshot; send: Send };
+type Props = StepProps & { serverNow: () => number };
+type TurnProps = { turn: TurnView; send: Send };
 
-function Lobby({ snapshot }: Props) {
-  const { me, participants, pin, view } = snapshot;
-  const guests = participants.filter(({ role }) => role === "player");
-  const { settings } = view;
+function Lobby({ snapshot }: { snapshot: Snapshot }) {
+  const { maxPairs, turnsPerTeam, turnSeconds } = snapshot.view.settings;
   return (
     <>
       <Title>Fishbowl</Title>
       <p>
-        <strong>{guests.find(({ id }) => id === me.id)?.nickname}</strong>
-        ，你已經加入了，等關主開始。
+        <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
+        {text.lobby.guestWaiting}
       </p>
       <Columns>
         <Card>
-          <h2>這場怎麼玩</h2>
-          <div>每人最多出 {settings.maxPairs} 題</div>
-          <div>每隊 {settings.turnsPerTeam} 回合</div>
-          <div>每回合 {settings.turnSeconds} 秒</div>
+          <h2>{text.lobby.rules}</h2>
+          <div>{text.lobby.maxPairs(maxPairs)}</div>
+          <div>{text.lobby.turns(turnsPerTeam)}</div>
+          <div>{text.lobby.seconds(turnSeconds)}</div>
         </Card>
         <Card>
-          <h2>已加入 {guests.length} 人</h2>
-          <div>房號 {pin}</div>
+          <h2>{text.lobby.joined(guestsOf(snapshot).length)}</h2>
+          <div>{text.join.room(snapshot.pin)}</div>
         </Card>
       </Columns>
     </>
   );
 }
 
-function Collecting({ snapshot, send }: Props) {
+function Collecting({ snapshot, send }: StepProps) {
   const { matchId, view } = snapshot;
   const { maxPairs } = view.settings;
   const own = view.ownSubmissions;
@@ -44,19 +59,17 @@ function Collecting({ snapshot, send }: Props) {
   const empty = slots.find((slot) => !own.some((pair) => pair.slot === slot));
   return (
     <>
+      <p>{text.collecting.howTo}</p>
       <p>
-        每題寫一個地點和一個動作。遊戲會把不同人的地點和動作混在一起，變成要比手畫腳的題目。
+        <strong>{text.collecting.progress(own.length, maxPairs)}</strong>
+        {own.length === 0 && ` ${text.collecting.private}`}
+        {own.length > 0 && empty !== undefined && ` ${text.collecting.optional}`}
       </p>
       <p>
-        <strong>
-          已交 {own.length} 題，最多 {maxPairs} 題
-        </strong>
-        {own.length > 0 && empty !== undefined && "。想到再出，不用交滿。"}
-        {own.length === 0 && "。其他人和關主都看不到你寫了什麼。"}
-      </p>
-      <p>
-        全部 {counts.length} 人中，{counts.filter((n) => n > 0).length}{" "}
-        人已經交題。
+        {text.collecting.others(
+          counts.filter((n) => n > 0).length,
+          counts.length
+        )}
       </p>
       <Columns>
         {slots
@@ -77,30 +90,175 @@ function Collecting({ snapshot, send }: Props) {
   );
 }
 
-export function GuestView({ snapshot, send }: Props) {
-  const { me, participants, view } = snapshot;
-  if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} send={send} />;
+function GetReady({ turn, send }: TurnProps) {
+  const { busy, rejection, run } = useAction(send);
+  return (
+    <Card>
+      <h2>{text.play.yourTurn}</h2>
+      <p>{text.play.howToGive}</p>
+      {turn.ready ? (
+        <StatusNotice>{text.play.waitForHost}</StatusNotice>
+      ) : (
+        <Button
+          disabled={busy}
+          onClick={() => void run({ type: "fishbowl.ready", turnId: turn.id })}
+        >
+          {text.play.imReady}
+        </Button>
+      )}
+      <RejectionNotice rejection={rejection} />
+    </Card>
+  );
+}
 
-  const team = view.teams.findIndex((ids) => ids.includes(me.id));
-  if (team === -1) {
+function GiveClues({
+  turn,
+  send,
+  canPass,
+}: TurnProps & { canPass: boolean }) {
+  const { busy, done, rejection, run } = useAction(send);
+  return (
+    <Card aria-label={text.play.scene}>
+      <Scene turn={turn} />
+      <p>{text.play.doNotSay}</p>
+      {canPass && (
+        <>
+          <Button
+            disabled={busy || done}
+            onClick={() =>
+              void run({
+                type: "fishbowl.pass",
+                turnId: turn.id,
+                sceneRevision: turn.sceneRevision,
+              })
+            }
+          >
+            {text.play.pass}
+          </Button>
+          <p>
+            <small>{text.play.passHint}</small>
+          </p>
+        </>
+      )}
+      <RejectionNotice rejection={rejection} />
+    </Card>
+  );
+}
+
+function CurrentTurn({
+  snapshot,
+  send,
+  serverNow,
+  turn,
+}: Props & { turn: TurnView }) {
+  const { me, view } = snapshot;
+  const performing = turn.performerId === me.id;
+  const teamName = text.teamNames[turn.team]!;
+
+  if (view.phase === "TURN_READY") {
+    return performing ? (
+      <GetReady turn={turn} send={send} />
+    ) : (
+      <Card>
+        {text.play.nextUp(nicknameOf(snapshot, turn.performerId), teamName)}
+      </Card>
+    );
+  }
+  if (view.phase === "ACTIVE") {
     return (
       <>
-        <Title>這場先觀戰</Title>
-        <p>分隊已經確定了，下一場就能一起玩。</p>
+        <Timer turn={turn} serverNow={serverNow} />
+        {performing ? (
+          <GiveClues
+            turn={turn}
+            send={send}
+            canPass={
+              view.passesLeft[turn.team]! > 0 &&
+              !turn.credited.place &&
+              !turn.credited.action
+            }
+          />
+        ) : (
+          <Card aria-label={text.play.scene}>
+            <h2>
+              {view.teams[turn.team]!.includes(me.id)
+                ? text.play.guess
+                : text.play.listen(teamName)}
+            </h2>
+            <Scene turn={turn} />
+          </Card>
+        )}
       </>
     );
   }
-  const teammates = participants.filter(
-    ({ id }) => id !== me.id && view.teams[team]!.includes(id)
+  return (
+    <Card>
+      <TurnResult turn={turn} />
+    </Card>
   );
+}
+
+export function GuestView({ snapshot, send, serverNow }: Props) {
+  const { me, view } = snapshot;
+  if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} />;
+
+  const team = view.teams.findIndex((ids) => ids.includes(me.id));
+  const turn = view.turns.at(-1);
+  const watching = team === -1 && (
+    <StatusNotice>{text.play.watching}</StatusNotice>
+  );
+
+  if (view.phase === "FINISHED") {
+    return (
+      <>
+        <FinalResult snapshot={snapshot} />
+        <Columns>
+          <Scoreboard snapshot={snapshot} />
+          <Card>{text.result.guestWaiting}</Card>
+        </Columns>
+      </>
+    );
+  }
+  if (turn) {
+    return (
+      <>
+        <TurnHeading snapshot={snapshot} />
+        {watching}
+        <Columns key={turn.id}>
+          <CurrentTurn
+            snapshot={snapshot}
+            send={send}
+            serverNow={serverNow}
+            turn={turn}
+          />
+          <Scoreboard snapshot={snapshot} />
+        </Columns>
+      </>
+    );
+  }
+  if (watching) {
+    return (
+      <>
+        <Title>Fishbowl</Title>
+        {watching}
+      </>
+    );
+  }
   return (
     <>
-      <Title>你在 {teamNames[team]}</Title>
-      <p>隊友：{teammates.map(({ nickname }) => nickname).join("、")}</p>
+      <Title>{text.collecting.yourTeam(text.teamNames[team]!)}</Title>
+      <p>
+        {text.collecting.teammates(
+          view.teams[team]!
+            .filter((id) => id !== me.id)
+            .map((id) => nicknameOf(snapshot, id))
+            .join(", ")
+        )}
+      </p>
       {view.phase === "COLLECTING" ? (
         <Collecting snapshot={snapshot} send={send} />
       ) : (
-        <p>題目都準備好了，等關主開始。</p>
+        <p>{text.play.guestReady}</p>
       )}
     </>
   );

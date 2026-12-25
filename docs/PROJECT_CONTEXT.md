@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Fishbowl rooms can be opened, joined and prepared with teams and prompts locally (F0, F1). No playable game yet  
+**Status** Fishbowl can be played from start to finish locally, on one replica (F0–F2). Not deployed  
 **Updated** 2026-12-25
 
 > This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
@@ -14,7 +14,7 @@
 
 ### Game catalog
 
-Keep **「輸入房號」** visible alongside the game selection. Give each available game an original cover, short description, player requirements, equipment, estimated duration and supported actions. Enable an entry once its playable route is ready.
+Keep **Room code** entry visible alongside the game selection. Give each available game an original cover, short description, player requirements, equipment, estimated duration and supported actions. Enable an entry once its playable route is ready.
 
 | Game | What the group does | How the host prepares | Ways to play |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Keep **「輸入房號」** visible alongside the game selection. Give each avai
 
 After the results, the host can select another game for the same room. Guests keep their nicknames and confirm participation again. Each match has its own rules, scores and recap. See the [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract).
 
-The first audience to test is organizers of Taiwanese campus events, company socials and community gatherings. Start with Traditional Chinese controls and content. A host should be able to prepare a session and run it without the developer in the room.
+The first audience to test is organizers of Taiwanese campus events, company socials and community gatherings. The interface is in English by default. Add a Traditional Chinese version before testing with these groups. Guests can already write in any language. A host should be able to prepare a session and run it without the developer in the room.
 
 Example round — **「這是哪裡？」**
 
@@ -36,15 +36,16 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1, F0 and F1.
+The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1 and F0–F2.
 
-- [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's lobby and the guest's page. Both games are marked as in development.
+- [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's page and the guest's page. Fishbowl can be opened. Picture Quiz is marked as coming soon.
 - The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
 - The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
 - **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. Section 5 describes the directories.
-- Screens for turns, a projector view, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
+- All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
+- A projector view, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
 
 ## 2. Two connected product workflows
 

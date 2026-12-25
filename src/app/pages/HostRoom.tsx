@@ -10,10 +10,11 @@ import {
   StatusNotice,
 } from "../components/ui.tsx";
 import { HostView } from "../games/fishbowl/HostView.tsx";
+import { startNextMatch } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { clearHost, readHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
-import { messageFor } from "../messages.ts";
+import { text } from "../text.ts";
 
 const QrFrame = styled.div`
   max-width: 18rem;
@@ -40,21 +41,21 @@ function JoinCard({ pin }: { pin: string }) {
   const joinUrl = `${window.location.origin}/r/${pin}`;
   return (
     <Card>
-      <h2>掃碼加入</h2>
+      <h2>{text.host.scan}</h2>
       <QrFrame>
         <QRCodeSVG
           value={joinUrl}
           size={256}
           marginSize={2}
-          title={`加入房間 ${pin} 的 QR code`}
+          title={text.host.qrCode(pin)}
         />
       </QrFrame>
-      <div>或在首頁輸入房號</div>
+      <div>{text.host.orEnter}</div>
       <Pin>{pin}</Pin>
       <small>{joinUrl}</small>
       {["localhost", "127.0.0.1"].includes(window.location.hostname) && (
         <ErrorNotice>
-          你用 localhost 開啟，手機掃碼會連不上。請改用這台電腦的區網網址。
+          {text.host.localhostWarning}
         </ErrorNotice>
       )}
     </Card>
@@ -62,19 +63,19 @@ function JoinCard({ pin }: { pin: string }) {
 }
 
 function Room({ token }: { token: string }) {
-  const { snapshot, online, closed, send } = useRoom<View>(token);
+  const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
 
   if (closed) {
     return (
       <Page>
-        <ErrorNotice>{messageFor(closed)}</ErrorNotice>
+        <ErrorNotice>{text.error(closed)}</ErrorNotice>
         <Button
           onClick={() => {
             clearHost();
             navigate("/");
           }}
         >
-          回首頁
+          {text.backHome}
         </Button>
       </Page>
     );
@@ -82,17 +83,26 @@ function Room({ token }: { token: string }) {
   if (!snapshot) {
     return (
       <Page>
-        <StatusNotice>連線中…</StatusNotice>
+        <StatusNotice>{text.connecting}</StatusNotice>
       </Page>
     );
   }
 
   return (
     <Page>
-      {!online && <StatusNotice>連線中斷，正在重新連線…</StatusNotice>}
+      {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
       <HostView
         snapshot={snapshot}
         send={send}
+        serverNow={serverNow}
+        playAgain={() =>
+          startNextMatch({
+            token,
+            finishedMatchId: snapshot.matchId,
+            gameId: snapshot.gameId,
+            settings: snapshot.view.settings,
+          })
+        }
         joinCard={<JoinCard pin={snapshot.pin} />}
       />
     </Page>
@@ -104,8 +114,8 @@ export function HostRoom() {
   if (!session?.created) {
     return (
       <Page>
-        <ErrorNotice>這台裝置沒有開著的房間。</ErrorNotice>
-        <Button onClick={() => navigate("/")}>回首頁</Button>
+        <ErrorNotice>{text.host.noRoom}</ErrorNotice>
+        <Button onClick={() => navigate("/")}>{text.backHome}</Button>
       </Page>
     );
   }

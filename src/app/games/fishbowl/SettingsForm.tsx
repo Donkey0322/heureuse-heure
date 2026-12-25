@@ -2,16 +2,9 @@ import { type FormEvent, useState } from "react";
 import type { Settings } from "../../../modules/games/fishbowl/commands.ts";
 import { settingsLimits } from "../../../modules/games/fishbowl/limits.ts";
 import { Button, Field } from "../../components/ui.tsx";
+import { text } from "../../text.ts";
 
-const fields = [
-  {
-    name: "maxPairs",
-    label: "每人最多出幾題",
-    hint: "一題是一個地點加一個動作，可以少交",
-  },
-  { name: "turnsPerTeam", label: "每隊玩幾回合", hint: "" },
-  { name: "turnSeconds", label: "每回合幾秒", hint: "" },
-] as const;
+const fields = ["maxPairs", "turnsPerTeam", "turnSeconds"] as const;
 
 const defaults: Settings = {
   maxPairs: settingsLimits.maxPairs.default,
@@ -57,7 +50,7 @@ export function SettingsForm({
     const next = { ...values, [name]: value };
     setValues(next);
     const parsed = toSettings(next);
-    onEdited?.(fields.some((field) => parsed[field.name] !== initial[field.name]));
+    onEdited?.(fields.some((field) => parsed[field] !== initial[field]));
   };
 
   const submit = (event: FormEvent) => {
@@ -67,11 +60,11 @@ export function SettingsForm({
 
   return (
     <form onSubmit={submit}>
-      {fields.map(({ name, label, hint }) => {
+      {fields.map((name) => {
         const { min, max } = settingsLimits[name];
         return (
           <Field key={name}>
-            {label}
+            {text.settings.fields[name]}
             <input
               type="number"
               inputMode="numeric"
@@ -83,14 +76,12 @@ export function SettingsForm({
             />
             <small>
               {min}–{max}
-              {hint && `，${hint}`}
+              {name === "maxPairs" && `. ${text.settings.maxPairsHint}`}
             </small>
           </Field>
         );
       })}
-      <p>
-        兩隊共 {turns} 回合，光計時就要約 {minutes} 分鐘。
-      </p>
+      <p>{text.settings.estimate(turns, minutes)}</p>
       <Button type="submit" disabled={busy}>
         {submitLabel}
       </Button>

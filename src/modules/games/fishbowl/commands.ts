@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { countCharacters } from "../../../utils/text.ts";
-import { MAX_PROMPT_CHARACTERS, settingsLimits } from "./limits.ts";
+import { MAX_PROMPT_CHARACTERS, parts, settingsLimits } from "./limits.ts";
 
 const id = z.string().min(1).max(64);
 const version = z.int().nonnegative();
@@ -12,9 +12,7 @@ const promptText = z
   .refine((text) => countCharacters(text) <= MAX_PROMPT_CHARACTERS)
   .refine((text) => !/\p{Cc}/u.test(text));
 
-export const part = z.enum(["place", "action"]);
-export type Part = z.infer<typeof part>;
-export const parts = part.options;
+const part = z.enum(parts);
 
 const limited = (limits: { min: number; max: number; default: number }) =>
   z.int().min(limits.min).max(limits.max).default(limits.default);

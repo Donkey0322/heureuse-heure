@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 import type { Rejected } from "../../types/protocol.ts";
-import { messageFor } from "../messages.ts";
+import { text } from "../text.ts";
 
 const Background = styled.main`
   box-sizing: border-box;
@@ -70,6 +70,20 @@ export const Button = styled.button`
   }
 `;
 
+/** For actions other than the screen's main one. */
+export const PlainButton = styled.button`
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #52618a;
+  border-radius: 0.5rem;
+  background-color: #2b3d6b;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+`;
+
 export const Field = styled.label`
   display: block;
   margin-bottom: 1rem;
@@ -112,5 +126,5 @@ export const StatusNotice = ({ children }: { children: ReactNode }) => (
 /** Explains why the server refused a command. Renders nothing without one. */
 export const RejectionNotice = ({ rejection }: { rejection: Rejected | null }) =>
   rejection && (
-    <ErrorNotice>{messageFor(rejection.code, rejection.details)}</ErrorNotice>
+    <ErrorNotice>{text.error(rejection.code, rejection.details)}</ErrorNotice>
   );

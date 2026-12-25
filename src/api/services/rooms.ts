@@ -4,6 +4,7 @@ import { getGame } from "../../modules/games/index.ts";
 import {
   createRoomRequest,
   joinRoomRequest,
+  nextMatchRequest,
   sessionToken,
 } from "../../modules/protocol/schemas.ts";
 import type { Actor, Role } from "../../types/game.ts";
@@ -205,9 +206,9 @@ export async function joinRoom(
  */
 export async function startNextMatch(
   database: Database,
-  token: string,
-  request: { finishedMatchId: string; gameId: string; settings?: unknown }
+  input: unknown
 ): Promise<{ matchId: string }> {
+  const { token, ...request } = parse(nextMatchRequest, input);
   const game = getGame(request.gameId);
   const settings = game.parseSettings(request.settings);
 

@@ -19,7 +19,11 @@ export function useRoom<View>(token: string) {
   const [closed, setClosed] = useState<ErrorCode | null>(null);
   const socketRef = useRef<Socket<ServerEvents, ClientEvents> | null>(null);
 
+  /** Server time minus this device's time, in milliseconds. */
+  const clockOffset = useRef(0);
+
   useEffect(() => {
+    let firstOfConnection = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const socket: Socket<ServerEvents, ClientEvents> = io(API_URL || undefined, {
       transports: ["websocket"],
@@ -29,7 +33,15 @@ export function useRoom<View>(token: string) {
     });
     socketRef.current = socket;
 
+    socket.on("connect", () => (firstOfConnection = true));
     socket.on("snapshot", (next) => {
+      // Travel time only makes the server look earlier than it is, so the
+      // largest difference on a connection is the most accurate.
+      const offset = next.serverTimeMs - Date.now();
+      clockOffset.current = firstOfConnection
+        ? offset
+        : Math.max(clockOffset.current, offset);
+      firstOfConnection = false;
       setSnapshot(next as RoomSnapshot<View>);
       setOnline(true);
     });
@@ -91,5 +103,8 @@ export function useRoom<View>(token: string) {
     [roomId, matchId]
   );
 
-  return { snapshot, online, closed, send };
+  /** The time on the server's clock, whatever this device's clock says. */
+  const serverNow = useCallback(() => Date.now() + clockOffset.current, []);
+
+  return { snapshot, online, closed, send, serverNow };
 }

@@ -1,12 +1,14 @@
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { io, type Socket } from "socket.io-client";
 import { joinRoom } from "../../src/api/index.ts";
+import { transaction } from "../../src/api/db/database.ts";
+import { notifyRoom } from "../../src/api/services/outbox.ts";
 import { startServer } from "../../src/api/server.ts";
 import type { fishbowl } from "../../src/modules/games/index.ts";
 import type { CommandResult } from "../../src/types/protocol.ts";
 import type { ClientEvents, ServerEvents } from "../../src/types/realtime.ts";
 import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
-import { createTestDatabase, newToken } from "./harness.ts";
+import { createTestDatabase, newToken, Room } from "./harness.ts";
 
 type Snapshot = RoomSnapshot<ReturnType<typeof fishbowl.view>>;
 
@@ -166,6 +168,25 @@ it("delivers a change that this process was never told about", async () => {
   await host.until((snapshot) => countGuests(snapshot) === 1);
 });
 
+it("updates several rooms that changed at the same moment", async () => {
+  const rooms = await Promise.all([openRoom(), openRoom(), openRoom()]);
+  await Promise.all(rooms.map(({ host }) => host.until(() => true)));
+  await transaction(test.database, async (client) => {
+    for (const { room } of rooms) {
+      await client.query(
+        "UPDATE participant SET nickname = '新' WHERE room_id = $1",
+        [room.roomId]
+      );
+      await notifyRoom(client, room.roomId, test.time.now);
+    }
+  });
+  await Promise.all(
+    rooms.map(({ host }) =>
+      host.until(({ participants }) => participants[0]!.nickname === "新")
+    )
+  );
+});
+
 it.each([
   ["an unknown game", { gameId: "chess" }, 404, "GAME_UNAVAILABLE"],
   ["a listed but unfinished game", { gameId: "picture-quiz" }, 404, "GAME_UNAVAILABLE"],
@@ -221,4 +242,69 @@ it("turns away unknown sessions and ended rooms", async () => {
   const late = new Device((host.socket.auth as { token: string }).token);
   await expect.poll(() => late.ended).toBe("ROOM_EXPIRED");
   await expect.poll(() => late.socket.connected).toBe(false);
+});
+
+it("shows a live scene to the host and performer only, until time runs out", async () => {
+  const room = await (await Room.open(test.database)).prepare();
+  const host = new Device(room.host);
+  const [performer, teammate, opponent] = [...room.tokens.values()].map(
+    (token) => new Device(token)
+  ) as [Device, Device, Device];
+  const everyone = [host, performer, teammate, opponent];
+  const { deadlineAt } = await room.startTurn();
+  const inPhase = (phase: string) =>
+    Promise.all(
+      everyone.map((device) => device.until(({ view }) => view.phase === phase))
+    );
+  const sceneOf = ({ latest }: Device) => latest!.view.turns[0]!.scene;
+
+  await inPhase("ACTIVE");
+  expect(Object.keys(sceneOf(host))).toEqual(["place", "action"]);
+  expect(sceneOf(performer)).toEqual(sceneOf(host));
+  expect(sceneOf(teammate)).toEqual({});
+  expect(sceneOf(opponent)).toEqual({});
+
+  // Nobody sends anything. The server alone ends the turn.
+  test.time.now = deadlineAt;
+  await inPhase("REVIEW");
+  expect(sceneOf(opponent)).toEqual(sceneOf(host));
+  expect(opponent.latest!.view.turns[0]).toMatchObject({
+    closeReason: "deadline",
+    points: 0,
+  });
+});
+
+it("starts another match in the same room, once", async () => {
+  const room = await (await Room.open(test.database)).prepare();
+  const guestToken = [...room.tokens.values()][0]!;
+  const guest = new Device(guestToken);
+  const request = {
+    token: room.host,
+    finishedMatchId: room.matchId,
+    gameId: "fishbowl",
+    settings: { maxPairs: 2 },
+  };
+  const next = (fields: object = {}) =>
+    post("/api/rooms/next-match", { ...request, ...fields });
+
+  expect((await next()).body).toMatchObject({ code: "WRONG_PHASE" });
+  for (let turn = 0; turn < 2; turn++) {
+    const { turnId } = await room.startTurn();
+    await room.send(room.host, "close", { turnId });
+  }
+  await room.hostSend("advance");
+  expect((await next({ token: guestToken })).status).toBe(403);
+  expect((await next({ token: "x" })).body).toMatchObject({
+    code: "INVALID_COMMAND",
+  });
+
+  const [first, again] = [await next(), await next()];
+  expect(first.status).toBe(200);
+  expect(again.body).toEqual(first.body);
+  await guest.until(({ matchId }) => matchId === (first.body as { matchId: string }).matchId);
+  expect(guest.latest).toMatchObject({
+    pin: room.pin,
+    view: { phase: "LOBBY", settings: { maxPairs: 2 } },
+  });
+  expect(countGuests(guest.latest!)).toBe(4);
 });

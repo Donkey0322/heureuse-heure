@@ -1,8 +1,8 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 0.5, proposed rules for playtesting, 2026-12-25\
-**Status** Rules and transactions (M1), room creation and joining (F0) and team preparation (F1) implemented and tested locally. Turns have no screens yet. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
+**Version** 0.6, proposed rules for playtesting, 2026-12-25\
+**Status** Rules and transactions (M1), joining (F0), team preparation (F1) and live turns (F2) implemented and tested locally. A whole game can be played on one replica. The projector view is not built. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
@@ -26,7 +26,7 @@ Use a dedicated host in the first playtest. A projector is optional. The host's 
 ## 3. Proposed rules
 
 - Start with two teams of at least two players each, plus a host. Suggest balanced teams, allow host edits and show who still needs to submit. Guests joining after the roster freezes can watch until the next match.
-- The host sets the maximum number of place-and-action pairs each participant may submit. Default to one pair, 45 seconds per turn and two turns per team. Participants may submit fewer pairs than the maximum. Let the host adjust these settings until the prompt pool locks, so that a shortage of prompts can be fixed with fewer turns or a higher maximum. The maximum cannot drop below a slot already used. The QR code carries only the join link, and the phone reads the current settings from the server. Show how many players will give clues and the estimated playing time.
+- The host sets the maximum number of place-and-action pairs each participant may submit. Default to five pairs, 45 seconds per turn and two turns per team. Participants may submit fewer pairs than the maximum. Let the host adjust these settings until the prompt pool locks, so that a shortage of prompts can be fixed with fewer turns or a higher maximum. The maximum cannot drop below a slot already used. The QR code carries only the join link, and the phone reads the current settings from the server. Show how many players will give clues and the estimated playing time.
 - On roster lock, collect contributions privately. Trim input, reject blanks and duplicates within each category after normalization, allow edits until the host locks the pool and show completion counts publicly. Use plain text with a proposed 40-character limit per field.
 - Generate one unique scene per scheduled turn plus one spare per team. Each scene combines two different contributors. Use each component once at most. Validate capacity before starting. With four players and one pair each, suggest one turn per team plus one spare each. Offer more submissions or fewer turns if capacity is insufficient. Persist the actual assignments and order.
 - Alternate teams. Rotate through each team's players before repeating a clue giver. After the host advances from READY, the scheduled player presses 「準備好了」. The host starts the clock and the server releases the scene to the clue giver and host. The clue giver may speak or gesture and must avoid saying either hidden term.
@@ -119,7 +119,20 @@ pnpm test:e2e    # joining.spec.ts, in the installed Chrome
 
 Teams are suggested in join order. The host's changes stay on the host's device until the teams are locked. Locking teams and locking prompts cannot be undone.
 
-The catalog keeps Fishbowl marked as in development. Its room button appears only on the development server until F2 is complete.
+**F2 evidence** — Observed on 2026-12-25 with the same setup and commands. The browser journeys are in [playing.spec.ts](../tests/e2e/playing.spec.ts).
+
+| Acceptance condition | Test |
+|---|---|
+| A game with a pass, partial credit, a correction and a tie | Played in the browser by a host and four emulated phones, and again on the services with PostgreSQL. |
+| Replay the records and reconcile totals | The stored state equals the one rebuilt from the event log. |
+| Boundaries at halfway and at the deadline | Tested one millisecond before, on and after each boundary in the [rules](../tests/modules/fishbowl.test.ts). |
+| Turn ends without the host | The server closes it at the deadline and every screen shows the result. A phone whose clock is one hour wrong counts down correctly. |
+| Private scene | During a turn, snapshots of teammates and opponents contain no hidden part. |
+| Another match | The same room starts a new match with the same teams and settings. Repeated requests start only one. |
+
+This work found and fixed a defect from F0. When two rooms changed at the same moment, the server stopped sending updates to both and could not recover. [server.test.ts](../tests/api/server.test.ts) now covers it, and one failing room no longer holds up the others.
+
+The catalog offers Fishbowl from F2. A deployed website needs a running API before its room button works.
 
 ## 7. Playtest decisions
 

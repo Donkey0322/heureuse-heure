@@ -16,33 +16,33 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   page: host,
   browser,
 }) => {
-  await openRoom(host, { 每人最多出幾題: "3" });
+  await openRoom(host, { "Prompts per person": "3" });
 
   const scanned = await openPhone(browser);
   const link = await scanQrCode(host);
   await scanned.goto(link);
   await enterNickname(scanned, "小明");
-  await expect(scanned.getByText("每人最多出 3 題")).toBeVisible();
-  await expect(host.getByText("已加入 1 人")).toBeVisible();
+  await expect(scanned.getByText("Up to 3 prompts per person")).toBeVisible();
+  await expect(host.getByText("1 joined")).toBeVisible();
 
   const typed = await openPhone(browser);
   await typed.goto("/");
-  await typed.getByLabel("輸入房號").fill(link.split("/").at(-1)!);
-  await typed.getByRole("button", { name: "加入房間" }).click();
+  await typed.getByLabel("Room code").fill(link.split("/").at(-1)!);
+  await typed.getByRole("button", { name: "Join room" }).click();
   await enterNickname(typed, "小華");
-  await expect(host.getByText("已加入 2 人")).toBeVisible();
+  await expect(host.getByText("2 joined")).toBeVisible();
   await expect(host.getByRole("listitem")).toHaveText(["小明", "小華"]);
 
   // The host changes a setting while everyone watches.
-  await host.getByLabel("每回合幾秒").fill("60");
-  await host.getByRole("button", { name: "儲存設定" }).click();
-  await expect(host.getByText("已儲存。")).toBeVisible();
-  await expect(scanned.getByText("每回合 60 秒")).toBeVisible();
+  await host.getByLabel("Seconds per turn").fill("60");
+  await host.getByRole("button", { name: "Save settings" }).click();
+  await expect(host.getByText("Saved.")).toBeVisible();
+  await expect(scanned.getByText("60 seconds per turn")).toBeVisible();
 
   await Promise.all([host.reload(), scanned.reload()]);
-  await expect(host.getByText("已加入 2 人")).toBeVisible();
+  await expect(host.getByText("2 joined")).toBeVisible();
   await expect(scanned.getByText("小明")).toBeVisible();
-  await expect(scanned.getByText("已加入 2 人")).toBeVisible();
+  await expect(scanned.getByText("2 joined")).toBeVisible();
 });
 
 test("a lost answer does not create a second guest or room", async ({
@@ -62,37 +62,37 @@ test("a lost answer does not create a second guest or room", async ({
 
   await loseFirstAnswer(host, "**/api/rooms");
   await host.goto("/new/fishbowl");
-  await host.getByRole("button", { name: "開房間" }).click();
-  await expect(host.getByRole("alert")).toContainText("連不上伺服器");
-  await host.getByRole("button", { name: "開房間" }).click();
-  await expect(host.getByText("已加入 0 人")).toBeVisible();
+  await host.getByRole("button", { name: "Open room" }).click();
+  await expect(host.getByRole("alert")).toContainText("Could not reach the server");
+  await host.getByRole("button", { name: "Open room" }).click();
+  await expect(host.getByText("0 joined")).toBeVisible();
 
   const guest = await openPhone(browser);
   await loseFirstAnswer(guest, "**/api/rooms/join");
   await guest.goto(await scanQrCode(host));
-  await guest.getByLabel("你的暱稱").fill("小明");
-  await guest.getByRole("button", { name: "加入" }).click();
-  await expect(guest.getByRole("alert")).toContainText("連不上伺服器");
-  await expect(host.getByText("已加入 1 人")).toBeVisible();
+  await guest.getByLabel("Your nickname").fill("小明");
+  await guest.getByRole("button", { name: "Join" }).click();
+  await expect(guest.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(host.getByText("1 joined")).toBeVisible();
   await enterNickname(guest, "小明");
-  await expect(guest.getByText("已加入 1 人")).toBeVisible();
+  await expect(guest.getByText("1 joined")).toBeVisible();
 });
 
 test("explains a wrong PIN, an unknown game and bad settings", async ({
   page,
 }) => {
   await page.goto("/new/chess");
-  await expect(page.getByRole("alert")).toHaveText("找不到這個遊戲。");
+  await expect(page.getByRole("alert")).toHaveText("This game does not exist or is not ready yet.");
 
   await page.goto("/new/fishbowl");
-  await page.getByLabel("每回合幾秒").fill("5");
-  await page.getByRole("button", { name: "開房間" }).click();
+  await page.getByLabel("Seconds per turn").fill("5");
+  await page.getByRole("button", { name: "Open room" }).click();
   await expect(page).toHaveURL(/new\/fishbowl/);
-  await expect(page.getByLabel("每回合幾秒")).toHaveJSProperty(
+  await expect(page.getByLabel("Seconds per turn")).toHaveJSProperty(
     "validity.valid",
     false
   );
 
   await page.goto("/r/abc");
-  await expect(page.getByRole("alert")).toContainText("找不到這個房間");
+  await expect(page.getByRole("alert")).toContainText("There is no such room");
 });

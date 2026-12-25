@@ -45,5 +45,13 @@ export const joinRoom = (request: {
   token: string;
 }) => post<JoinedRoom>("/api/rooms/join", request);
 
+/** Repeating the call for the same finished match returns the same new one. */
+export const startNextMatch = (request: {
+  token: string;
+  finishedMatchId: string;
+  gameId: string;
+  settings: unknown;
+}) => post<{ matchId: string }>("/api/rooms/next-match", request);
+
 export const errorCodeOf = (error: unknown): ErrorCode =>
   error instanceof ApiError ? error.code : "UNAVAILABLE";

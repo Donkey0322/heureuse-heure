@@ -1,5 +1,6 @@
 import type { Actor } from "../../../types/game.ts";
-import { type Part, parts, type Settings } from "./commands.ts";
+import type { Settings } from "./commands.ts";
+import { type Part, parts } from "./limits.ts";
 import { rank, scoreTeams, scoreTurn } from "./scoring.ts";
 import type { Correction, Phase, State, Turn } from "./state.ts";
 

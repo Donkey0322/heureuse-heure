@@ -3,12 +3,11 @@ import { GameError } from "../error.ts";
 import {
   type Command,
   commandSchema,
-  parts,
   type Settings,
   settingsSchema,
 } from "./commands.ts";
 import { sceneCapacity, scenesNeeded } from "./capacity.ts";
-import { MIN_TEAM_SIZE, TEAM_COUNT } from "./limits.ts";
+import { MIN_TEAM_SIZE, parts, TEAM_COUNT } from "./limits.ts";
 import { buildScenes, groupByContributor } from "./scenes.ts";
 import type { Phase, State, Turn } from "./state.ts";
 import { view, type View } from "./view.ts";

@@ -2,6 +2,7 @@ import type * as Crypto from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import {
   createRoom,
+  dispatchOutbox,
   getSnapshot,
   joinRoom,
   startNextMatch,
@@ -87,7 +88,8 @@ it("keeps rooms apart and leaves switching to the host", async () => {
   });
   const [guest] = mine.tokens.values();
   await expect(
-    startNextMatch(test.database, guest!, {
+    startNextMatch(test.database, {
+      token: guest!,
       finishedMatchId: mine.matchId,
       gameId: "fishbowl",
     })
@@ -102,6 +104,27 @@ it("keeps late guests out of a frozen roster", async () => {
     code: "FORBIDDEN",
   });
   expect((await room.view(late)).phase).toBe("READY");
+});
+
+it("keeps a failed notification without holding up other rooms", async () => {
+  const [broken, fine] = await Promise.all([
+    Room.open(test.database),
+    Room.open(test.database),
+  ]);
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const dispatch = async (failing?: string) => {
+    const rooms: string[] = [];
+    await dispatchOutbox(test.database, async (roomId) => {
+      if (roomId === failing) throw new Error("lost connection");
+      rooms.push(roomId);
+    });
+    return rooms;
+  };
+  expect(await dispatch(broken.roomId)).toContain(fine.roomId);
+  expect(log).toHaveBeenCalledOnce();
+  log.mockRestore();
+  expect(await dispatch()).toEqual([broken.roomId]);
+  expect(await dispatch()).toEqual([]);
 });
 
 it("expires rooms and releases their PIN", async () => {

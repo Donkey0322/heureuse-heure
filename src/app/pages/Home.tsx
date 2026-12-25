@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
 import { Button, Card, Columns, Field, Page, Title } from "../components/ui.tsx";
 import { navigate } from "../lib/router.ts";
+import { text } from "../text.ts";
 
 const Status = styled.p`
   margin: 0;
@@ -25,39 +26,37 @@ export function Home() {
 
   return (
     <Page>
-      <Title>痾呵痾呵</Title>
-      <p>選一個遊戲、開一個房間，大家用手機掃碼就能一起玩。</p>
+      <Title>{text.brand}</Title>
+      <p>{text.home.intro}</p>
       <JoinForm onSubmit={join}>
         <Field>
-          輸入房號
+          {text.home.roomCode}
           <input
             required
             inputMode="numeric"
             autoComplete="off"
             pattern="[0-9]{6}"
             maxLength={6}
-            title="房號是 6 位數字"
-            placeholder="6 位數字"
+            title={text.home.roomCodeHint}
+            placeholder={text.home.roomCodeHint}
             value={pin}
             onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
           />
         </Field>
-        <Button type="submit">加入房間</Button>
+        <Button type="submit">{text.home.join}</Button>
       </JoinForm>
       <Columns>
         {catalog.map((game) => (
           <Card key={game.id}>
             <h2>{game.title}</h2>
-            {!game.available && <Status>製作中</Status>}
+            {!game.available && <Status>{text.home.comingSoon}</Status>}
             <p>{game.description}</p>
-            <div>人數：{game.players}</div>
-            <div>器材：{game.equipment}</div>
-            {/* Unfinished games can be opened during development only. */}
-            {(game.available ||
-              (import.meta.env.DEV && game.id === "fishbowl")) && (
+            <div>{text.home.players}: {game.players}</div>
+            <div>{text.home.equipment}: {game.equipment}</div>
+            {game.available && (
               <p>
                 <Button onClick={() => navigate(`/new/${game.id}`)}>
-                  開房間
+                  {text.home.open}
                 </Button>
               </p>
             )}

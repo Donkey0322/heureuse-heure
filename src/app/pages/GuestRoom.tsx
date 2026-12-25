@@ -20,7 +20,7 @@ import {
   saveGuest,
 } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
-import { messageFor } from "../messages.ts";
+import { text } from "../text.ts";
 
 type JoinProps = { pin: string; onJoined: (session: GuestSession) => void };
 
@@ -53,11 +53,11 @@ function JoinForm({ pin, onJoined }: JoinProps) {
 
   return (
     <Page>
-      <Title>加入房間</Title>
-      <p>房號 {pin}</p>
+      <Title>{text.join.title}</Title>
+      <p>{text.join.room(pin)}</p>
       <form onSubmit={(event) => void join(event)}>
         <Field>
-          你的暱稱
+          {text.join.nickname}
           <input
             required
             maxLength={20}
@@ -67,12 +67,12 @@ function JoinForm({ pin, onJoined }: JoinProps) {
           />
         </Field>
         <Button type="submit" disabled={busy || !nickname.trim()}>
-          {busy ? "加入中…" : "加入"}
+          {busy ? text.join.joining : text.join.join}
         </Button>
       </form>
-      {error && <ErrorNotice>{messageFor(error)}</ErrorNotice>}
+      {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
       {error === "ROOM_NOT_FOUND" && (
-        <Button onClick={() => navigate("/")}>重新輸入房號</Button>
+        <Button onClick={() => navigate("/")}>{text.join.enterAgain}</Button>
       )}
     </Page>
   );
@@ -81,19 +81,19 @@ function JoinForm({ pin, onJoined }: JoinProps) {
 type RoomProps = { pin: string; session: GuestSession; onLeave: () => void };
 
 function Room({ pin, session, onLeave }: RoomProps) {
-  const { snapshot, online, closed, send } = useRoom<View>(session.token);
+  const { snapshot, online, closed, send, serverNow } = useRoom<View>(session.token);
 
   if (closed) {
     return (
       <Page>
-        <ErrorNotice>{messageFor(closed)}</ErrorNotice>
+        <ErrorNotice>{text.error(closed)}</ErrorNotice>
         <Button
           onClick={() => {
             clearGuest(pin);
             onLeave();
           }}
         >
-          重新加入
+          {text.join.joinAgain}
         </Button>
       </Page>
     );
@@ -101,15 +101,15 @@ function Room({ pin, session, onLeave }: RoomProps) {
   if (!snapshot) {
     return (
       <Page>
-        <StatusNotice>連線中…</StatusNotice>
+        <StatusNotice>{text.connecting}</StatusNotice>
       </Page>
     );
   }
 
   return (
     <Page>
-      {!online && <StatusNotice>連線中斷，正在重新連線…</StatusNotice>}
-      <GuestView snapshot={snapshot} send={send} />
+      {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
+      <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
     </Page>
   );
 }
@@ -122,8 +122,8 @@ export function GuestRoom({ pin }: { pin: string }) {
   if (!/^\d{6}$/.test(pin)) {
     return (
       <Page>
-        <ErrorNotice>{messageFor("ROOM_NOT_FOUND")}</ErrorNotice>
-        <Button onClick={() => navigate("/")}>重新輸入房號</Button>
+        <ErrorNotice>{text.error("ROOM_NOT_FOUND")}</ErrorNotice>
+        <Button onClick={() => navigate("/")}>{text.join.enterAgain}</Button>
       </Page>
     );
   }

@@ -1,11 +1,11 @@
-export const teamNames = ["A 隊", "B 隊"];
+import { TEAM_COUNT } from "../../../modules/games/fishbowl/limits.ts";
 
 /** Keeps everyone where they are, and adds newcomers to the smaller team. */
 export function placeGuests(
   teams: readonly string[][],
   guestIds: readonly string[]
 ): string[][] {
-  const next = teamNames.map((_, index) =>
+  const next = Array.from({ length: TEAM_COUNT }, (_, index) =>
     (teams[index] ?? []).filter((id) => guestIds.includes(id))
   );
   for (const id of guestIds) {

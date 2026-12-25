@@ -3,7 +3,7 @@ import { GameError } from "../modules/games/error.ts";
 import type { ErrorCode } from "../types/protocol.ts";
 import type { Database } from "./db/database.ts";
 import { createRateLimit } from "./rateLimit.ts";
-import { createRoom, joinRoom } from "./services/rooms.ts";
+import { createRoom, joinRoom, startNextMatch } from "./services/rooms.ts";
 
 export type HttpOptions = {
   /** Web client origin, when it differs from this server's. */
@@ -92,6 +92,12 @@ export function createHttpHandler(
         }
         throw error;
       }
+    },
+
+    "POST /api/rooms/next-match": async (request) => {
+      const match = await startNextMatch(database, await readJson(request));
+      onChange();
+      return match;
     },
   };
 

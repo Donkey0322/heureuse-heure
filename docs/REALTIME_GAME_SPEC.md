@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
 **Version** 0.5, planning baseline, 2026-12-25\
-**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and the screens for joining and preparation are implemented for Fishbowl, see its [evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
+**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and the screens for a whole game are implemented for Fishbowl, see its [evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
 > [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
 
@@ -19,7 +19,7 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
 6. On resume fetch the current match ID before comparing versions. Replace the prior game view when the ID changes. Drop late events from previous matches. Ended rooms revoke the PIN and grants. A standalone rematch can still create a separate room.
 7. Each device generates a random session token and stores it before asking to create or join a room. Repeating the request with that token returns the same room or guest, so a lost response cannot create a duplicate. The server stores only a hash of the token.
 8. Append every accepted command and applied deadline to a private log with its actor, authoritative time and random seed. Replaying the log through the pinned rules version must reproduce the stored state. Delete the log with the match, because it contains guest submissions.
-9. Create and join rooms with `POST /api/rooms` and `POST /api/rooms/join`. Everything after that uses one Socket.IO connection, authenticated by the session token. It allows only the WebSocket transport, so a client may reconnect to any replica.
+9. Create and join rooms with `POST /api/rooms` and `POST /api/rooms/join`, and start another match in a room with `POST /api/rooms/next-match`. Everything after that uses one Socket.IO connection, authenticated by the session token. It allows only the WebSocket transport, so a client may reconnect to any replica.
 10. A committed change adds a notification that names only the room. The server then sends each connected device a complete snapshot projected for its role. Devices replace their view and never merge partial updates. A periodic sweep delivers notifications left by a stopped process.
 11. Without an acknowledgement a client repeats the same command envelope until it learns the outcome.
 12. Limit wrong PINs and new rooms per network address. Successful joins do not count, because guests at an event often share one address. The counters are local to each process.
@@ -222,7 +222,7 @@ Send a server time sample, phase, current stage and absolute boundaries. Estimat
 | Studio | Save, preview, revise and publish | Preserve draft edits and identify invalid questions. |
 | Solo | Start from the public homepage, complete five questions and replay | Recover the same session after refresh or explain expiry. |
 
-Use Traditional Chinese labels, keyboard support, visible focus, text alongside colors and reduced-motion behavior. Avoid leaking answers in accessible labels, filenames or public telemetry. Provide a non-spoiling clue description where available. Test a narrow phone, a laptop and a 16:9 projected display.
+Use English labels by default, with Traditional Chinese as a planned option. Provide keyboard support, visible focus, text alongside colors and reduced-motion behavior. Avoid leaking answers in accessible labels, filenames or public telemetry. Provide a non-spoiling clue description where available. Test a narrow phone, a laptop and a 16:9 projected display.
 
 ### 5.7 Recap and diagnostics
 

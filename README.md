@@ -2,7 +2,7 @@
 
 Heureuse Heure is a browser-based party game platform for live events. Hosts choose a game and open a room. Guests scan a QR code or enter a PIN to join on their phones.
 
-Hosts can open a Fishbowl room, form teams and collect prompts from the guests' phones. Playing the turns is still in development. [Fishbowl](docs/FISHBOWL_SPEC.md), a team guessing game with player-submitted prompts, comes first. [Picture Quiz](docs/REALTIME_GAME_SPEC.md) follows.
+[Fishbowl](docs/FISHBOWL_SPEC.md), a team guessing game with player-submitted prompts, can be played locally from start to finish. [Picture Quiz](docs/REALTIME_GAME_SPEC.md) follows.
 
 [GitHub repository](https://github.com/Donkey0322/heureuse-heure) · [Project context](docs/PROJECT_CONTEXT.md) · [Real-time game specification](docs/REALTIME_GAME_SPEC.md)
 

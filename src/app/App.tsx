@@ -4,6 +4,7 @@ import { GuestRoom } from "./pages/GuestRoom.tsx";
 import { Home } from "./pages/Home.tsx";
 import { HostRoom } from "./pages/HostRoom.tsx";
 import { NewRoom } from "./pages/NewRoom.tsx";
+import { text } from "./text.ts";
 
 export default function App() {
   const path = usePath();
@@ -16,8 +17,8 @@ export default function App() {
 
   return (
     <Page>
-      <ErrorNotice>找不到這個頁面。</ErrorNotice>
-      <Button onClick={() => navigate("/")}>回首頁</Button>
+      <ErrorNotice>{text.pageNotFound}</ErrorNotice>
+      <Button onClick={() => navigate("/")}>{text.backHome}</Button>
     </Page>
   );
 }

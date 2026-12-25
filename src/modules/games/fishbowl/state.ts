@@ -1,4 +1,5 @@
-import type { Part, Settings } from "./commands.ts";
+import type { Settings } from "./commands.ts";
+import type { Part } from "./limits.ts";
 
 export type Phase =
   | "LOBBY"

@@ -1,4 +1,4 @@
-import { parts } from "./commands.ts";
+import { parts } from "./limits.ts";
 import type { State, Turn } from "./state.ts";
 
 /**

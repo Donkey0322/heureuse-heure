@@ -121,6 +121,11 @@ export class Room {
     >;
   }
 
+  /** Catches up with a change that no command of ours made. */
+  async refresh() {
+    this.version = (await this.view()).version;
+  }
+
   async hostSend(type: string, fields: object = {}) {
     return expectAccepted(
       await this.send(this.host, type, {

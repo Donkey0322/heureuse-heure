@@ -14,7 +14,7 @@ import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { newToken, readHost, saveHost } from "../lib/session.ts";
-import { messageFor } from "../messages.ts";
+import { text } from "../text.ts";
 
 export function NewRoom({ gameId }: { gameId: string }) {
   const [busy, setBusy] = useState(false);
@@ -43,8 +43,8 @@ export function NewRoom({ gameId }: { gameId: string }) {
   if (!game) {
     return (
       <Page>
-        <ErrorNotice>{messageFor("GAME_UNAVAILABLE")}</ErrorNotice>
-        <Button onClick={() => navigate("/")}>回首頁</Button>
+        <ErrorNotice>{text.error("GAME_UNAVAILABLE")}</ErrorNotice>
+        <Button onClick={() => navigate("/")}>{text.backHome}</Button>
       </Page>
     );
   }
@@ -55,19 +55,19 @@ export function NewRoom({ gameId }: { gameId: string }) {
       <p>{game.description}</p>
       {hasRoom && (
         <p>
-          你有一個開著的房間。開新房間後，就不能再管理舊的。{" "}
-          <Button onClick={() => navigate("/host")}>回到原本的房間</Button>
+          {text.newRoom.existing}{" "}
+          <Button onClick={() => navigate("/host")}>{text.newRoom.returnToRoom}</Button>
         </p>
       )}
       <Columns>
         <Card>
-          <h2>遊戲設定</h2>
+          <h2>{text.settings.title}</h2>
           <SettingsForm
-            submitLabel={busy ? "開房中…" : "開房間"}
+            submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
             busy={busy}
             onSubmit={(settings) => void create(settings)}
           />
-          {error && <ErrorNotice>{messageFor(error)}</ErrorNotice>}
+          {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
         </Card>
       </Columns>
     </Page>
