@@ -7,12 +7,11 @@ import {
   type Settings,
   settingsSchema,
 } from "./commands.ts";
-import { buildScenes, sceneCapacity } from "./scenes.ts";
+import { sceneCapacity, scenesNeeded } from "./capacity.ts";
+import { MIN_TEAM_SIZE, TEAM_COUNT } from "./limits.ts";
+import { buildScenes, groupByContributor } from "./scenes.ts";
 import type { Phase, State, Turn } from "./state.ts";
 import { view, type View } from "./view.ts";
-
-const TEAMS = 2;
-const MIN_TEAM_SIZE = 2;
 
 type CommandOf<Type extends Command["type"]> = Extract<Command, { type: Type }>;
 
@@ -145,17 +144,19 @@ function lockPool(
 ) {
   requireVersion(state, command.expectedVersion);
   requirePhase(state, "COLLECTING");
-  const turns = TEAMS * state.settings.turnsPerTeam;
-  const needed = turns + TEAMS;
-  const available = sceneCapacity(state.submissions);
+  const turns = TEAM_COUNT * state.settings.turnsPerTeam;
+  const needed = scenesNeeded(state.settings.turnsPerTeam);
+  const available = sceneCapacity(
+    groupByContributor(state.submissions).map((group) => group.length)
+  );
   if (available < needed) {
     throw new GameError("INSUFFICIENT_PROMPTS", { needed, available });
   }
   state.scenes = buildScenes(state.submissions, needed, context.seed);
   state.schedule = state.scenes.slice(0, turns).map((scene, index) => {
-    const team = index % TEAMS;
+    const team = index % TEAM_COUNT;
     const members = state.teams[team]!;
-    const round = Math.floor(index / TEAMS);
+    const round = Math.floor(index / TEAM_COUNT);
     return {
       team,
       performerId: members[round % members.length]!,

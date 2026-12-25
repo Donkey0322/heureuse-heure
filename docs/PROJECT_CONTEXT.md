@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Fishbowl rooms can be opened and joined locally (F0). No playable game yet  
+**Status** Fishbowl rooms can be opened, joined and prepared with teams and prompts locally (F0, F1). No playable game yet  
 **Updated** 2026-12-25
 
 > This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
@@ -36,7 +36,7 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1 and F0.
+The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1, F0 and F1.
 
 - [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's lobby and the guest's page. Both games are marked as in development.
 - The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
@@ -44,7 +44,7 @@ The following observations describe the working tree on 2026-12-25, after M0, th
 - **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. Section 5 describes the directories.
-- Screens for teams, prompts and turns, a projector view, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
+- Screens for turns, a projector view, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
 
 ## 2. Two connected product workflows
 

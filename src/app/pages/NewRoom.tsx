@@ -2,7 +2,6 @@ import { useState } from "react";
 import { catalog } from "../../constants/catalog.ts";
 import type { Settings } from "../../modules/games/fishbowl/commands.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
-import { SettingsForm } from "../components/SettingsForm.tsx";
 import {
   Button,
   Card,
@@ -11,6 +10,7 @@ import {
   Page,
   Title,
 } from "../components/ui.tsx";
+import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { newToken, readHost, saveHost } from "../lib/session.ts";

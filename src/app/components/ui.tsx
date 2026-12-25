@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
+import type { Rejected } from "../../types/protocol.ts";
+import { messageFor } from "../messages.ts";
 
 const Background = styled.main`
   box-sizing: border-box;
@@ -106,3 +108,9 @@ export const ErrorNotice = ({ children }: { children: ReactNode }) => (
 export const StatusNotice = ({ children }: { children: ReactNode }) => (
   <Notice role="status">{children}</Notice>
 );
+
+/** Explains why the server refused a command. Renders nothing without one. */
+export const RejectionNotice = ({ rejection }: { rejection: Rejected | null }) =>
+  rejection && (
+    <ErrorNotice>{messageFor(rejection.code, rejection.details)}</ErrorNotice>
+  );

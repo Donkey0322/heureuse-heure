@@ -5,3 +5,7 @@ export const settingsLimits = {
   turnSeconds: { min: 15, max: 180, default: 45 },
   turnsPerTeam: { min: 1, max: 10, default: 2 },
 } as const;
+
+export const TEAM_COUNT = 2;
+export const MIN_TEAM_SIZE = 2;
+export const MAX_PROMPT_CHARACTERS = 40;

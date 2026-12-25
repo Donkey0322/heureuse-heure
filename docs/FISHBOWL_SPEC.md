@@ -1,8 +1,8 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 0.4, proposed rules for playtesting, 2026-12-25\
-**Status** Rules and transactions (M1), room creation and joining (F0) implemented and tested locally. Teams, prompts and turns have no screens yet. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
+**Version** 0.5, proposed rules for playtesting, 2026-12-25\
+**Status** Rules and transactions (M1), room creation and joining (F0) and team preparation (F1) implemented and tested locally. Turns have no screens yet. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
@@ -93,7 +93,7 @@ Record the time to first turn, incomplete submissions, pass frequency, disputed 
 ```sh
 pnpm db:up
 pnpm test:db     # includes 12 tests against a running HTTP and Socket.IO server
-pnpm test:e2e    # 3 browser journeys in the installed Chrome
+pnpm test:e2e    # joining.spec.ts, in the installed Chrome
 ```
 
 | Acceptance condition | Test |
@@ -104,6 +104,20 @@ pnpm test:e2e    # 3 browser journeys in the installed Chrome
 | Invalid settings | Refused by the form, by room creation and by the lobby command. |
 | Interrupted requests | The answers to creating and joining were dropped once. Trying again found the same room and guest. |
 | Reload and restart | Host and guest reload into the same room. In a manual run, a setting saved while the API restarted was applied once it was back. |
+
+**F1 evidence** — Observed on 2026-12-25 with the same setup and commands. The browser journeys are in [preparation.spec.ts](../tests/e2e/preparation.spec.ts) and the database tests in [match.test.ts](../tests/api/match.test.ts).
+
+| Acceptance condition | Test |
+|---|---|
+| One host and four participants complete collection | Four emulated phones join, the host rearranges the teams, everyone submits and all screens reach READY. |
+| One pair each | Gives two scheduled turns and one spare per team. Playing those turns belongs to F2. |
+| Higher maximum | The host raises it during collection. The phones offer another slot and keep unsent text. |
+| Beyond the maximum, or fewer | The server refuses a fourth pair when the maximum is three, and accepts people who submit one or two. |
+| Unique components, distinct authors | Checked on the scenes stored in PostgreSQL, and in the rules for every mix of zero to three pairs among five people. |
+| Insufficient prompts | The host sees usable and needed scenes at all times, and how many turns the current prompts allow. The server refuses to lock too early. |
+| Private contributions | Snapshots for the host and the other guests contain no prompt text during collection. |
+
+Teams are suggested in join order. The host's changes stay on the host's device until the teams are locked. Locking teams and locking prompts cannot be undone.
 
 The catalog keeps Fishbowl marked as in development. Its room button appears only on the development server until F2 is complete.
 

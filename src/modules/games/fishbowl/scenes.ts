@@ -1,7 +1,7 @@
 import { createRandom, shuffle } from "../../../utils/random.ts";
 import type { Scene, Submission } from "./state.ts";
 
-function groupByContributor(submissions: readonly Submission[]) {
+export function groupByContributor(submissions: readonly Submission[]) {
   const groups = new Map<string, Submission[]>();
   for (const submission of submissions) {
     const group = groups.get(submission.contributorId);
@@ -9,16 +9,6 @@ function groupByContributor(submissions: readonly Submission[]) {
     else groups.set(submission.contributorId, [submission]);
   }
   return [...groups.values()];
-}
-
-/**
- * Most scenes that can be built when each component is used once and the two
- * components of a scene come from different people.
- */
-export function sceneCapacity(submissions: readonly Submission[]): number {
-  const sizes = groupByContributor(submissions).map((group) => group.length);
-  const largest = Math.max(0, ...sizes);
-  return Math.min(submissions.length, 2 * (submissions.length - largest));
 }
 
 /** Builds `count` scenes. The caller checks `sceneCapacity` first. */

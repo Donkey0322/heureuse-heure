@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
-import type { Settings } from "../../modules/games/fishbowl/commands.ts";
-import { settingsLimits } from "../../modules/games/fishbowl/limits.ts";
-import { Button, Field } from "./ui.tsx";
+import type { Settings } from "../../../modules/games/fishbowl/commands.ts";
+import { settingsLimits } from "../../../modules/games/fishbowl/limits.ts";
+import { Button, Field } from "../../components/ui.tsx";
 
 const fields = [
   {
@@ -19,11 +19,21 @@ const defaults: Settings = {
   turnsPerTeam: settingsLimits.turnsPerTeam.default,
 };
 
+type Values = Record<keyof Settings, string>;
+
+const toSettings = (values: Values): Settings => ({
+  maxPairs: Number(values.maxPairs),
+  turnSeconds: Number(values.turnSeconds),
+  turnsPerTeam: Number(values.turnsPerTeam),
+});
+
 type Props = {
   initial?: Settings;
   submitLabel: string;
   busy: boolean;
   onSubmit: (settings: Settings) => void;
+  /** Reports whether the form differs from the stored settings. */
+  onEdited?: (edited: boolean) => void;
 };
 
 export function SettingsForm({
@@ -31,20 +41,24 @@ export function SettingsForm({
   submitLabel,
   busy,
   onSubmit,
+  onEdited,
 }: Props) {
   // Text rather than numbers, so that a field can be empty while typing.
-  const [values, setValues] = useState({
+  const [values, setValues] = useState<Values>({
     maxPairs: String(initial.maxPairs),
     turnSeconds: String(initial.turnSeconds),
     turnsPerTeam: String(initial.turnsPerTeam),
   });
-  const settings: Settings = {
-    maxPairs: Number(values.maxPairs),
-    turnSeconds: Number(values.turnSeconds),
-    turnsPerTeam: Number(values.turnsPerTeam),
-  };
+  const settings = toSettings(values);
   const turns = settings.turnsPerTeam * 2;
   const minutes = Math.ceil((turns * settings.turnSeconds) / 60);
+
+  const change = (name: keyof Settings, value: string) => {
+    const next = { ...values, [name]: value };
+    setValues(next);
+    const parsed = toSettings(next);
+    onEdited?.(fields.some((field) => parsed[field.name] !== initial[field.name]));
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -65,9 +79,7 @@ export function SettingsForm({
               min={min}
               max={max}
               value={values[name]}
-              onChange={(event) =>
-                setValues({ ...values, [name]: event.target.value })
-              }
+              onChange={(event) => change(name, event.target.value)}
             />
             <small>
               {min}–{max}

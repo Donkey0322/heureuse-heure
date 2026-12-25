@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
 **Version** 0.5, planning baseline, 2026-12-25\
-**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and joining screens are implemented for Fishbowl, see its [F0 evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
+**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and the screens for joining and preparation are implemented for Fishbowl, see its [evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
 > [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
 

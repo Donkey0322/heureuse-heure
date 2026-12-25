@@ -5,7 +5,8 @@ import { fishbowl } from "../../src/modules/games/index.ts";
 import { replay } from "../../src/modules/games/replay.ts";
 import type { Actor, Context, MatchEvent } from "../../src/types/game.ts";
 import { rank } from "../../src/modules/games/fishbowl/scoring.ts";
-import { buildScenes, sceneCapacity } from "../../src/modules/games/fishbowl/scenes.ts";
+import { sceneCapacity, scenesNeeded, turnsAffordable } from "../../src/modules/games/fishbowl/capacity.ts";
+import { buildScenes } from "../../src/modules/games/fishbowl/scenes.ts";
 import type { State, Submission } from "../../src/modules/games/fishbowl/state.ts";
 
 const host: Actor = { id: "host", role: "host" };
@@ -278,6 +279,15 @@ describe("collecting prompts", () => {
 });
 
 describe("scene assignment", () => {
+  it("suggests the most turns that the scenes allow", () => {
+    for (let scenes = 4; scenes < 40; scenes++) {
+      const turns = turnsAffordable(scenes);
+      expect(scenesNeeded(turns)).toBeLessThanOrEqual(scenes);
+      expect(scenesNeeded(turns + 1)).toBeGreaterThan(scenes);
+    }
+    expect(turnsAffordable(0)).toBe(0);
+  });
+
   /** Reference answer: maximum matching, found by augmenting paths. */
   function bestMatching(submissions: Submission[]): number {
     const matchOf = new Map<number, number>();
@@ -298,8 +308,11 @@ describe("scene assignment", () => {
 
   it("fills its capacity with valid scenes for every mix of quotas", () => {
     for (let mix = 0; mix < 4 ** 5; mix++) {
-      const submissions: Submission[] = [0, 1, 2, 3, 4].flatMap((person) =>
-        Array.from({ length: Math.floor(mix / 4 ** person) % 4 }, (_, slot) => ({
+      const quotas = [0, 1, 2, 3, 4].map(
+        (person) => Math.floor(mix / 4 ** person) % 4
+      );
+      const submissions: Submission[] = quotas.flatMap((length, person) =>
+        Array.from({ length }, (_, slot) => ({
           contributorId: `p${person}`,
           slot,
           revision: 1,
@@ -307,7 +320,7 @@ describe("scene assignment", () => {
           action: `action ${person}-${slot}`,
         }))
       );
-      const capacity = sceneCapacity(submissions);
+      const capacity = sceneCapacity(quotas);
       expect(capacity).toBe(bestMatching(submissions));
       if (capacity === 0) continue;
       const scenes = buildScenes(submissions, capacity, `seed ${mix}`);

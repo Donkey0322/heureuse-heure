@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { countCharacters } from "../../../utils/text.ts";
-import { settingsLimits } from "./limits.ts";
+import { MAX_PROMPT_CHARACTERS, settingsLimits } from "./limits.ts";
 
 const id = z.string().min(1).max(64);
 const version = z.int().nonnegative();
@@ -9,7 +9,7 @@ const promptText = z
   .string()
   .trim()
   .min(1)
-  .refine((text) => countCharacters(text) <= 40)
+  .refine((text) => countCharacters(text) <= MAX_PROMPT_CHARACTERS)
   .refine((text) => !/\p{Cc}/u.test(text));
 
 export const part = z.enum(["place", "action"]);

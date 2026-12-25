@@ -1,17 +1,15 @@
 import { type FormEvent, useState } from "react";
-import { catalog } from "../../constants/catalog.ts";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
 import {
   Button,
-  Card,
-  Columns,
   ErrorNotice,
   Field,
   Page,
   StatusNotice,
   Title,
 } from "../components/ui.tsx";
+import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, joinRoom } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import {
@@ -83,7 +81,7 @@ function JoinForm({ pin, onJoined }: JoinProps) {
 type RoomProps = { pin: string; session: GuestSession; onLeave: () => void };
 
 function Room({ pin, session, onLeave }: RoomProps) {
-  const { snapshot, online, closed } = useRoom<View>(session.token);
+  const { snapshot, online, closed, send } = useRoom<View>(session.token);
 
   if (closed) {
     return (
@@ -108,29 +106,10 @@ function Room({ pin, session, onLeave }: RoomProps) {
     );
   }
 
-  const { me, participants, view, gameId } = snapshot;
-  const guests = participants.filter(({ role }) => role === "player");
-  const { settings } = view;
   return (
     <Page>
-      <Title>{catalog.find(({ id }) => id === gameId)?.title}</Title>
       {!online && <StatusNotice>連線中斷，正在重新連線…</StatusNotice>}
-      <p>
-        <strong>{guests.find(({ id }) => id === me.id)?.nickname}</strong>
-        ，你已經加入了，等關主開始。
-      </p>
-      <Columns>
-        <Card>
-          <h2>這場怎麼玩</h2>
-          <div>每人最多出 {settings.maxPairs} 題</div>
-          <div>每隊 {settings.turnsPerTeam} 回合</div>
-          <div>每回合 {settings.turnSeconds} 秒</div>
-        </Card>
-        <Card>
-          <h2>已加入 {guests.length} 人</h2>
-          <div>房號 {pin}</div>
-        </Card>
-      </Columns>
+      <GuestView snapshot={snapshot} send={send} />
     </Page>
   );
 }

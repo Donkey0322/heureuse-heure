@@ -36,6 +36,15 @@ export const readHost = () => read<HostSession>(HOST_KEY);
 export const saveHost = (session: HostSession) => write(HOST_KEY, session);
 export const clearHost = () => localStorage.removeItem(HOST_KEY);
 
+/** The host's team changes for the latest match, until the server has them. */
+type DraftTeams = { matchId: string; teams: string[][] };
+const TEAMS_KEY = "heureuse:teams";
+export function readTeams(matchId: string): string[][] {
+  const draft = read<DraftTeams>(TEAMS_KEY);
+  return draft?.matchId === matchId ? draft.teams : [];
+}
+export const saveTeams = (draft: DraftTeams) => write(TEAMS_KEY, draft);
+
 export const readGuest = (pin: string) => read<GuestSession>(guestKey(pin));
 export const saveGuest = (pin: string, session: GuestSession) =>
   write(guestKey(pin), session);
