@@ -17,7 +17,7 @@ const listFiles = (dir) =>
 // macOS may store names decomposed, so compare everything in NFC.
 const nfc = (text) => text.normalize("NFC");
 
-const photos = listFiles(join(root, "src/assets")).filter((f) => PHOTO.test(f));
+const photos = listFiles(join(root, "src/app/assets")).filter((f) => PHOTO.test(f));
 const { submissions } = JSON.parse(
   readFileSync(join(root, "tests/fixtures/fishbowl-prompts.json"), "utf8")
 );

@@ -11,7 +11,7 @@ const render = (page: React.ReactNode) =>
 // The slideshow imports local photos that are not cleared for publication.
 // The DEV guard removes it, and those photos, from production builds.
 if (import.meta.env.DEV && window.location.pathname === "/slideshow") {
-  import("./dev/Slideshow.tsx").then(({ default: Slideshow }) =>
+  void import("./dev/Slideshow.tsx").then(({ default: Slideshow }) =>
     render(<Slideshow />)
   );
 } else {

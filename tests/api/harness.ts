@@ -1,0 +1,198 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import type { fishbowl } from "../../src/modules/games/index.ts";
+import type { CommandResult } from "../../src/types/protocol.ts";
+import pg from "pg";
+import { expect } from "vitest";
+import fixture from "../fixtures/fishbowl-prompts.json" with { type: "json" };
+import {
+  createDatabase,
+  createRoom,
+  type Database,
+  executeCommand,
+  getSnapshot,
+  joinRoom,
+  migrate,
+  replayMatch,
+} from "../../src/api/index.ts";
+
+const SERVER_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://heureuse:heureuse@localhost:54329/heureuse";
+
+/** A database of its own for each test file, with a clock the test can set. */
+export async function createTestDatabase() {
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  const admin = async (sql: string) => {
+    const client = new pg.Client({ connectionString: SERVER_URL });
+    await client.connect();
+    await client.query(sql).finally(() => client.end());
+  };
+  await admin(`CREATE DATABASE ${name}`);
+
+  const url = new URL(SERVER_URL);
+  url.pathname = `/${name}`;
+  const time = { now: 1_800_000_000_000 };
+  const database = createDatabase(url.href, async () => time.now);
+  await migrate(database);
+
+  return {
+    database,
+    url: url.href,
+    time,
+    async drop() {
+      await database.pool.end();
+      await admin(`DROP DATABASE ${name}`);
+    },
+  };
+}
+
+export const newToken = () => randomBytes(32).toString("base64url");
+
+/** Drives one room the way its devices would. */
+export class Room {
+  roomId!: string;
+  pin!: string;
+  matchId!: string;
+  readonly database: Database;
+  readonly host = newToken();
+  /** Control version after the latest command, as a host screen would know. */
+  version = 1;
+  private turns = 0;
+  /** Session tokens by participant ID. */
+  readonly tokens = new Map<string, string>();
+
+  constructor(database: Database) {
+    this.database = database;
+  }
+
+  static async open(database: Database, settings: object = { turnsPerTeam: 1 }) {
+    const room = new Room(database);
+    Object.assign(
+      room,
+      await createRoom(database, {
+        gameId: "fishbowl",
+        settings,
+        hostToken: room.host,
+      })
+    );
+    for (const nickname of ["安", "寶", "彩", "丁"]) await room.join(nickname);
+    return room;
+  }
+
+  async join(nickname: string) {
+    const token = newToken();
+    const { participantId } = await joinRoom(this.database, {
+      pin: this.pin,
+      nickname,
+      token,
+    });
+    this.tokens.set(participantId, token);
+    return participantId;
+  }
+
+  envelope(type: string, fields: object = {}, requestId: string = randomUUID()) {
+    return {
+      v: 2,
+      requestId,
+      roomId: this.roomId,
+      matchId: this.matchId,
+      command: { type: `fishbowl.${type}`, ...fields },
+    };
+  }
+
+  async send(token: string, type: string, fields?: object, requestId?: string) {
+    const result = await executeCommand(
+      this.database,
+      token,
+      this.envelope(type, fields, requestId)
+    );
+    if (result.status === "accepted") this.version = result.version;
+    return result;
+  }
+
+  snapshot(token = this.host) {
+    return getSnapshot(this.database, token);
+  }
+
+  async view(token = this.host) {
+    const { view } = await this.snapshot(token);
+    return view as ReturnType<
+      typeof fishbowl.view
+    >;
+  }
+
+  async hostSend(type: string, fields: object = {}) {
+    return expectAccepted(
+      await this.send(this.host, type, {
+        expectedVersion: this.version,
+        ...fields,
+      })
+    );
+  }
+
+  async prepare() {
+    const ids = [...this.tokens.keys()];
+    await this.hostSend("lockRoster", {
+      teams: [ids.slice(0, 2), ids.slice(2, 4)],
+    });
+    for (const [index, id] of ids.slice(0, 4).entries()) {
+      const { place, action } = fixture.submissions[index]!;
+      expectAccepted(
+        await this.send(this.tokens.get(id)!, "submit", {
+          slot: 0,
+          expectedRevision: 0,
+          place,
+          action,
+        })
+      );
+    }
+    await this.hostSend("lockPool");
+    return this;
+  }
+
+  /** Opens the next turn and returns what is needed to act on it. */
+  async startTurn() {
+    await this.hostSend("advance");
+    // The first member of each team performs first, and teams alternate.
+    const performer = [...this.tokens.values()][this.turns % 2 ? 2 : 0]!;
+    const turnId = `turn-${++this.turns}`;
+    expectAccepted(await this.send(performer, "ready", { turnId }));
+    const { acceptedAtMs } = await this.hostSend("start");
+    return { turnId, performer, deadlineAt: acceptedAtMs + 45_000 };
+  }
+
+  /** Holds the match lock while `work` queues up requests behind it. */
+  async whileLocked<T>(work: () => Promise<T>[]): Promise<T[]> {
+    const client = await this.database.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT 1 FROM match WHERE id = $1 FOR UPDATE", [
+        this.matchId,
+      ]);
+      const pending = work();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await client.query("COMMIT");
+      return await Promise.all(pending);
+    } finally {
+      client.release();
+    }
+  }
+}
+
+export function expectAccepted<T extends { status: string }>(result: T) {
+  if (result.status !== "accepted") {
+    throw new Error(`Expected acceptance, got ${JSON.stringify(result)}`);
+  }
+  return result as Extract<T, { status: "accepted" }>;
+}
+
+/** Outcomes of several requests, in an order that does not depend on timing. */
+export const codes = (results: CommandResult[]) =>
+  results.map((r) => (r.status === "accepted" ? "accepted" : r.code)).sort();
+
+/** Checks the stored state against its log, and returns the log. */
+export async function expectReplayMatches({ database, matchId }: Room) {
+  const { stored, replayed, events } = await replayMatch(database, matchId);
+  expect(replayed).toEqual(stored);
+  return events;
+}

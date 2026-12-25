@@ -2,8 +2,8 @@
 
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
-**Version** 0.3, planning baseline, 2026-12-25\
-**Status** Proposed design and acceptance criteria. M0 implemented locally. Multiplayer implementation pending. Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
+**Version** 0.4, planning baseline, 2026-12-25\
+**Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. Network service and screens pending. Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
 > [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
 
@@ -14,9 +14,11 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
 1. The catalog exposes a stable game ID, localized title, description, modes, player limits and settings schema. The server validates availability and configuration on creation. A PIN or QR link resolves the active game automatically.
 2. Persist `Match(id, roomId, gameId, rulesVersion, settings, phase, version, startedAt, finishedAt)`. Move pack version and question order into the Picture Quiz match. Reference the match from rounds, scores, deadlines and events. Pin a roster per match and keep guest identity at room scope.
 3. Each registered game validates settings and commands, computes transitions and scores from explicit inputs, exposes the next deadline and produces audience-specific views. Shared services authenticate, lock, persist receipts, dispatch updates and authorize resync. The server selects the game from the persisted match.
-4. Include `matchId` on live commands, receipts, events and snapshots alongside room ID. The v1 examples below illustrate a single Picture Quiz match. Use the extended v2 envelope for multi-game rooms. Scope deduplication to actor, room, match and request. An authenticated retry of a committed command can recover its original receipt. Reject fresh commands for a prior match with `STALE_MATCH`.
+4. Include `matchId` on live commands, receipts, events and snapshots alongside room ID. The v1 examples below illustrate a single Picture Quiz match. Use the extended v2 envelope for multi-game rooms. Scope deduplication to actor, room, match and request. An authenticated retry of a committed command can recover its original receipt. Reject fresh commands for a prior match with `STALE_MATCH`. Store receipts for accepted commands only. A rejected request changed nothing and is evaluated again when retried.
 5. After completion the host can end the room, replay or choose another game. A version-checked host action creates a fresh match in the lobby, clears readiness and requests participation again. Retain the room PIN, grants and nicknames. Refresh each role's view and discard cached private game data. A stale timer can affect only its originating match.
 6. On resume fetch the current match ID before comparing versions. Replace the prior game view when the ID changes. Drop late events from previous matches. Ended rooms revoke the PIN and grants. A standalone rematch can still create a separate room.
+7. Each device generates a random session token and stores it before asking to create or join a room. Repeating the request with that token returns the same room or guest, so a lost response cannot create a duplicate. The server stores only a hash of the token.
+8. Append every accepted command and applied deadline to a private log with its actor, authoritative time and random seed. Replaying the log through the pinned rules version must reproduce the stored state. Delete the log with the match, because it contains guest submissions.
 
 **Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 
@@ -222,30 +224,9 @@ Use Traditional Chinese labels, keyboard support, visible focus, text alongside 
 
 The host recap shows player count, per-stage responses, per-choice distribution after reveal, voided rounds and final standings. A separate operator view links sanitized request IDs to commit time, replica, retry, reconnect and snapshot version. Show how receipt `rc_94` contributes once to the final total. Keep raw session credentials and unreleased content out of both views.
 
-## 6. Target workspace layout
+## 6. Repository layout
 
-```text
-heureuse-heure/
-├── apps/
-│   ├── web/                 host, display, player, solo, studio
-│   └── server/              HTTP, sockets, transactions, migrations, workers
-├── packages/
-│   ├── game-core/           shared match lifecycle and game registry
-│   ├── games/               picture-quiz and fishbowl rules and projections
-│   └── contracts/           runtime validation and audience projections
-├── tests/
-│   ├── fixtures/            cleared five-question pack and expected scores
-│   ├── e2e/                 browser journeys across roles
-│   ├── recovery/            controlled commit and delivery failures
-│   └── load/                seeded multi-room clients and report generator
-├── infra/                   local dependencies, staging, release and rollback
-└── docs/
-    ├── PROJECT_CONTEXT.md
-    ├── REALTIME_GAME_SPEC.md
-    └── FISHBOWL_SPEC.md
-```
-
-Introduce each boundary when it has an executable responsibility. Keep the rules independent of timers, sockets and storage. Keep the public projection schemas independent of authoring secrets.
+See the [repository shape](PROJECT_CONTEXT.md#5-repository-shape). Recovery, browser and load tests get their own directories under `tests/` when they exist. Keep the rules independent of timers, sockets and storage. Keep the public projection schemas independent of authoring secrets.
 
 ## 7. Delivery milestones
 
@@ -273,6 +254,28 @@ pnpm preview    # serve the production build
 **Build** the deterministic engine, schema validation, migrations and transactional command handlers. Start with the shared room and match records and the Fishbowl rules. Add the Picture Quiz rules when that game begins. Use a controllable clock in rule tests and a real database for races.
 
 **Acceptance** — Check each stage boundary at minus one millisecond, exactly on it and plus one millisecond. Race duplicate answers, conflicting choices, host close and scheduler close. Recompute final scores from records. Test ties, voids and invalid role transitions.
+
+**Evidence for the shared and Fishbowl parts** — Observed on 2026-12-25 on macOS with Node.js 22.24.0 and PostgreSQL 17 in Docker. The Picture Quiz rules are not started.
+
+```sh
+pnpm db:up      # local PostgreSQL on port 54329
+pnpm test       # rules, 33 tests, plus the web tests
+pnpm test:db    # transactions against PostgreSQL, 20 tests
+```
+
+| Acceptance condition | Test |
+|---|---|
+| Stage boundaries | Halfway and deadline at minus one millisecond, exactly and plus one. |
+| Duplicate and conflicting input | Eight copies of one request, 25 races between two host tabs, 25 races between a pass and a credit with both orders observed. |
+| Host close against scheduler close | Ten overdue turns closed by the host and four workers together. Each closed once. |
+| Lost acknowledgement | The same request through a second connection pool, after the turn had ended, returns the original receipt. |
+| Interrupted save | A database error injected before commit leaves the state, log and outbox unchanged. |
+| Recomputed scores | The log is replayed after each race and equals the stored state. |
+| Ties and invalid roles | Shared ranks, and every host command attempted by a player and a display. |
+
+Eighteen deliberate faults were introduced one at a time in a disposable copy, such as removing the row lock, reading the clock before the lock or leaking a scene to other players. The tests caught all of them.
+
+A command takes nine database round trips, six of them while it holds the match lock. No load has been measured. Killing a server process and dispatching the outbox belong to F3 and F0.
 
 ### M2 — Playable room
 

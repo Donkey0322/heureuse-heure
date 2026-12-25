@@ -29,6 +29,7 @@ export default function Slideshow() {
 
   useEffect(() => {
     if (list.length === 1) {
+      // oxlint-disable-next-line react/set-state-in-effect -- refills the queue once per cycle
       setList((prev) => [...prev, ...shuffle(imageList)]);
     } else {
       console.clear();

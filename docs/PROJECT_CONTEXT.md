@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Reproducible web baseline (M0). Multiplayer release proposed, Fishbowl first  
+**Status** Web baseline (M0) and Fishbowl rules with transactions (M1). No playable game yet  
 **Updated** 2026-12-25
 
 > This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
@@ -36,14 +36,15 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree on 2026-12-25, after the M0 work.
+The following observations describe the working tree on 2026-12-25, after the M0 work and the Fishbowl part of M1.
 
-- [App.tsx](../src/App.tsx) is a static landing page that lists the [game catalog](../src/catalog.ts). Both games are marked as in development. Room entry arrives with its working route in F0.
-- The original [slideshow](../src/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
-- The slideshow reads `src/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
+- [App.tsx](../src/app/App.tsx) is a static landing page that lists the [game catalog](../src/constants/catalog.ts). Both games are marked as in development. Room entry arrives with its working route in F0.
+- The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
+- The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
 - **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
-- Multiplayer services, a pack editor, persistence, game rules and a public environment are planned work. No capacity or recovery claim has been measured.
+- The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the server code without a build step. It does not listen on a network port yet. Section 5 describes the directories.
+- HTTP and Socket.IO endpoints, game screens, Picture Quiz, a pack editor and a public environment are planned work. No capacity or recovery claim has been measured.
 
 ## 2. Two connected product workflows
 
@@ -126,26 +127,33 @@ Every game uses shared room identity, versioned match rules, private role views 
 - **Public and private packs have different audiences.** A host's private event photos stay scoped to that event's authorized audience. The public catalog and solo demo use explicitly cleared content.
 - **Claims need evidence.** Keep intended capacity, measured behavior in a named environment and actual public usage distinct. A simulation can demonstrate throughput. Real hosts and phones establish usability.
 
-## 5. Target repository shape
+## 5. Repository shape
+
+The owner chose a single package with the client in `src/app`, the server in `src/api` and shared code beside them.
 
 ```text
 heureuse-heure/
-├── apps/
-│   ├── web/                  React views and pack editor
-│   └── server/               HTTP, Socket.IO, scheduling and outbox delivery
-├── packages/
-│   ├── game-core/            shared match lifecycle and game registry
-│   ├── games/                picture-quiz and fishbowl rules and projections
-│   └── contracts/            validated wire formats and public projections
-├── tests/                    multi-client, failure and load scenarios
-├── infra/                    reproducible runtime and release configuration
+├── src/
+│   ├── app/                 browser client: pages, components, local photos
+│   ├── api/                 server
+│   │   ├── db/              connection, transactions and SQL migrations
+│   │   └── services/        rooms, matches and command handling
+│   ├── modules/             logic shared by the client and the server
+│   │   ├── games/           game registry, replay and one directory per game
+│   │   └── protocol/        validation of requests and commands
+│   ├── constants/           game catalog and error codes
+│   ├── types/               game interface and wire formats
+│   └── utils/               small helpers without game knowledge
+├── tests/                   app, modules, api and fixtures
+├── infra/                   local dependencies, later staging and release
+├── scripts/                 bundle check
 └── docs/
     ├── PROJECT_CONTEXT.md
     ├── REALTIME_GAME_SPEC.md
     └── FISHBOWL_SPEC.md
 ```
 
-This is a proposed TypeScript workspace. The current entry point is [src/main.tsx](../src/main.tsx). Move it when the workspace has a working build and a tested replacement for local image loading. Keep the public client dependency graph free of server-only answer data. Introduce directories as they gain runnable code.
+`app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. Add subdirectories as they gain runnable code.
 
 ## 6. First release roadmap
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import fixture from "./fixtures/fishbowl-prompts.json";
+import { countCharacters } from "../../src/utils/text";
+import fixture from "../fixtures/fishbowl-prompts.json";
 
 // Limits from docs/FISHBOWL_SPEC.md, section 3.
 const MIN_PARTICIPANTS = 4;
@@ -21,7 +22,7 @@ describe("fishbowl prompt fixture", () => {
     expect(new Set(prompts).size).toBe(prompts.length);
     for (const prompt of prompts) {
       expect(prompt).not.toBe("");
-      expect([...prompt].length).toBeLessThanOrEqual(MAX_LENGTH);
+      expect(countCharacters(prompt)).toBeLessThanOrEqual(MAX_LENGTH);
     }
   });
 });

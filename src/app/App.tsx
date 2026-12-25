@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { catalog } from "./catalog";
+import { catalog } from "../constants/catalog";
 
 const Page = styled.main`
   box-sizing: border-box;

@@ -1,8 +1,8 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 0.2, proposed rules for playtesting, 2026-12-25\
-**Status** Planning. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
+**Version** 0.3, proposed rules for playtesting, 2026-12-25\
+**Status** Rules and transactions implemented and tested locally (M1). Screens and live updates pending. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
@@ -26,13 +26,13 @@ Use a dedicated host in the first playtest. A projector is optional. The host's 
 ## 3. Proposed rules
 
 - Start with two teams of at least two players each, plus a host. Suggest balanced teams, allow host edits and show who still needs to submit. Guests joining after the roster freezes can watch until the next match.
-- The host sets the maximum number of place-and-action pairs each participant may submit. Default to one pair, 45 seconds per turn and two turns per team. Participants may submit fewer pairs than the maximum. Let the host adjust these settings before roster lock. The QR code carries only the join link, and the phone reads the current settings from the server. Show how many players will give clues and the estimated playing time.
+- The host sets the maximum number of place-and-action pairs each participant may submit. Default to one pair, 45 seconds per turn and two turns per team. Participants may submit fewer pairs than the maximum. Let the host adjust these settings until the prompt pool locks, so that a shortage of prompts can be fixed with fewer turns or a higher maximum. The maximum cannot drop below a slot already used. The QR code carries only the join link, and the phone reads the current settings from the server. Show how many players will give clues and the estimated playing time.
 - On roster lock, collect contributions privately. Trim input, reject blanks and duplicates within each category after normalization, allow edits until the host locks the pool and show completion counts publicly. Use plain text with a proposed 40-character limit per field.
 - Generate one unique scene per scheduled turn plus one spare per team. Each scene combines two different contributors. Use each component once at most. Validate capacity before starting. With four players and one pair each, suggest one turn per team plus one spare each. Offer more submissions or fewer turns if capacity is insufficient. Persist the actual assignments and order.
 - Alternate teams. Rotate through each team's players before repeating a clue giver. After the host advances from READY, the scheduled player presses 「準備好了」. The host starts the clock and the server releases the scene to the clue giver and host. The clue giver may speak or gesture and must avoid saying either hidden term.
 - Award one point for each correctly identified part. A team that identifies both before halfway earns one additional point. Use the server's acceptance time for the second credit. At exactly halfway the team earns two points for a complete scene. At the deadline the turn closes.
 - Before either part earns credit, a clue giver may use the team's one pass per match. Replace the scene with the reserved spare and keep the original deadline. Retire the skipped scene. A pass and a credit racing each other must resolve against the same scene revision.
-- After both parts are credited, time expires or the host closes the turn, show the result. The host may correct individual credits before advancing. Recompute the score from the recorded timestamps. A newly granted credit during review earns base points only. Record the reason and show the adjustment to the room.
+- After both parts are credited, time expires or the host closes the turn, show the result. The host may correct individual credits before advancing. Recompute the score from the recorded timestamps. A newly granted credit during review earns base points only. Reinstating a credit that was revoked by mistake keeps its original acceptance time, and with it any bonus. Record the reason and show the adjustment to the room.
 - After equal scheduled turns, show team totals and share first place on a tie. Let the host replay or select another game with the group.
 
 ## 4. State, commands and private data
@@ -48,15 +48,20 @@ Persist teams and rotation order, private contributions, frozen scene assignment
 
 | Command | Authorized actor | Guard and effect |
 |---|---|---|
+| `fishbowl.configure` | Host | In LOBBY or COLLECTING, replace the settings. |
+| `fishbowl.lockRoster` | Host | From LOBBY freeze both teams and their rotation order, then enter COLLECTING. |
 | `fishbowl.submit` | Roster member | During collection, update the actor's own submission slot with a revision check. Reject a slot beyond the host's maximum. |
 | `fishbowl.lockPool` | Host | Check that the submitted pairs cover every scheduled turn and spare. Commit the deck once and enter READY. |
 | `fishbowl.advance` | Host | From READY or REVIEW create the next scheduled turn or finalize the match. |
+| `fishbowl.substitute` | Host | In TURN_READY replace the clue giver with a teammate and clear readiness. |
 | `fishbowl.ready` | Scheduled clue giver | Confirm readiness for this turn. |
 | `fishbowl.start` | Host | Check readiness and atomically persist opening time, deadline and active scene. |
 | `fishbowl.credit` | Host | Check turn, scene revision, part and deadline. Record each part once. |
 | `fishbowl.pass` | Active clue giver | Check remaining pass, open turn, scene revision and zero credits. Consume the spare atomically. |
 | `fishbowl.close` | Host or deadline worker | Finalize live input once and enter REVIEW. |
 | `fishbowl.correct` | Host | In REVIEW apply a versioned adjustment and recompute totals. |
+
+Host commands that change the phase, settings, performer or a correction carry the expected control version, which is checked before the phase. A credit, pass or close names its turn instead. Credits and passes also name the scene revision.
 
 Keep hidden text and contributor IDs out of room broadcasts, public receipts, analytics and operator logs. A public update contains team, performer, deadline, released parts and confirmed points. Resolve private details through an authorized view of the current turn. A shared screen can render the public view throughout play. Expire private contributions and scene text with the match retention policy. Store only aggregate statistics for product analysis.
 

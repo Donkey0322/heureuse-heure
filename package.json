@@ -10,37 +10,41 @@
   },
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc -p tsconfig.server.json",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "test": "vitest run",
     "build": "tsc && vite build",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:bundle",
-    "preview": "vite preview"
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build && pnpm check:bundle",
+    "preview": "vite preview",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "db:up": "docker compose -f infra/compose.yaml up -d --wait",
+    "db:down": "docker compose -f infra/compose.yaml down",
+    "db:migrate": "node src/api/db/migrate.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
     "lodash": "^4.17.21",
+    "pg": "^8.16.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "styled-components": "^6.0.5"
+    "styled-components": "^6.0.5",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/lodash": "^4.14.196",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "eslint": "^8.45.0",
-    "eslint-plugin-react-hooks": "^4.6.0",
-    "eslint-plugin-react-refresh": "^0.4.3",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^5.0.2",
     "vite": "^7.3.8",
     "vite-plugin-svgr": "^4.5.0",
     "vite-plugin-terminal": "^1.4.0",
-    "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^5.1.2"
   }
 }

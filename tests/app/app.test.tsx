@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import App from "../src/App";
-import { catalog } from "../src/catalog";
+import App from "../../src/app/App";
+import { catalog } from "../../src/constants/catalog";
 
 it("lists every game and marks unfinished ones", () => {
   const html = renderToStaticMarkup(<App />);

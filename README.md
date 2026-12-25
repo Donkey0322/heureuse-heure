@@ -12,9 +12,11 @@ Use Node.js 22 (`nvm use`) and the pnpm version pinned in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm db:up      # local PostgreSQL in Docker, on port 54329
 pnpm dev        # landing page at /, local picture slideshow at /slideshow
 pnpm check      # type check, lint, tests, production build and bundle check
+pnpm test:db    # only the tests that need PostgreSQL
 pnpm preview    # serve the production build
 ```
 
-The slideshow uses local photos and exists only on the development server. `pnpm check:bundle` fails if a production build contains any of them.
+The slideshow uses local photos and exists only on the development server. `pnpm check` needs the database to be running. `pnpm check:bundle` fails if a production build contains any of them.

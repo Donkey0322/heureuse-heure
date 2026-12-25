@@ -1,0 +1,105 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true },
+  "env": { "es2024": true },
+  "ignorePatterns": ["dist"],
+  "rules": {
+    // Promises: a forgotten await in the server can lose or repeat a write.
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+
+    "typescript/consistent-type-imports": "error",
+
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+
+    // Recommended by ESLint and typescript-eslint, but outside "correctness".
+    "no-array-constructor": "error",
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-inner-declarations": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "no-unexpected-multiline": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "prefer-rest-params": "error",
+    "prefer-spread": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/ban-types": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-var-requires": "error"
+  },
+  // A later match replaces the whole rule, so each block repeats every ban
+  // that applies to its files.
+  "overrides": [
+    {
+      "files": ["src/app/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "group": ["**/api/**"], "message": "app must not import api" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "group": ["**/app/**"], "message": "api must not import app" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/api/**", "**/app/**", "node:*", "react*"],
+                "message": "shared code must run in both the browser and the server"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/{constants,types,utils}/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/api/**", "**/app/**", "node:*", "react*"],
+                "message": "shared code must run in both the browser and the server"
+              },
+              {
+                "group": ["**/modules/**"],
+                "message": "constants, types and utils must not import modules"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
