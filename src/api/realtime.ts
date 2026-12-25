@@ -1,20 +1,20 @@
 import type { Server as HttpServer } from "node:http";
-import { Server, type Socket } from "socket.io";
+import { Server } from "socket.io";
 import { GameError } from "../modules/games/error.ts";
 import type { Actor } from "../types/game.ts";
 import type { ClientEvents, ServerEvents } from "../types/realtime.ts";
 import type { Database } from "./db/database.ts";
 import { executeCommand } from "./services/commands.ts";
+import { getRevisions } from "./services/outbox.ts";
 import { getSession, loadRoom } from "./services/rooms.ts";
 
-type SocketData = { token: string; roomId: string; actor: Actor };
-type RoomSocket = Socket<
-  ClientEvents,
-  ServerEvents,
-  Record<string, never>,
-  SocketData
->;
-
+type SocketData = {
+  token: string;
+  roomId: string;
+  actor: Actor;
+  /** Revision of the last snapshot sent. Absent before the first. */
+  revision?: number;
+};
 export function createRealtime(
   httpServer: HttpServer,
   database: Database,
@@ -33,38 +33,78 @@ export function createRealtime(
     serveClient: false,
   });
 
-  /** The last update of each room, so that devices receive them in order. */
-  const updates = new Map<string, Promise<void>>();
+  /** Rooms being updated, and whether they changed again meanwhile. */
+  const updates = new Map<string, { again: boolean; done: Promise<void> }>();
 
-  async function update(roomId: string, only?: RoomSocket) {
-    const sockets = only
-      ? [only]
-      : [...io.sockets.sockets.values()].filter(
-          (socket) => socket.data.roomId === roomId
-        );
-    if (sockets.length === 0) return;
+  async function update(roomId: string) {
+    const ids = io.sockets.adapter.rooms.get(roomId);
+    if (!ids) return;
     const room = await loadRoom(database, roomId);
-    for (const socket of sockets) {
-      if (room.open) {
-        socket.emit("snapshot", room.snapshotFor(socket.data.actor));
-      } else {
+    // Read again: devices may have come and gone while the room was loading.
+    for (const id of io.sockets.adapter.rooms.get(roomId) ?? []) {
+      const socket = io.sockets.sockets.get(id);
+      if (!socket) continue;
+      if (!room.open) {
         socket.emit("closed", "ROOM_EXPIRED");
         socket.disconnect();
+      } else if (socket.data.revision !== room.revision) {
+        socket.emit("snapshot", room.snapshotFor(socket.data.actor));
+        socket.data.revision = room.revision;
       }
     }
   }
 
-  /** Sends every connected device in a room, or only one, its own view. */
-  function publish(roomId: string, only?: RoomSocket): Promise<void> {
-    const previous = updates.get(roomId) ?? Promise.resolve();
-    const next = previous
-      .catch(() => undefined)
-      .then(() => update(roomId, only))
-      .finally(() => {
-        if (updates.get(roomId) === next) updates.delete(roomId);
-      });
-    updates.set(roomId, next);
-    return next;
+  /**
+   * Brings this replica's devices in a room up to date. Calls during an update
+   * share one more update, so devices receive snapshots in order.
+   */
+  function refresh(roomId: string): Promise<void> {
+    const running = updates.get(roomId);
+    if (running) {
+      running.again = true;
+      return running.done;
+    }
+    const entry = { again: true, done: Promise.resolve() };
+    updates.set(roomId, entry);
+    entry.done = (async () => {
+      try {
+        while (entry.again) {
+          entry.again = false;
+          await update(roomId);
+        }
+      } finally {
+        updates.delete(roomId);
+      }
+    })();
+    return entry.done;
+  }
+
+  function refreshAll(roomIds: Iterable<string>) {
+    for (const roomId of roomIds) {
+      // Devices keep their old revision, so refreshStale() tries again.
+      refresh(roomId).catch((error: unknown) =>
+        console.error("Could not update room", roomId, error)
+      );
+    }
+  }
+
+  /** Finds and repairs updates that this replica was never told about. */
+  async function refreshStale() {
+    const oldest = new Map<string, number>();
+    for (const { data } of io.sockets.sockets.values()) {
+      if (data.revision === undefined) continue;
+      oldest.set(
+        data.roomId,
+        Math.min(data.revision, oldest.get(data.roomId) ?? Infinity)
+      );
+    }
+    if (oldest.size === 0) return;
+    const newest = await getRevisions(database, [...oldest.keys()]);
+    refreshAll(
+      [...oldest].flatMap(([roomId, revision]) =>
+        revision < (newest.get(roomId) ?? 0) ? [roomId] : []
+      )
+    );
   }
 
   io.use((socket, next) => {
@@ -83,7 +123,8 @@ export function createRealtime(
   });
 
   io.on("connection", (socket) => {
-    publish(socket.data.roomId, socket).catch((error: unknown) => {
+    void socket.join(socket.data.roomId);
+    refresh(socket.data.roomId).catch((error: unknown) => {
       // Reconnecting asks for the snapshot again.
       console.error("Could not send a first snapshot", error);
       socket.conn.close();
@@ -102,5 +143,5 @@ export function createRealtime(
     });
   });
 
-  return { publish, close: () => io.close() };
+  return { refreshAll, refreshStale, close: () => io.close() };
 }

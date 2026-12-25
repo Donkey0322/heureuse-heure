@@ -58,3 +58,38 @@ export async function submitPrompt(
   await form.getByLabel("Action").fill(action);
   await form.getByRole("button", { name: /Send|Update/ }).click();
 }
+
+/** Brings a host and four phones to the point where the first turn can begin. */
+export async function prepare(
+  host: Page,
+  browser: Browser,
+  seconds: string
+) {
+  await openRoom(host, { "Turns per team": "1", "Seconds per turn": seconds });
+  const names = ["安", "寶", "彩", "丁"];
+  const phones = await joinAll(browser, await roomPath(host), names);
+  await host.getByRole("button", { name: "Lock teams" }).click();
+  await Promise.all(
+    phones.map((phone, index) =>
+      submitPrompt(phone, 1, `地點${index}`, `動作${index}`)
+    )
+  );
+  await host.getByRole("button", { name: "Lock prompts" }).click();
+  await host.getByRole("button", { name: "Go to the first turn" }).click();
+  // Guests alternate between the teams in the order they joined.
+  const [an, bao, cai, ding] = phones as [Page, Page, Page, Page];
+  return { an, bao, cai, ding };
+}
+
+export async function start(host: Page, performer: Page) {
+  await expect(host.getByRole("button", { name: "Start the clock" })).toBeDisabled();
+  await performer.getByRole("button", { name: "I’m ready" }).click();
+  await host.getByRole("button", { name: "Start the clock" }).click();
+  await expect(performer.getByRole("region", { name: "Scene" })).toContainText(/地點\d/);
+}
+
+export async function startFirstTurn(host: Page, browser: Browser) {
+  const phones = await prepare(host, browser, "60");
+  await start(host, phones.an);
+  return phones;
+}

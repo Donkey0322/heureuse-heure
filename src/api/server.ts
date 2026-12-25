@@ -1,30 +1,50 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { createLocalBus, createRedisBus } from "./bus.ts";
 import type { Database } from "./db/database.ts";
 import { createHttpHandler, type HttpOptions } from "./http.ts";
 import { createRealtime } from "./realtime.ts";
 import { closeOverdueMatches } from "./services/matches.ts";
 import { dispatchOutbox } from "./services/outbox.ts";
 
+/** Repairs updates that Redis lost, however unlikely that is. */
+const SWEEP_MS = 5000;
+
 export type ServerOptions = Omit<HttpOptions, "onChange"> & {
   port: number;
+  /** Connects several replicas. Without it, run only one. */
+  redisUrl?: string | undefined;
   /** How often to look for deadlines and notifications nobody announced. */
   pollMs?: number;
 };
 
 export async function startServer(
   database: Database,
-  { port, pollMs = 500, ...httpOptions }: ServerOptions
+  { port, redisUrl, pollMs = 500, ...httpOptions }: ServerOptions
 ) {
   let working: Promise<void> | undefined;
   let again = false;
+  let sweptAt = Date.now();
 
   async function work() {
     do {
       again = false;
       await closeOverdueMatches(database);
-      while ((await dispatchOutbox(database, realtime.publish)) > 0);
+      if (bus.connected()) await dispatch();
+      if (!bus.connected() || Date.now() - sweptAt >= SWEEP_MS) {
+        sweptAt = Date.now();
+        await realtime.refreshStale();
+      }
     } while (again);
+  }
+
+  async function dispatch() {
+    try {
+      while ((await dispatchOutbox(database, bus.publish)) > 0);
+    } catch (error) {
+      // Without Redis the notifications wait, and work() polls instead.
+      if (bus.connected()) throw error;
+    }
   }
 
   /** Runs the worker now, or once more if it is already running. */
@@ -38,8 +58,18 @@ export async function startServer(
       .finally(() => (working = undefined));
   }
 
+  const busOptions = {
+    onChange: (roomIds: string[]) => realtime.refreshAll(roomIds),
+    onConnect: () => {
+      sweptAt = 0;
+      wake();
+    },
+  };
+  const bus = redisUrl
+    ? createRedisBus(redisUrl, busOptions)
+    : createLocalBus(busOptions);
   const http = createServer(
-    createHttpHandler(database, { ...httpOptions, onChange: wake })
+    createHttpHandler(database, bus, { ...httpOptions, onChange: wake })
   );
   const realtime = createRealtime(http, database, { onChange: wake });
   const timer = setInterval(wake, pollMs);
@@ -55,6 +85,7 @@ export async function startServer(
       clearInterval(timer);
       await realtime.close();
       await working;
+      await bus.close();
     },
   };
 }

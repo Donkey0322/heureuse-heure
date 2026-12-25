@@ -19,8 +19,11 @@ const SERVER_URL =
   process.env.TEST_DATABASE_URL ??
   "postgres://heureuse:heureuse@localhost:54329/heureuse";
 
-/** A database of its own for each test file, with a clock the test can set. */
-export async function createTestDatabase() {
+/**
+ * A database of its own for each test file, with a clock the test can set, or
+ * with the real one.
+ */
+export async function createTestDatabase({ realClock = false } = {}) {
   const name = `test_${randomUUID().replaceAll("-", "")}`;
   const admin = async (sql: string) => {
     const client = new pg.Client({ connectionString: SERVER_URL });
@@ -32,7 +35,9 @@ export async function createTestDatabase() {
   const url = new URL(SERVER_URL);
   url.pathname = `/${name}`;
   const time = { now: 1_800_000_000_000 };
-  const database = createDatabase(url.href, async () => time.now);
+  const database = realClock
+    ? createDatabase(url.href)
+    : createDatabase(url.href, async () => time.now);
   await migrate(database);
 
   return {
@@ -41,7 +46,7 @@ export async function createTestDatabase() {
     time,
     async drop() {
       await database.pool.end();
-      await admin(`DROP DATABASE ${name}`);
+      await admin(`DROP DATABASE ${name} WITH (FORCE)`);
     },
   };
 }

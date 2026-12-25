@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const API_PORT = 3101;
+export const CONTROL_PORT = 3102;
 const WEB_PORT = 5199;
+const chrome = { ...devices["Desktop Chrome"], channel: "chrome" };
 
-// Uses the installed Chrome. Needs the database from `pnpm db:up`.
+// Uses the installed Chrome. Needs the database and Redis from `pnpm db:up`.
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
@@ -17,12 +19,22 @@ export default defineConfig({
     // Everything is local, so waiting longer only delays a failure.
     actionTimeout: 8_000,
   },
-  projects: [{ name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
+  projects: [
+    { name: "chrome", testIgnore: /failover/, use: chrome },
+    // Kills servers, so it waits until the other tests are done.
+    {
+      name: "failover",
+      testMatch: /failover/,
+      use: chrome,
+      dependencies: ["chrome"],
+    },
+  ],
   webServer: [
     {
       command: "node tests/e2e/server.ts",
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { PORT: String(API_PORT) },
+      env: { PORT: String(API_PORT), CONTROL_PORT: String(CONTROL_PORT) },
+      gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
     },
     {
       command: `pnpm exec vite --port ${WEB_PORT} --strictPort`,

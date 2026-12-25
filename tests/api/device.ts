@@ -1,0 +1,56 @@
+import { io, type Socket } from "socket.io-client";
+import { expect } from "vitest";
+import type { fishbowl } from "../../src/modules/games/index.ts";
+import type { CommandResult } from "../../src/types/protocol.ts";
+import type { ClientEvents, ServerEvents } from "../../src/types/realtime.ts";
+import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
+import { newToken } from "./harness.ts";
+
+export type Snapshot = RoomSnapshot<ReturnType<typeof fishbowl.view>>;
+
+/** A connected browser: remembers what it was sent, and can wait for more. */
+export class Device {
+  readonly socket: Socket<ServerEvents, ClientEvents>;
+  latest: Snapshot | undefined;
+  /** Everything this device was ever sent, as text. */
+  readonly received: string[] = [];
+  ended: string | undefined;
+
+  constructor(port: number, token: string) {
+    this.socket = io(`http://localhost:${port}`, {
+      transports: ["websocket"],
+      auth: { token },
+      forceNew: true,
+      reconnection: false,
+    });
+    this.socket.on("snapshot", (next) => {
+      this.latest = next as Snapshot;
+      this.received.push(JSON.stringify(next));
+    });
+    this.socket.on("closed", (code) => (this.ended = code));
+    this.socket.on("connect_error", ({ message }) => (this.ended = message));
+  }
+
+  until(condition: (snapshot: Snapshot) => boolean) {
+    return expect
+      .poll(() => this.latest !== undefined && condition(this.latest), {
+        timeout: 5000,
+        interval: 10,
+      })
+      .toBe(true);
+  }
+
+  command(
+    room: Pick<CreatedRoom, "roomId" | "matchId">,
+    command: object,
+    requestId = newToken()
+  ): Promise<CommandResult> {
+    return this.socket.timeout(5000).emitWithAck("command", {
+      v: 2,
+      requestId,
+      roomId: room.roomId,
+      matchId: room.matchId,
+      command,
+    });
+  }
+}

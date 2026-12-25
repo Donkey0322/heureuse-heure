@@ -96,6 +96,15 @@ export const text = {
       "You opened this page as localhost, so phones cannot follow the code. Use this computer's network address instead.",
   },
 
+  projector: {
+    title: "Projector",
+    explain: "A view for everyone in the room. It never shows hidden answers.",
+    create: "Create a projector link",
+    open: "Open the projector view",
+    elsewhere: "To use another computer, open this link there:",
+    noLink: "Open this page with the projector link from the host.",
+  },
+
   settings: {
     title: "Game settings",
     fields: {

@@ -12,6 +12,11 @@ const Background = styled.main`
   font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
   line-height: 1.6;
 
+  a {
+    color: #fca311;
+    font-weight: 600;
+  }
+
   *:focus-visible {
     outline: 3px solid #fca311;
     outline-offset: 2px;

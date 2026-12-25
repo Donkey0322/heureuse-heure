@@ -3,6 +3,7 @@ import { GameError } from "../../modules/games/error.ts";
 import { getGame } from "../../modules/games/index.ts";
 import {
   createRoomRequest,
+  displayRequest,
   joinRoomRequest,
   nextMatchRequest,
   sessionToken,
@@ -16,11 +17,12 @@ import type {
 } from "../../types/room.ts";
 import { type Client, type Database, transaction } from "../db/database.ts";
 import { insertMatch, lockMatch } from "./matches.ts";
-import { notifyRoom } from "./outbox.ts";
+import { notifyRoom, revisionOfRoom } from "./outbox.ts";
 
 // Provisional limits, to be confirmed by playtests.
 const ROOM_LIFETIME_MS = 12 * 60 * 60 * 1000;
 const MAX_PLAYERS = 50;
+const MAX_DISPLAYS = 5;
 const PIN_ATTEMPTS = 20;
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest();
@@ -201,6 +203,47 @@ export async function joinRoom(
 }
 
 /**
+ * Lets the host's projector watch the room, without any control over it.
+ * Repeating the call with the same display token changes nothing.
+ */
+export async function addDisplay(
+  database: Database,
+  input: unknown
+): Promise<{ participantId: string }> {
+  const { token, displayToken } = parse(displayRequest, input);
+  const tokenHash = hashToken(displayToken);
+
+  return transaction(database, async (client) => {
+    const session = await authenticate(client, token, "UPDATE");
+    if (session.actor.role !== "host") throw new GameError("FORBIDDEN");
+    const now = await database.clock(client);
+    requireOpen(session, now);
+
+    const displays = await client.query<{ id: string; token_hash: Buffer }>(
+      `SELECT id, token_hash FROM participant
+       WHERE room_id = $1 AND role = 'display'`,
+      [session.roomId]
+    );
+    const existing = displays.rows.find((row) =>
+      row.token_hash.equals(tokenHash)
+    );
+    if (existing) return { participantId: existing.id };
+    if (displays.rows.length >= MAX_DISPLAYS) {
+      throw new GameError("ROOM_FULL", { maxDisplays: MAX_DISPLAYS });
+    }
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO participant (room_id, role, token_hash, joined_at)
+       VALUES ($1, 'display', $2, to_timestamp($3 / 1000.0))
+       ON CONFLICT (token_hash) DO NOTHING RETURNING id`,
+      [session.roomId, tokenHash, now]
+    );
+    // The token already belongs to someone else.
+    if (!rows[0]) throw new GameError("FORBIDDEN");
+    return { participantId: rows[0].id };
+  });
+}
+
+/**
  * Starts another match in the same room. `finishedMatchId` names the match
  * being replaced, so a repeated request returns the match it already created.
  */
@@ -250,6 +293,8 @@ export async function startNextMatch(
 
 export type LoadedRoom = {
   open: boolean;
+  /** Grows with every change to the room. */
+  revision: number;
   /** Projects the room for one of its participants. */
   snapshotFor(actor: Actor): RoomSnapshot;
 };
@@ -265,6 +310,7 @@ export async function loadRoom(
   return transaction(database, async (client) => {
     const { rows } = await client.query<{
       pin: string;
+      revision: number;
       closes_at: number;
       match_id: string;
       game_id: string;
@@ -272,6 +318,7 @@ export async function loadRoom(
       participants: Participant[];
     }>(
       `SELECT pin, match.id AS match_id, game_id, state,
+              ${revisionOfRoom} AS revision,
               (extract(epoch FROM coalesce(ended_at, expires_at)) * 1000)::float8
                 AS closes_at,
               (SELECT jsonb_agg(jsonb_build_object(
@@ -289,6 +336,7 @@ export async function loadRoom(
     const state = game.reconcile(row.state, now);
     return {
       open: row.closes_at > now,
+      revision: row.revision,
       snapshotFor: (actor) => ({
         v: 2,
         serverTimeMs: now,

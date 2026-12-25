@@ -33,6 +33,11 @@ export const nextMatchRequest = z.strictObject({
   settings: z.unknown().optional(),
 });
 
+export const displayRequest = z.strictObject({
+  token: sessionToken,
+  displayToken: sessionToken,
+});
+
 export const joinRoomRequest = z.strictObject({
   pin: z.string().regex(/^\d{6}$/),
   nickname: z

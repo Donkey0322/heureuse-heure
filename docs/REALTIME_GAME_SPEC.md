@@ -2,7 +2,7 @@
 
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/REALTIME_GAME_SPEC.md`  
-**Version** 0.5, planning baseline, 2026-12-25\
+**Version** 0.6, planning baseline, 2026-12-25\
 **Status** Proposed design and acceptance criteria. M0 and the shared and Fishbowl parts of M1 implemented locally. The network service and the screens for a whole game are implemented for Fishbowl, see its [evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance). Fishbowl is released first, see the [release order](PROJECT_CONTEXT.md#6-first-release-roadmap).
 
 > [Project context](PROJECT_CONTEXT.md) describes the product and current prototype. The platform contract below applies across games. Sections 1–12 describe Picture Quiz. [Fishbowl](FISHBOWL_SPEC.md) specifies the team game. The words “must” and “required” describe acceptance conditions for this design. All sample payloads, point values, capacity and latency targets are illustrative or provisional until tested.
@@ -20,9 +20,11 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
 7. Each device generates a random session token and stores it before asking to create or join a room. Repeating the request with that token returns the same room or guest, so a lost response cannot create a duplicate. The server stores only a hash of the token.
 8. Append every accepted command and applied deadline to a private log with its actor, authoritative time and random seed. Replaying the log through the pinned rules version must reproduce the stored state. Delete the log with the match, because it contains guest submissions.
 9. Create and join rooms with `POST /api/rooms` and `POST /api/rooms/join`, and start another match in a room with `POST /api/rooms/next-match`. Everything after that uses one Socket.IO connection, authenticated by the session token. It allows only the WebSocket transport, so a client may reconnect to any replica.
-10. A committed change adds a notification that names only the room. The server then sends each connected device a complete snapshot projected for its role. Devices replace their view and never merge partial updates. A periodic sweep delivers notifications left by a stopped process.
+10. A committed change adds a notification that names only the room. The server then sends each connected device a complete snapshot projected for its role. Devices replace their view and never merge partial updates. Notifications travel through one Redis stream that every replica reads. A notification counts as sent only once Redis has stored it. Socket.IO's own Redis adapter is not used, because it hides failed writes.
+    The newest notification of a room is its revision. Every five seconds, and every half second while Redis is unreachable, each replica compares revisions in PostgreSQL with what it last sent and repairs the difference. Without `REDIS_URL` a single replica needs no Redis.
 11. Without an acknowledgement a client repeats the same command envelope until it learns the outcome.
-12. Limit wrong PINs and new rooms per network address. Successful joins do not count, because guests at an event often share one address. The counters are local to each process.
+12. Limit wrong PINs and new rooms per network address. Successful joins do not count, because guests at an event often share one address. Replicas share the counters through Redis, under hashed addresses. Without Redis each replica counts alone.
+13. The host can add up to five projectors with `POST /api/rooms/display`. Each has its own token, sees only the public view and cannot send commands. The link carries the token after `#`, and the page removes it from the address bar.
 
 **Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 
@@ -49,7 +51,7 @@ Deliver a browser game that a host can prepare, run and explain. A complete demo
 | Rules engine | Pure TypeScript functions with explicit time inputs | Allowed transitions, stage lookup, scoring, ties and voided rounds. |
 | Application | Two Node.js replicas serving HTTP and Socket.IO | Authorization, command handlers, snapshot reads, deadline reconciliation and event delivery. |
 | Durable state | PostgreSQL | Pack versions, room state, deadlines, identities, answers, command receipts and transactional outbox. |
-| Fan-out | Socket.IO Redis Streams adapter | Cross-replica event distribution and short interruption recovery. |
+| Fan-out | A Redis stream, read by every replica | Tells replicas which rooms changed. |
 | Media | Private object storage, local equivalent for tests | Originals and generated derivatives, gated by audience and release phase. |
 | Operations | Structured logs, metrics and correlated traces | Evidence across command arrival, commit, acknowledgement and client resync. |
 
@@ -73,7 +75,7 @@ Solo session ────┘                         authenticate, validate, app
                                                 │             │
                                      direct acknowledgement   dispatch worker
                                                               │
-                                             Redis Streams adapter
+                                                  Redis stream
                                                               │
                                             audience-safe notifications
 
@@ -209,7 +211,7 @@ Send a server time sample, phase, current stage and absolute boundaries. Estimat
 - Persist the next due instant. Workers claim due work with bounded leases or transactional row locks. Recheck the phase and deadline before acting. Sweep overdue rooms on startup and periodically.
 - Dispatch committed outbox entries to the appropriate audience. Retry transient failures, reclaim abandoned work and tolerate duplicate delivery via event IDs and control versions. Track the oldest pending entry.
 - Broadcast compact aggregate counts at a bounded cadence. Use private acknowledgements for individual submissions. A shared room broadcast cannot carry private player payloads.
-- If Redis is unavailable, continue database-backed decisions where possible, expose degraded sync and refresh snapshots over HTTP. If PostgreSQL is unavailable, show an uncertain or unavailable state and withhold success acknowledgements. Reconcile before resuming.
+- If Redis is unavailable, continue database-backed decisions where possible, expose degraded sync in the health check and poll the database for changes. If PostgreSQL is unavailable, show an uncertain or unavailable state and withhold success acknowledgements. Reconcile before resuming.
 - Exercise the chosen load balancer with the actual Socket.IO transport configuration. Test reconnecting to a different replica and any session affinity required by enabled transports.
 
 ### 5.6 Views and accessibility
@@ -279,7 +281,7 @@ pnpm test:db    # transactions against PostgreSQL, 20 tests
 
 Eighteen deliberate faults were introduced one at a time in a disposable copy, such as removing the row lock, reading the clock before the lock or leaking a scene to other players. The tests caught all of them.
 
-A command takes nine database round trips, six of them while it holds the match lock. No load has been measured. Killing a server process belongs to F3.
+A command takes nine database round trips, six of them while it holds the match lock. No load has been measured. Killing a server process is covered by the [F3 evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance).
 
 ### M2 — Playable room
 

@@ -1,5 +1,21 @@
-/** Counts events per key in fixed windows. State is local to this process. */
-export function createRateLimit(limit: number, windowMs: number) {
+import { createHash } from "node:crypto";
+import type { SharedCounters } from "./bus.ts";
+
+export type RateLimit = {
+  exceeded(address: string): Promise<boolean>;
+  record(address: string): Promise<void>;
+};
+
+/**
+ * Counts events per address in fixed windows, across replicas when they share
+ * counters. Without those, each replica falls back to its own count.
+ */
+export function createRateLimit(
+  name: string,
+  limit: number,
+  windowMs: number,
+  shared?: SharedCounters
+): RateLimit {
   let windowStart = 0;
   let counts = new Map<string, number>();
 
@@ -11,11 +27,19 @@ export function createRateLimit(limit: number, windowMs: number) {
     }
     return counts;
   };
+  // Hashed, so that no network address is written to Redis.
+  const keyOf = (address: string) =>
+    `heureuse:limit:${name}:${createHash("sha256").update(address).digest("base64url")}`;
 
   return {
-    exceeded: (key: string) => (current().get(key) ?? 0) >= limit,
-    record: (key: string) => {
-      current().set(key, (current().get(key) ?? 0) + 1);
+    async exceeded(address) {
+      if ((current().get(address) ?? 0) >= limit) return true;
+      const total = await shared?.get(keyOf(address)).catch(() => 0);
+      return (total ?? 0) >= limit;
+    },
+    async record(address) {
+      current().set(address, (current().get(address) ?? 0) + 1);
+      await shared?.increment(keyOf(address), windowMs).catch(() => undefined);
     },
   };
 }

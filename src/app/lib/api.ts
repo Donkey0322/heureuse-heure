@@ -53,5 +53,8 @@ export const startNextMatch = (request: {
   settings: unknown;
 }) => post<{ matchId: string }>("/api/rooms/next-match", request);
 
+export const addDisplay = (request: { token: string; displayToken: string }) =>
+  post<{ participantId: string }>("/api/rooms/display", request);
+
 export const errorCodeOf = (error: unknown): ErrorCode =>
   error instanceof ApiError ? error.code : "UNAVAILABLE";

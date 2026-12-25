@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { io, type Socket } from "socket.io-client";
+import { io } from "socket.io-client";
 import type { CommandResult, ErrorCode } from "../../types/protocol.ts";
-import type { ClientEvents, ServerEvents } from "../../types/realtime.ts";
 import type { RoomSnapshot } from "../../types/room.ts";
 import { API_URL } from "./api.ts";
+import { deliver, type RoomSocket } from "./deliver.ts";
 import { newRequestId } from "./session.ts";
 
-const ACK_TIMEOUT_MS = 4000;
 const RETRY_MS = 2000;
 
 export type Command = { type: string } & Record<string, unknown>;
@@ -17,7 +16,7 @@ export function useRoom<View>(token: string) {
   const [online, setOnline] = useState(false);
   /** Set when the session has ended for good. */
   const [closed, setClosed] = useState<ErrorCode | null>(null);
-  const socketRef = useRef<Socket<ServerEvents, ClientEvents> | null>(null);
+  const socketRef = useRef<RoomSocket | null>(null);
 
   /** Server time minus this device's time, in milliseconds. */
   const clockOffset = useRef(0);
@@ -25,7 +24,7 @@ export function useRoom<View>(token: string) {
   useEffect(() => {
     let firstOfConnection = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const socket: Socket<ServerEvents, ClientEvents> = io(API_URL || undefined, {
+    const socket: RoomSocket = io(API_URL || undefined, {
       transports: ["websocket"],
       auth: { token },
       // One connection per mount, even when React mounts twice in development.
@@ -89,16 +88,7 @@ export function useRoom<View>(token: string) {
         matchId,
         command,
       };
-      while (socketRef.current) {
-        try {
-          return await socketRef.current
-            .timeout(ACK_TIMEOUT_MS)
-            .emitWithAck("command", envelope);
-        } catch {
-          // No answer yet. Repeat, unless the page has gone.
-        }
-      }
-      return null;
+      return deliver(() => socketRef.current, envelope);
     },
     [roomId, matchId]
   );

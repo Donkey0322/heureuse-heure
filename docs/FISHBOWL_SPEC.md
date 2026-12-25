@@ -1,8 +1,8 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 0.6, proposed rules for playtesting, 2026-12-25\
-**Status** Rules and transactions (M1), joining (F0), team preparation (F1) and live turns (F2) implemented and tested locally. A whole game can be played on one replica. The projector view is not built. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
+**Version** 0.7, proposed rules for playtesting, 2026-12-25\
+**Status** Rules and transactions (M1), joining (F0), team preparation (F1), live turns (F2) and recovery across two replicas (F3) implemented and tested locally. Nothing is deployed. First game to be released. The product direction includes a host and participants. The rules below are design proposals.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
@@ -131,6 +131,32 @@ Teams are suggested in join order. The host's changes stay on the host's device 
 | Another match | The same room starts a new match with the same teams and settings. Repeated requests start only one. |
 
 This work found and fixed a defect from F0. When two rooms changed at the same moment, the server stopped sending updates to both and could not recover. [server.test.ts](../tests/api/server.test.ts) now covers it, and one failing room no longer holds up the others.
+
+**F3 evidence** — Observed on 2026-12-25 on one Apple M3 computer, with two API processes, PostgreSQL 17 and Redis 7 in Docker. Every scenario of Section 5 runs against two separate processes in [recovery.test.ts](../tests/cluster/recovery.test.ts).
+
+| Condition | Test |
+|---|---|
+| Host loses a receipt | One replica is killed after saving a credit and before answering. The other returns the original receipt for the same request, and rejects a second tap. |
+| Worker dies after a broadcast | The other replica repeats the notification. The credit counts once. |
+| A pass races a credit | 12 races with the two devices on different replicas. A repeated pass spends one spare. |
+| A deadline fires twice | Both replicas see the turn overdue. The log contains one closing event. |
+| Clue giver reloads or is absent | The same scene and deadline appear on the other replica. The host replaces an absent clue giver and ends an abandoned turn. |
+| A device misses a game change | It receives only the new match and none of the earlier prompts. |
+| Private payloads | Everything sent to the host, clue giver, teammate, opponents and two projectors is recorded before and after a pass. Only released parts reach the audience. |
+| Redis is unreachable | Play continues by polling PostgreSQL, and returns to live updates afterwards. |
+| In the browser | A host, four phones and a projector finish a turn while each server is killed in turn, see [failover.spec.ts](../tests/e2e/failover.spec.ts). |
+
+Four deliberate faults were introduced in a disposable copy, such as ignoring Redis messages or treating a projector as a host. The tests caught all of them.
+
+The [reconnect load test](../tests/load/reconnect.ts) uses 100 rooms with 10 devices each and kills one replica while hosts award points. Run it with `pnpm test:load`.
+
+| Run | Devices that reconnected | Kill to usable snapshot, p50 / p95 / max | Credits lost or duplicated |
+|---|---|---|---|
+| 1 | 500 of 1,000 | 1,094 / 1,505 / 1,529 ms | 0 of 100 |
+| 2 | 500 of 1,000 | 1,092 / 1,508 / 1,532 ms | 0 of 100 |
+| 3 | 500 of 1,000 | 1,101 / 1,501 / 1,527 ms | 0 of 100 |
+
+Most of that time is the client's randomized delay of 0.5 to 1.5 seconds before it reconnects. Without a failure, a credit took 5 ms at p50 and 11 ms at p95. Clients, load balancer, servers and databases shared one computer, so these figures say nothing about hosted machines, mobile networks or real phones. The process was killed, which closes its connections at once. A server that hangs or loses its network is noticed only after the heartbeat timeout of up to 45 seconds, and that case is untested.
 
 The catalog offers Fishbowl from F2. A deployed website needs a running API before its room button works.
 

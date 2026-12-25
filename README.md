@@ -12,11 +12,12 @@ Use Node.js 22 (`nvm use`) and the pnpm version pinned in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm db:up      # local PostgreSQL in Docker, on port 54329
+pnpm db:up      # local PostgreSQL and Redis in Docker, on ports 54329 and 56379
 pnpm dev        # website on port 5173 and API on port 3001
 pnpm check      # type check, lint, tests, production build and bundle check
-pnpm test:db    # only the tests that need PostgreSQL
+pnpm test:db    # only the tests that need PostgreSQL and Redis
 pnpm test:e2e   # browser tests, using the installed Chrome
+pnpm test:load  # kill one of two servers under 1,000 simulated devices
 pnpm preview    # serve the production build
 ```
 

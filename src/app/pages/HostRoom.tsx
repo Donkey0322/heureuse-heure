@@ -1,10 +1,9 @@
-import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import styled from "styled-components";
 import type { View } from "../../modules/games/fishbowl/view.ts";
+import { JoinCard } from "../components/JoinCard.tsx";
+import { ProjectorCard } from "../components/ProjectorCard.tsx";
 import {
   Button,
-  Card,
   ErrorNotice,
   Page,
   StatusNotice,
@@ -15,52 +14,6 @@ import { navigate } from "../lib/router.ts";
 import { clearHost, readHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
-
-const QrFrame = styled.div`
-  max-width: 18rem;
-  padding: 1rem;
-  border-radius: 0.5rem;
-  background-color: #ffffff;
-
-  svg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-`;
-
-const Pin = styled.p`
-  margin: 0.5rem 0;
-  font-size: 2.75rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  line-height: 1.2;
-`;
-
-function JoinCard({ pin }: { pin: string }) {
-  const joinUrl = `${window.location.origin}/r/${pin}`;
-  return (
-    <Card>
-      <h2>{text.host.scan}</h2>
-      <QrFrame>
-        <QRCodeSVG
-          value={joinUrl}
-          size={256}
-          marginSize={2}
-          title={text.host.qrCode(pin)}
-        />
-      </QrFrame>
-      <div>{text.host.orEnter}</div>
-      <Pin>{pin}</Pin>
-      <small>{joinUrl}</small>
-      {["localhost", "127.0.0.1"].includes(window.location.hostname) && (
-        <ErrorNotice>
-          {text.host.localhostWarning}
-        </ErrorNotice>
-      )}
-    </Card>
-  );
-}
 
 function Room({ token }: { token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
@@ -105,6 +58,7 @@ function Room({ token }: { token: string }) {
         }
         joinCard={<JoinCard pin={snapshot.pin} />}
       />
+      <ProjectorCard token={token} />
     </Page>
   );
 }

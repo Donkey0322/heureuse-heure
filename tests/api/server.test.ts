@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
-import { io, type Socket } from "socket.io-client";
 import { joinRoom } from "../../src/api/index.ts";
 import { transaction } from "../../src/api/db/database.ts";
 import { notifyRoom } from "../../src/api/services/outbox.ts";
 import { startServer } from "../../src/api/server.ts";
-import type { fishbowl } from "../../src/modules/games/index.ts";
-import type { CommandResult } from "../../src/types/protocol.ts";
-import type { ClientEvents, ServerEvents } from "../../src/types/realtime.ts";
-import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
+import type { CreatedRoom } from "../../src/types/room.ts";
+import { Device, type Snapshot } from "./device.ts";
 import { createTestDatabase, newToken, Room } from "./harness.ts";
-
-type Snapshot = RoomSnapshot<ReturnType<typeof fishbowl.view>>;
 
 let test: Awaited<ReturnType<typeof createTestDatabase>>;
 let server: Awaited<ReturnType<typeof startServer>>;
 const devices: Device[] = [];
+const connect = (token: string) => {
+  const device = new Device(server.port, token);
+  devices.push(device);
+  return device;
+};
 
 beforeAll(async () => {
   test = await createTestDatabase();
@@ -35,45 +35,6 @@ async function post(path: string, body: unknown, address = newToken()) {
   return { status: response.status, body: await response.json() };
 }
 
-/** A connected browser: remembers what it was sent, and can wait for more. */
-class Device {
-  readonly socket: Socket<ServerEvents, ClientEvents>;
-  latest: Snapshot | undefined;
-  ended: string | undefined;
-
-  constructor(token: string) {
-    this.socket = io(`http://localhost:${server.port}`, {
-      transports: ["websocket"],
-      auth: { token },
-      forceNew: true,
-      reconnection: false,
-    });
-    this.socket.on("snapshot", (next) => (this.latest = next as Snapshot));
-    this.socket.on("closed", (code) => (this.ended = code));
-    this.socket.on("connect_error", ({ message }) => (this.ended = message));
-    devices.push(this);
-  }
-
-  until(condition: (snapshot: Snapshot) => boolean) {
-    return expect
-      .poll(() => this.latest !== undefined && condition(this.latest), {
-        timeout: 5000,
-        interval: 10,
-      })
-      .toBe(true);
-  }
-
-  command(room: CreatedRoom, command: object): Promise<CommandResult> {
-    return this.socket.timeout(5000).emitWithAck("command", {
-      v: 2,
-      requestId: newToken(),
-      roomId: room.roomId,
-      matchId: room.matchId,
-      command,
-    });
-  }
-}
-
 const countGuests = ({ participants }: Snapshot) =>
   participants.filter(({ role }) => role === "player").length;
 
@@ -85,14 +46,14 @@ async function openRoom(settings: object = {}) {
     hostToken,
   });
   expect(status).toBe(200);
-  return { room: body as CreatedRoom, host: new Device(hostToken) };
+  return { room: body as CreatedRoom, host: connect(hostToken) };
 }
 
 async function join(pin: string, nickname: string) {
   const token = newToken();
   const result = await post("/api/rooms/join", { pin, nickname, token });
   expect(result.status).toBe(200);
-  return { token, device: new Device(token) };
+  return { token, device: connect(token) };
 }
 
 it("shows the host each guest who joins, without a reload", async () => {
@@ -150,7 +111,7 @@ it("restores a guest who reconnects, as the same person", async () => {
   device.socket.disconnect();
   await join(room.pin, "小華");
 
-  const again = new Device(token);
+  const again = connect(token);
   await again.until((snapshot) => countGuests(snapshot) === 2);
   expect(again.latest!.me).toEqual(device.latest!.me);
   await host.until((snapshot) => countGuests(snapshot) === 2);
@@ -229,7 +190,7 @@ it("limits wrong PINs per address but not guests sharing one", async () => {
 });
 
 it("turns away unknown sessions and ended rooms", async () => {
-  const stranger = new Device(newToken());
+  const stranger = connect(newToken());
   await expect.poll(() => stranger.ended).toBe("UNAUTHENTICATED");
   expect(stranger.latest).toBeUndefined();
 
@@ -239,16 +200,16 @@ it("turns away unknown sessions and ended rooms", async () => {
     "UPDATE room SET ended_at = created_at WHERE id = $1",
     [room.roomId]
   );
-  const late = new Device((host.socket.auth as { token: string }).token);
+  const late = connect((host.socket.auth as { token: string }).token);
   await expect.poll(() => late.ended).toBe("ROOM_EXPIRED");
   await expect.poll(() => late.socket.connected).toBe(false);
 });
 
 it("shows a live scene to the host and performer only, until time runs out", async () => {
   const room = await (await Room.open(test.database)).prepare();
-  const host = new Device(room.host);
+  const host = connect(room.host);
   const [performer, teammate, opponent] = [...room.tokens.values()].map(
-    (token) => new Device(token)
+    (token) => connect(token)
   ) as [Device, Device, Device];
   const everyone = [host, performer, teammate, opponent];
   const { deadlineAt } = await room.startTurn();
@@ -277,7 +238,7 @@ it("shows a live scene to the host and performer only, until time runs out", asy
 it("starts another match in the same room, once", async () => {
   const room = await (await Room.open(test.database)).prepare();
   const guestToken = [...room.tokens.values()][0]!;
-  const guest = new Device(guestToken);
+  const guest = connect(guestToken);
   const request = {
     token: room.host,
     finishedMatchId: room.matchId,

@@ -1,6 +1,7 @@
 import type * as Crypto from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import {
+  addDisplay,
   createRoom,
   dispatchOutbox,
   getSnapshot,
@@ -106,25 +107,45 @@ it("keeps late guests out of a frozen roster", async () => {
   expect((await room.view(late)).phase).toBe("READY");
 });
 
-it("keeps a failed notification without holding up other rooms", async () => {
-  const [broken, fine] = await Promise.all([
-    Room.open(test.database),
-    Room.open(test.database),
-  ]);
-  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-  const dispatch = async (failing?: string) => {
-    const rooms: string[] = [];
-    await dispatchOutbox(test.database, async (roomId) => {
-      if (roomId === failing) throw new Error("lost connection");
-      rooms.push(roomId);
-    });
-    return rooms;
-  };
-  expect(await dispatch(broken.roomId)).toContain(fine.roomId);
-  expect(log).toHaveBeenCalledOnce();
-  log.mockRestore();
-  expect(await dispatch()).toEqual([broken.roomId]);
-  expect(await dispatch()).toEqual([]);
+it("keeps notifications that could not be published", async () => {
+  const room = await Room.open(test.database);
+  await expect(
+    dispatchOutbox(test.database, async () => {
+      throw new Error("lost connection");
+    })
+  ).rejects.toThrow("lost connection");
+
+  const published: string[] = [];
+  const dispatch = () =>
+    dispatchOutbox(test.database, async (ids) => void published.push(...ids));
+  expect(await dispatch()).toBeGreaterThan(0);
+  expect(published).toContain(room.roomId);
+  expect(await dispatch()).toBe(0);
+});
+
+it("admits a projector for the host only, once per token", async () => {
+  const room = await Room.open(test.database);
+  const [guest] = room.tokens.values();
+  const displayToken = newToken();
+  const add = (fields: object = {}) =>
+    addDisplay(test.database, { token: room.host, displayToken, ...fields });
+
+  await expect(add({ token: guest })).rejects.toEqual(code("FORBIDDEN"));
+  await expect(add({ displayToken: guest })).rejects.toEqual(code("FORBIDDEN"));
+  const display = await add();
+  expect(await add()).toEqual(display);
+  expect(await room.snapshot(displayToken)).toMatchObject({
+    me: { id: display.participantId, role: "display" },
+  });
+  // A projector neither plays nor controls anything.
+  expect(
+    await room.send(displayToken, "lockPool", { expectedVersion: 1 })
+  ).toMatchObject({ code: "FORBIDDEN" });
+
+  for (let i = 0; i < 4; i++) await add({ displayToken: newToken() });
+  await expect(add({ displayToken: newToken() })).rejects.toEqual(
+    code("ROOM_FULL")
+  );
 });
 
 it("expires rooms and releases their PIN", async () => {

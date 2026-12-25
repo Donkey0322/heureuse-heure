@@ -12,13 +12,13 @@ export async function notifyRoom(client: Client, roomId: string, now: number) {
 }
 
 /**
- * Publishes pending notifications and returns how many. If the process stops
- * before the commit they stay pending, so a room may be published twice but
- * never missed. A room that fails stays pending without holding up the others.
+ * Publishes pending notifications and returns how many. If publishing fails or
+ * the process stops before the commit they stay pending, so a room may be
+ * published twice but never missed. Any number of workers may run this.
  */
 export async function dispatchOutbox(
   database: Database,
-  publish: (roomId: string) => Promise<void>
+  publish: (roomIds: string[]) => Promise<void>
 ): Promise<number> {
   return transaction(database, async (client) => {
     const { rows } = await client.query<{ id: string; room_id: string }>(
@@ -26,22 +26,30 @@ export async function dispatchOutbox(
        ORDER BY id LIMIT ${BATCH} FOR UPDATE SKIP LOCKED`
     );
     if (rows.length === 0) return 0;
-    const published = new Set<string>();
-    await Promise.all(
-      [...new Set(rows.map((row) => row.room_id))].map(async (roomId) => {
-        try {
-          await publish(roomId);
-          published.add(roomId);
-        } catch (error) {
-          console.error("Could not update room", roomId, error);
-        }
-      })
-    );
-    const done = rows.filter((row) => published.has(row.room_id));
+    await publish([...new Set(rows.map((row) => row.room_id))]);
     await client.query(
       "UPDATE outbox SET dispatched_at = clock_timestamp() WHERE id = ANY($1)",
-      [done.map((row) => row.id)]
+      [rows.map((row) => row.id)]
     );
-    return done.length;
+    return rows.length;
   });
+}
+
+/**
+ * SQL for the newest notification of the room in the surrounding query. The
+ * locks taken by commands and joins make it grow with every committed change.
+ */
+export const revisionOfRoom = `(
+  SELECT coalesce(max(id), 0)::float8 FROM outbox WHERE room_id = room.id
+)`;
+
+export async function getRevisions(
+  database: Database,
+  roomIds: string[]
+): Promise<Map<string, number>> {
+  const { rows } = await database.pool.query<{ id: string; revision: number }>(
+    `SELECT id, ${revisionOfRoom} AS revision FROM room WHERE id = ANY($1)`,
+    [roomIds]
+  );
+  return new Map(rows.map(({ id, revision }) => [id, revision]));
 }

@@ -1,34 +1,9 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { joinAll, openRoom, roomPath, submitPrompt } from "./helpers.ts";
-
-/** Brings a host and four phones to the point where the first turn can begin. */
-async function prepare(host: Page, browser: Browser, seconds: string) {
-  await openRoom(host, { "Turns per team": "1", "Seconds per turn": seconds });
-  const names = ["安", "寶", "彩", "丁"];
-  const phones = await joinAll(browser, await roomPath(host), names);
-  await host.getByRole("button", { name: "Lock teams" }).click();
-  await Promise.all(
-    phones.map((phone, index) =>
-      submitPrompt(phone, 1, `地點${index}`, `動作${index}`)
-    )
-  );
-  await host.getByRole("button", { name: "Lock prompts" }).click();
-  await host.getByRole("button", { name: "Go to the first turn" }).click();
-  // Guests alternate between the teams in the order they joined.
-  const [an, bao, cai, ding] = phones as [Page, Page, Page, Page];
-  return { an, bao, cai, ding };
-}
+import { expect, type Page, test } from "@playwright/test";
+import { prepare, start } from "./helpers.ts";
 
 const scene = (page: Page) => page.getByRole("region", { name: "Scene" });
 const score = (page: Page) => page.getByRole("region", { name: "Score" });
 const button = (page: Page, name: string) => page.getByRole("button", { name });
-
-async function start(host: Page, performer: Page) {
-  await expect(button(host, "Start the clock")).toBeDisabled();
-  await button(performer, "I’m ready").click();
-  await button(host, "Start the clock").click();
-  await expect(scene(performer)).toContainText(/地點\d/);
-}
 
 test("a whole game with a pass, a correction, a tie and a second match", async ({
   page: host,
