@@ -2,12 +2,7 @@
  * Session tokens are saved before the request that registers them. If the
  * response is lost, or the page reloads, the same token finds the same room.
  */
-export type HostSession = {
-  token: string;
-  created: boolean;
-  /** The projector's own session, once the host asked for one. */
-  display?: { token: string; created: boolean };
-};
+export type HostSession = { token: string; created: boolean };
 export type GuestSession = { token: string; nickname: string; joined: boolean };
 
 // Not crypto.randomUUID, which browsers disable on plain http:// addresses
@@ -40,12 +35,6 @@ const write = (key: string, value: unknown) =>
 export const readHost = () => read<HostSession>(HOST_KEY);
 export const saveHost = (session: HostSession) => write(HOST_KEY, session);
 export const clearHost = () => localStorage.removeItem(HOST_KEY);
-
-// Per tab, so that one computer can show several rooms.
-const DISPLAY_KEY = "heureuse:display";
-export const readDisplay = () => sessionStorage.getItem(DISPLAY_KEY);
-export const saveDisplay = (token: string) =>
-  sessionStorage.setItem(DISPLAY_KEY, token);
 
 /** How the host last arranged the teams. The next match starts from it. */
 type ArrangedTeams = { roomId: string; teams: string[][] };

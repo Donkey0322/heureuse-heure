@@ -24,7 +24,8 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
     The newest notification of a room is its revision. Every five seconds, and every half second while Redis is unreachable, each replica compares revisions in PostgreSQL with what it last sent and repairs the difference. Without `REDIS_URL` a single replica needs no Redis.
 11. Without an acknowledgement a client repeats the same command envelope until it learns the outcome.
 12. Limit wrong PINs and new rooms per network address. Successful joins do not count, because guests at an event often share one address. Replicas share the counters through Redis, under hashed addresses. Without Redis each replica counts alone.
-13. The host can add up to five projectors with `POST /api/rooms/display`. Each has its own token, sees only the public view and cannot send commands. The link carries the token after `#`, and the page removes it from the address bar.
+13. The host can add up to five projectors with `POST /api/rooms/display`. Each has its own token, sees only the public view and cannot send commands. Fishbowl does not need one, so the website has no projector page yet. Picture Quiz will add it.
+14. A stored match is read only by the rules version that wrote it. A release that changes a game's rules closes the rooms that were still using the old ones, with `ROOM_EXPIRED`.
 
 **Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 
@@ -261,7 +262,7 @@ pnpm preview    # serve the production build
 
 **Acceptance** — Check each stage boundary at minus one millisecond, exactly on it and plus one millisecond. Race duplicate answers, conflicting choices, host close and scheduler close. Recompute final scores from records. Test ties, voids and invalid role transitions.
 
-**Evidence for the shared and Fishbowl parts** — Observed on 2026-12-25 on macOS with Node.js 22.24.0 and PostgreSQL 17 in Docker. The Picture Quiz rules are not started.
+**Evidence for the shared and Fishbowl parts** — Observed on 2026-12-25 on macOS with Node.js 22.24.0 and PostgreSQL 17 in Docker, with version 1 of the Fishbowl rules. The [Fishbowl evidence](FISHBOWL_SPEC.md#6-delivery-and-acceptance) covers the current rules. The Picture Quiz rules are not started.
 
 ```sh
 pnpm db:up      # local PostgreSQL on port 54329
@@ -314,7 +315,7 @@ All thresholds below are **proposed engineering targets**. Attach the revision, 
 | Scenario | Method | Initial acceptance target |
 |---|---|---|
 | Correctness | Compare a seeded reference simulation to committed answers, receipts and standings | Zero duplicate scores, lost acknowledged answers or unexplained score differences. |
-| Fishbowl reconnect | Two replicas, 100 rooms × 10 simulated clients with turns in progress. Terminate one replica, so that about 500 clients reconnect together. | Zero lost or duplicate credits. Aim for p95 ≤ 5 seconds from termination to a usable snapshot. Report failures and maximum. |
+| Fishbowl reconnect | Two replicas, 100 rooms × 10 simulated clients with turns in progress. Terminate one replica, so that about 500 clients reconnect together. | Zero lost or duplicate guesses. Aim for p95 ≤ 5 seconds from termination to a usable snapshot. Report failures and maximum. |
 | Picture Quiz peak load | Two replicas, 20 rooms × 50 simulated players, five synchronized rounds. Send 80% of first attempts in the final two seconds. | Measure p50/p95/p99 from send to receipt. Aim for p95 ≤ 300 ms on a same-region run. Report timeouts, retries and late rejections separately. |
 | Recovery | Repeat post-commit interruption 30 times and measure from restored connectivity to a usable snapshot | Same receipt every time, p95 recovery ≤ 5 seconds. Report failures and maximum. |
 | Stage fairness | Record server boundary to visible clue on representative phones and compare across devices | Report p50/p95 skew, image failures and stage-specific rejection rates. Tune before setting a public target. |

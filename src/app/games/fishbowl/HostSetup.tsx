@@ -1,14 +1,9 @@
 import { useState } from "react";
 import styled from "styled-components";
 import {
-  sceneCapacity,
-  scenesNeeded,
-  turnsAffordable,
-} from "../../../modules/games/fishbowl/capacity.ts";
-import {
   MIN_TEAM_SIZE,
+  promptsNeeded,
   TEAM_COUNT,
-  settingsLimits,
 } from "../../../modules/games/fishbowl/limits.ts";
 import type { View } from "../../../modules/games/fishbowl/view.ts";
 import {
@@ -61,7 +56,6 @@ const UnsavedNotice = () => (
 
 export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
   const { roomId, view } = snapshot;
-  const { maxPairs, turnsPerTeam } = view.settings;
   const guests = guestsOf(snapshot);
   const [arranged, setArranged] = useState(() => readTeams(roomId));
   const { busy, done, rejection, run } = useAction(send);
@@ -70,12 +64,6 @@ export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
     guests.map(({ id }) => id)
   );
   const enough = teams.every((team) => team.length >= MIN_TEAM_SIZE);
-  const clueGivers = teams.reduce(
-    (sum, team) => sum + Math.min(turnsPerTeam, team.length),
-    0
-  );
-  const needed = scenesNeeded(turnsPerTeam);
-  const possible = sceneCapacity(guests.map(() => maxPairs));
 
   const move = (id: string) => {
     const next = switchTeam(teams, id);
@@ -118,15 +106,6 @@ export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
       {!enough && guests.length > 0 && (
         <p>{text.lobby.teamTooSmall(MIN_TEAM_SIZE)}</p>
       )}
-      {enough && (
-        <p>
-          {text.lobby.clueGivers(clueGivers, guests.length)}
-          {clueGivers < guests.length && ` ${text.lobby.moreTurns}`}
-        </p>
-      )}
-      {enough && possible < needed && (
-        <StatusNotice>{text.lobby.notEnough(needed, possible)}</StatusNotice>
-      )}
       {unsaved && <UnsavedNotice />}
       <Button
         disabled={!enough || unsaved || busy || done}
@@ -150,20 +129,16 @@ export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
 
 export function CollectingCard({ snapshot, send, unsaved }: StepProps) {
   const { view } = snapshot;
-  const { maxPairs, turnsPerTeam } = view.settings;
   const { busy, done, rejection, run } = useAction(send);
   const counts = Object.values(view.submissionCounts);
   const missing = counts.filter((count) => count === 0).length;
-  const needed = scenesNeeded(turnsPerTeam);
-  const available = sceneCapacity(counts);
-  const possible = sceneCapacity(counts.map(() => maxPairs));
-  const affordable = turnsAffordable(available);
+  const needed = promptsNeeded(counts.length);
+  const available = counts.reduce((sum, count) => sum + count, 0);
   const enough = available >= needed;
 
   return (
     <Card>
-      <h2>{text.collecting.usable(available, needed)}</h2>
-      <div>{text.collecting.explain}</div>
+      <h2>{text.collecting.total(available)}</h2>
       <Teams>
         {view.teams.map((team, index) => (
           <section key={text.teamNames[index]} aria-label={text.teamNames[index]}>
@@ -185,21 +160,7 @@ export function CollectingCard({ snapshot, send, unsaved }: StepProps) {
           {missing > 0 && ` ${text.collecting.missing(missing)}`}
         </p>
       ) : (
-        <StatusNotice>
-          {text.collecting.notEnough}{" "}
-          {possible >= needed
-            ? text.collecting.askForMore
-            : maxPairs < settingsLimits.maxPairs.max
-              ? text.collecting.raiseMaximum
-              : text.collecting.fewerTurns}
-          {affordable > 0 &&
-            ` ${text.collecting.affordable(affordable)}`}
-        </StatusNotice>
-      )}
-      {!enough && counts.reduce((sum, count) => sum + count, 0) > available && (
-        <p>
-          <small>{text.collecting.whyUnusable}</small>
-        </p>
+        <StatusNotice>{text.collecting.notEnough(needed)}</StatusNotice>
       )}
       {unsaved && <UnsavedNotice />}
       <Button

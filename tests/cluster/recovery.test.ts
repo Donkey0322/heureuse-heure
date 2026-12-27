@@ -46,81 +46,73 @@ const connect = (replica: "A" | "B", token: string) => {
   return device;
 };
 const prepared = async () => (await Room.open(test.database)).prepare();
-const turnOf = ({ view }: Snapshot) => view.turns.at(-1)!;
 const eventsOf = async (room: Room, type: string) =>
   (await expectReplayMatches(room)).filter((event) =>
     event.kind === "command"
       ? (event.command as { type: string }).type === `fishbowl.${type}`
       : event.kind === type
   );
-const credit = (turnId: string, part = "place", sceneRevision = 1) => ({
-  type: "fishbowl.credit",
-  turnId,
-  sceneRevision,
-  part,
-});
+const scored = ({ view }: Snapshot) => view.scores[0] === 1;
 
-it("recovers the original receipt after a replica dies between saving and answering", async () => {
-  const [A] = cluster.replicas;
+/**
+ * A turn in progress, seen by its clue giver on replica A and by the host on
+ * replica B. `guess` counts the name that the clue giver saw first.
+ */
+async function playing() {
   const room = await prepared();
-  const { turnId } = await room.startTurn();
-  const host = connect("A", room.host);
-  const guest = connect("B", [...room.tokens.values()][1]!);
+  const { performer } = await room.startTurn();
+  const giver = connect("A", performer);
+  const host = connect("B", room.host);
   await Promise.all(
-    [host, guest].map((device) =>
+    [giver, host].map((device) =>
       device.until(({ view }) => view.phase === "ACTIVE")
     )
   );
+  const guess = { type: "fishbowl.guess", ...(await room.shown(performer)) };
+  return { room, performer, giver, host, guess };
+}
+
+it("recovers the original receipt after a replica dies between saving and answering", async () => {
+  const [A] = cluster.replicas;
+  const { room, performer, giver, host, guess } = await playing();
 
   await A.dieAt("after-commit");
   const requestId = newToken();
-  await expect(
-    host.command(room, credit(turnId), requestId)
-  ).rejects.toThrow();
+  await expect(giver.command(room, guess, requestId)).rejects.toThrow();
   await A.died();
 
-  // Nobody told B, but the notification was saved with the credit.
-  await guest.until((snapshot) => turnOf(snapshot).credited.place);
+  // Nobody told B, but the notification was saved with the guess.
+  await host.until(scored);
 
-  const again = connect("B", room.host);
-  await again.until((snapshot) => turnOf(snapshot).credited.place);
-  const receipt = expectAccepted(
-    await again.command(room, credit(turnId), requestId)
-  );
-  expect(await again.command(room, credit(turnId), requestId)).toEqual(receipt);
-  expect(await again.command(room, credit(turnId))).toMatchObject({
-    code: "ALREADY_CREDITED",
+  const again = connect("B", performer);
+  await again.until(scored);
+  const receipt = expectAccepted(await again.command(room, guess, requestId));
+  expect(await again.command(room, guess, requestId)).toEqual(receipt);
+  expect(await again.command(room, guess)).toMatchObject({
+    code: "STALE_PROMPT",
   });
-  const saved = await eventsOf(room, "credit");
+  const saved = await eventsOf(room, "guess");
   expect(saved.map((event) => event.kind === "command" && event.context.now))
     .toEqual([receipt.acceptedAtMs]);
   expect((await room.view()).scores).toEqual([1, 0]);
 });
 
 it("tells the other replica at once, long before it would look itself", async () => {
-  const room = await prepared();
-  const { turnId } = await room.startTurn();
-  const host = connect("A", room.host);
-  const guest = connect("B", [...room.tokens.values()][1]!);
-  await Promise.all([host, guest].map((device) => device.until(() => true)));
+  const { room, giver, host, guess } = await playing();
   const sentAt = performance.now();
-  await host.command(room, credit(turnId));
-  await guest.until((snapshot) => turnOf(snapshot).credited.place);
+  await giver.command(room, guess);
+  await host.until(scored);
   expect(performance.now() - sentAt).toBeLessThan(400);
 });
 
 it("repeats a broadcast whose replica died before recording it", async () => {
   const [A] = cluster.replicas;
-  const room = await prepared();
-  const { turnId } = await room.startTurn();
-  const host = connect("A", room.host);
-  const guest = connect("B", [...room.tokens.values()][1]!);
-  await Promise.all([host, guest].map((device) => device.until(() => true)));
+  const { room, giver, host, guess } = await playing();
 
   await A.dieAt("after-broadcast");
-  await host.command(room, credit(turnId)).catch(() => undefined);
+  await giver.command(room, guess).catch(() => undefined);
   await A.died();
-  await guest.until((snapshot) => turnOf(snapshot).credited.place);
+  await host.until(scored);
   await expect
     .poll(async () => {
       const { rows } = await test.database.pool.query(
@@ -129,55 +121,46 @@ it("repeats a broadcast whose replica died before recording it", async () => {
       return rows[0].n;
     })
     .toBe(0);
-  expect(await eventsOf(room, "credit")).toHaveLength(1);
+  expect(await eventsOf(room, "guess")).toHaveLength(1);
 });
 
-it("settles a pass racing a credit on the other replica", async () => {
-  const rooms = await Promise.all(Array.from({ length: 12 }, prepared));
+it("settles a skip racing a guess on the other replica", async () => {
   await Promise.all(
-    rooms.map(async (room, index) => {
-      const { turnId, performer } = await room.startTurn();
-      const host = connect("A", room.host);
-      const giver = connect("B", performer);
-      await Promise.all([host, giver].map((device) => device.until(() => true)));
-      const pass = { type: "fishbowl.pass", turnId, sceneRevision: 1 };
-      const passId = newToken();
+    Array.from({ length: 12 }, async (_, index) => {
+      const { room, performer, giver, guess } = await playing();
+      // The same person, whose phone just moved to the other replica.
+      const moved = connect("B", performer);
+      await moved.until(() => true);
+      const skip = { ...guess, type: "fishbowl.skip" };
+      const skipId = newToken();
       const race = [
-        () => giver.command(room, pass, passId),
-        () => host.command(room, credit(turnId)),
+        () => moved.command(room, skip, skipId),
+        () => giver.command(room, guess),
       ];
       if (index % 2) race.reverse();
       const results = await Promise.all(race.map((send) => send()));
 
-      const view = await room.view();
-      const passed = view.passesLeft[0] === 0;
-      expect(codes(results)).toEqual(
-        passed ? ["STALE_SCENE", "accepted"] : ["PASS_UNAVAILABLE", "accepted"]
-      );
-      expect(view.scores).toEqual([passed ? 0 : 1, 0]);
-      if (!passed) return;
-      // Repeating the pass through the other replica spends nothing more.
-      const elsewhere = connect("A", performer);
-      expectAccepted(await elsewhere.command(room, pass, passId));
-      expect(turnOf(await room.snapshot() as Snapshot).sceneRevision).toBe(2);
-      expect(await eventsOf(room, "pass")).toHaveLength(1);
+      expect(codes(results)).toEqual(["STALE_PROMPT", "accepted"]);
+      const skips = await eventsOf(room, "skip");
+      expect((await room.view()).scores).toEqual([1 - skips.length, 0]);
+      if (skips.length === 0) return;
+      // Repeating the skip through the other replica changes nothing more.
+      const before = await room.shown(performer);
+      expectAccepted(await giver.command(room, skip, skipId));
+      expect(await room.shown(performer)).toEqual(before);
+      expect(await eventsOf(room, "skip")).toHaveLength(1);
     })
   );
 });
 
 it("ends an overdue turn once although both replicas look for it", async () => {
-  const room = await prepared();
-  const { turnId } = await room.startTurn();
-  const host = connect("A", room.host);
-  const guest = connect("B", [...room.tokens.values()][1]!);
-  await Promise.all([host, guest].map((device) => device.until(() => true)));
-
+  const { room, giver, host, guess } = await playing();
   await Promise.all(
-    cluster.replicas.map((replica) => replica.setClockOffset(46_000))
+    cluster.replicas.map((replica) => replica.setClockOffset(47_000))
   );
   await Promise.all(
-    [host, guest].map((device) =>
-      device.until(({ view }) => view.phase === "REVIEW")
+    [host, giver].map((device) =>
+      device.until(({ view }) => view.phase === "WAITING")
     )
   );
   expect(await eventsOf(room, "deadline")).toHaveLength(1);
@@ -185,77 +168,75 @@ it("ends an overdue turn once although both replicas look for it", async () => {
   await Promise.all(
     cluster.replicas.map((replica) => replica.setClockOffset(0))
   );
-  await room.refresh();
   await room.startTurn();
-  expect(await host.command(room, { type: "fishbowl.close", turnId }))
-    .toMatchObject({ code: "TURN_CLOSED" });
+  expect(await giver.command(room, guess)).toMatchObject({
+    code: "TURN_CLOSED",
+  });
   expect(await eventsOf(room, "deadline")).toHaveLength(1);
 });
 
-it("gives a clue giver the same scene and time on the other replica", async () => {
-  const room = await prepared();
-  const { performer } = await room.startTurn();
-  const before = connect("A", performer);
-  await before.until(({ view }) => view.phase === "ACTIVE");
-  before.socket.disconnect();
+it("gives a clue giver the same name and time on the other replica", async () => {
+  const { room, performer, giver } = await playing();
+  giver.socket.disconnect();
 
-  const nickname = before.latest!.participants.find(
-    ({ id }) => id === before.latest!.me.id
+  const nickname = giver.latest!.participants.find(
+    ({ id }) => id === giver.latest!.me.id
   )!.nickname!;
   const twinId = await room.join(nickname);
   const twin = connect("B", room.tokens.get(twinId)!);
   const after = connect("B", performer);
   await Promise.all([twin, after].map((device) => device.until(() => true)));
 
-  expect(after.latest!.me).toEqual(before.latest!.me);
-  expect(turnOf(after.latest!)).toEqual(turnOf(before.latest!));
+  expect(after.latest!.me).toEqual(giver.latest!.me);
+  expect(after.latest!.view.turn).toEqual(giver.latest!.view.turn);
+  expect(after.latest!.view.secret).toEqual(giver.latest!.view.secret);
   expect(twin.latest!.me.id).toBe(twinId);
-  expect(turnOf(twin.latest!).scene).toEqual({});
+  expect(twin.latest!.view.secret).toBeNull();
 });
 
 it("replaces an absent clue giver, and ends a turn they abandon", async () => {
   const room = await prepared();
-  await room.hostSend("advance");
   const [, substituteId] = [...room.tokens.keys()];
   const host = connect("A", room.host);
   const substitute = connect("B", room.tokens.get(substituteId!)!);
   await Promise.all([host, substitute].map((device) => device.until(() => true)));
 
-  const guarded = (type: string, fields: object = {}) =>
-    host.command(room, {
+  const guarded = (device: Device, type: string, fields: object = {}) =>
+    device.command(room, {
       type: `fishbowl.${type}`,
-      expectedVersion: host.latest!.view.version,
+      expectedVersion: device.latest!.view.version,
       ...fields,
     });
-  expectAccepted(await guarded("substitute", { performerId: substituteId }));
-  await substitute.until((s) => turnOf(s).performerId === s.me.id);
-  const { id: turnId } = turnOf(substitute.latest!);
   expectAccepted(
-    await substitute.command(room, { type: "fishbowl.ready", turnId })
+    await guarded(host, "substitute", { performerId: substituteId })
   );
-  await host.until((snapshot) => turnOf(snapshot).ready);
-  expectAccepted(await guarded("start"));
-  await substitute.until((s) => turnOf(s).scene.place !== undefined);
+  await substitute.until(({ me, view }) => view.next?.performerId === me.id);
+  expectAccepted(await guarded(substitute, "start"));
+  await substitute.until(({ view }) => view.secret?.prompt !== undefined);
 
-  // They leave with one part guessed. The host keeps it and moves on.
-  expectAccepted(await host.command(room, credit(turnId)));
+  // They leave with one name guessed. It counts, and the clock ends the turn.
+  await room.guess(room.tokens.get(substituteId!)!);
   substitute.socket.disconnect();
-  expectAccepted(await host.command(room, { type: "fishbowl.close", turnId }));
-  await host.until(({ view }) => view.phase === "REVIEW");
-  expect(turnOf(host.latest!)).toMatchObject({ closeReason: "host", points: 1 });
+  await Promise.all(
+    cluster.replicas.map((replica) => replica.setClockOffset(47_000))
+  );
+  await host.until(({ view }) => view.phase === "WAITING");
+  expect(host.latest!.view).toMatchObject({
+    turn: { closeReason: "deadline", points: 1 },
+    next: { team: 1 },
+  });
 });
 
 it("shows a phone that missed the switch only the new match", async () => {
-  const room = await prepared();
-  const { performer, turnId } = await room.startTurn();
-  const before = connect("A", performer);
-  await before.until((snapshot) => turnOf(snapshot).scene.place !== undefined);
-  before.socket.disconnect();
+  const { room, performer, giver, guess } = await playing();
+  giver.socket.disconnect();
+  const seen = giver.latest!.view.secret!.prompt!.text;
 
-  expectAccepted(await room.send(room.host, "close", { turnId }));
-  const second = await room.startTurn();
-  expectAccepted(await room.send(room.host, "close", { turnId: second.turnId }));
-  await room.hostSend("advance");
+  await room.guess(performer, 4);
+  for (let round = 1; round < 3; round++) {
+    const turn = await room.startTurn();
+    await room.guess(turn.performer, 4);
+  }
   const { matchId } = await startNextMatch(test.database, {
     token: room.host,
     finishedMatchId: room.matchId,
@@ -265,20 +246,18 @@ it("shows a phone that missed the switch only the new match", async () => {
   const after = connect("B", performer);
   await after.until((snapshot) => snapshot.matchId === matchId);
   expect(after.latest).toMatchObject({
-    me: before.latest!.me,
-    view: { phase: "LOBBY", turns: [], ownSubmissions: [] },
+    me: giver.latest!.me,
+    view: { phase: "LOBBY", turn: null, secret: null, ownSubmissions: [] },
   });
-  const secrets = Object.values(turnOf(before.latest!).scene);
-  expect(secrets).toHaveLength(2);
-  for (const secret of secrets) expect(after.received.join()).not.toContain(secret);
+  expect(after.received.join()).not.toContain(seen);
   // Its old match accepts nothing more.
-  expect(
-    await after.command(room, { type: "fishbowl.pass", turnId, sceneRevision: 1 })
-  ).toMatchObject({ code: "STALE_MATCH" });
+  expect(await after.command(room, guess)).toMatchObject({
+    code: "STALE_MATCH",
+  });
 });
 
-it("sends a hidden scene to nobody but the host and the clue giver", async () => {
-  // Numbered prompts, so that no text can appear by coincidence.
+it("sends a name to nobody but its writer and the clue giver", async () => {
+  // Numbered names, so that no text can appear by coincidence.
   const room = await Room.open(test.database);
   const ids = [...room.tokens.keys()];
   await room.hostSend("lockRoster", { teams: [ids.slice(0, 2), ids.slice(2)] });
@@ -287,8 +266,7 @@ it("sends a hidden scene to nobody but the host and the clue giver", async () =>
       await room.send(token, "submit", {
         slot: 0,
         expectedRevision: 0,
-        place: `place-${person}`,
-        action: `action-${person}`,
+        text: `name-${person}`,
       })
     );
   }
@@ -296,54 +274,33 @@ it("sends a hidden scene to nobody but the host and the clue giver", async () =>
   const displayToken = newToken();
   await addDisplay(test.database, { token: room.host, displayToken });
 
-  const [performer, teammate, ...opponents] = [...room.tokens.values()];
-  const host = connect("A", room.host);
+  const [performer, ...others] = [...room.tokens.values()];
   const giver = connect("B", performer!);
   const audience = [
+    connect("A", room.host),
+    connect("B", room.host),
     connect("A", displayToken),
-    connect("B", displayToken),
-    connect("A", teammate!),
-    ...opponents.map((token) => connect("B", token)),
+    ...others.map((token, index) => connect(index % 2 ? "A" : "B", token)),
   ];
-  const everyone = [host, giver, ...audience];
-  const { turnId } = await room.startTurn();
+  await room.startTurn();
   const all = (condition: (snapshot: Snapshot) => boolean) =>
-    Promise.all(everyone.map((device) => device.until(condition)));
+    Promise.all([giver, ...audience].map((device) => device.until(condition)));
   await all(({ view }) => view.phase === "ACTIVE");
-  const first = turnOf(giver.latest!).scene;
-  expect(turnOf(host.latest!).scene).toEqual(first);
-
-  expectAccepted(
-    await giver.command(room, { type: "fishbowl.pass", turnId, sceneRevision: 1 })
-  );
-  await all((snapshot) => turnOf(snapshot).sceneRevision === 2);
-  const second = turnOf(giver.latest!).scene;
-  expect(second).not.toEqual(first);
-
-  expectAccepted(await host.command(room, credit(turnId, "place", 2)));
-  await all((snapshot) => turnOf(snapshot).credited.place);
+  await room.send(performer!, "skip", await room.shown(performer!));
+  await room.guess(performer!, 2);
+  await all(({ view }) => view.scores[0] === 2);
 
   for (const device of audience) {
-    // A person may of course read back what they wrote themselves.
-    const own = device.latest!.view.ownSubmissions.flatMap(
-      ({ place, action }) => [place, action]
-    );
-    const sent = new Set(device.received.join().match(/(place|action)-\d/g));
-    for (const text of own) sent.delete(text);
-    const released = own.includes(second.place!) ? [] : [second.place];
-    expect([...sent]).toEqual(released);
+    const own = device.latest!.view.ownSubmissions.map(({ text }) => text);
+    const sent = device.received.join().match(/name-\d/g) ?? [];
+    expect([...new Set(sent)]).toEqual(own);
   }
-  // Contributors stay anonymous, and prompts nobody has played stay hidden.
-  expect(host.received.join()).not.toMatch(/ontributorId/);
-  expect(new Set(host.received.join().match(/place-\d/g)).size).toBe(2);
+  // Writers stay anonymous, also to the clue giver.
+  expect(giver.received.join()).not.toContain("contributor");
 });
 
 it("keeps playing while Redis is unreachable, and recovers", async () => {
-  const room = await prepared();
-  const { turnId } = await room.startTurn();
-  const host = connect("A", room.host);
-  const guest = connect("B", [...room.tokens.values()][1]!);
-  await Promise.all([host, guest].map((device) => device.until(() => true)));
+  const { room, performer, giver, host, guess } = await playing();
   const syncOf = () =>
     Promise.all(
       cluster.replicas.map(async (replica) => (await replica.health()).sync)
@@ -351,14 +308,15 @@ it("keeps playing while Redis is unreachable, and recovers", async () => {
 
   cluster.redis.cut();
   await expect.poll(syncOf, { timeout: 5000 }).toEqual(["polling", "polling"]);
-  expectAccepted(await host.command(room, credit(turnId, "place")));
-  await guest.until((snapshot) => turnOf(snapshot).credited.place);
+  expectAccepted(await giver.command(room, guess));
+  await host.until(scored);
 
   cluster.redis.restore();
   await expect.poll(syncOf, { timeout: 5000 }).toEqual(["live", "live"]);
-  expectAccepted(await host.command(room, credit(turnId, "action")));
-  await guest.until(({ view }) => view.phase === "REVIEW");
-  expect(await eventsOf(room, "credit")).toHaveLength(2);
+  const next = { type: "fishbowl.guess", ...(await room.shown(performer)) };
+  expectAccepted(await giver.command(room, next));
+  await host.until(({ view }) => view.scores[0] === 2);
+  expect(await eventsOf(room, "guess")).toHaveLength(2);
 });
 
 it("counts wrong PINs across both replicas", async () => {

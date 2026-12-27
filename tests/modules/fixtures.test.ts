@@ -17,8 +17,8 @@ describe("fishbowl prompt fixture", () => {
     expect(contributors.size).toBeGreaterThanOrEqual(MIN_PARTICIPANTS);
   });
 
-  it.each(["place", "action"] as const)("has valid, unique %s prompts", (key) => {
-    const prompts = submissions.map((s) => normalize(s[key]));
+  it("has valid, unique names", () => {
+    const prompts = submissions.map((s) => normalize(s.text));
     expect(new Set(prompts).size).toBe(prompts.length);
     for (const prompt of prompts) {
       expect(prompt).not.toBe("");

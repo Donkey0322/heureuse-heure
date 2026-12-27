@@ -61,13 +61,13 @@ async function join(pin: string, nickname: string) {
 }
 
 it("shows the host each guest who joins, without a reload", async () => {
-  const { room, host } = await openRoom({ maxPairs: 3 });
+  const { room, host } = await openRoom({ maxPrompts: 3 });
   await host.until((snapshot) => countGuests(snapshot) === 0);
   expect(host.latest).toMatchObject({
     pin: room.pin,
     gameId: "fishbowl",
     me: { role: "host" },
-    view: { phase: "LOBBY", settings: { maxPairs: 3, turnSeconds: 45 } },
+    view: { phase: "LOBBY", settings: { maxPrompts: 3, turnSeconds: 45 } },
   });
 
   const first = await join(room.pin, "小明");
@@ -97,15 +97,15 @@ it("sends changed settings to every device", async () => {
   });
 
   expect(
-    await guest.device.command(room, configure({ maxPairs: 2 }))
+    await guest.device.command(room, configure({ maxPrompts: 2 }))
   ).toMatchObject({ code: "FORBIDDEN" });
-  expect(await host.command(room, configure({ maxPairs: 99 }))).toMatchObject({
+  expect(await host.command(room, configure({ maxPrompts: 99 }))).toMatchObject({
     code: "INVALID_COMMAND",
   });
-  expect(await host.command(room, configure({ maxPairs: 2 }))).toMatchObject({
+  expect(await host.command(room, configure({ maxPrompts: 2 }))).toMatchObject({
     status: "accepted",
   });
-  await guest.device.until(({ view }) => view.settings.maxPairs === 2);
+  await guest.device.until(({ view }) => view.settings.maxPrompts === 2);
 });
 
 it("restores a guest who reconnects, as the same person", async () => {
@@ -252,31 +252,36 @@ it("turns away unknown sessions and ended rooms", async () => {
   await expect.poll(() => late.socket.connected).toBe(false);
 });
 
-it("shows a live scene to the host and performer only, until time runs out", async () => {
+it("shows a name to the clue giver only, until time runs out", async () => {
   const room = await (await Room.open(test.database)).prepare();
   const host = connect(room.host);
-  const [performer, teammate, opponent] = [...room.tokens.values()].map(
-    (token) => connect(token)
-  ) as [Device, Device, Device];
-  const everyone = [host, performer, teammate, opponent];
-  const { deadlineAt } = await room.startTurn();
+  const [performer, ...others] = [...room.tokens.values()].map((token) =>
+    connect(token)
+  ) as [Device, ...Device[]];
+  const everyone = [host, performer, ...others];
+  const { closesAt } = await room.startTurn();
   const inPhase = (phase: string) =>
     Promise.all(
       everyone.map((device) => device.until(({ view }) => view.phase === phase))
     );
-  const sceneOf = ({ latest }: Device) => latest!.view.turns[0]!.scene;
 
   await inPhase("ACTIVE");
-  expect(Object.keys(sceneOf(host))).toEqual(["place", "action"]);
-  expect(sceneOf(performer)).toEqual(sceneOf(host));
-  expect(sceneOf(teammate)).toEqual({});
-  expect(sceneOf(opponent)).toEqual({});
+  const { id, text } = performer.latest!.view.secret!.prompt!;
+  expect(host.received.join()).not.toContain(text);
+  for (const { latest } of others) expect(latest!.view.secret).toBeNull();
 
   // Nobody sends anything. The server alone ends the turn.
-  test.time.now = deadlineAt;
-  await inPhase("REVIEW");
-  expect(sceneOf(opponent)).toEqual(sceneOf(host));
-  expect(opponent.latest!.view.turns[0]).toMatchObject({
+  test.time.now = closesAt;
+  await inPhase("WAITING");
+  expect(performer.latest!.view.secret).toEqual({
+    prompt: null,
+    canSkip: false,
+    other: null,
+    guesses: [],
+  });
+  expect(host.received.join()).not.toContain(text);
+  expect(host.received.join()).not.toContain(`"${id}"`);
+  expect(host.latest!.view.turn).toMatchObject({
     closeReason: "deadline",
     points: 0,
   });
@@ -290,17 +295,16 @@ it("starts another match in the same room, once", async () => {
     token: room.host,
     finishedMatchId: room.matchId,
     gameId: "fishbowl",
-    settings: { maxPairs: 2 },
+    settings: { maxPrompts: 2 },
   };
   const next = (fields: object = {}) =>
     post("/api/rooms/next-match", { ...request, ...fields });
 
   expect((await next()).body).toMatchObject({ code: "WRONG_PHASE" });
-  for (let turn = 0; turn < 2; turn++) {
-    const { turnId } = await room.startTurn();
-    await room.send(room.host, "close", { turnId });
+  for (let round = 0; round < 3; round++) {
+    const { performer } = await room.startTurn();
+    await room.guess(performer, 4);
   }
-  await room.hostSend("advance");
   expect((await next({ token: guestToken })).status).toBe(403);
   expect((await next({ token: "x" })).body).toMatchObject({
     code: "INVALID_COMMAND",
@@ -312,7 +316,7 @@ it("starts another match in the same room, once", async () => {
   await guest.until(({ matchId }) => matchId === (first.body as { matchId: string }).matchId);
   expect(guest.latest).toMatchObject({
     pin: room.pin,
-    view: { phase: "LOBBY", settings: { maxPairs: 2 } },
+    view: { phase: "LOBBY", settings: { maxPrompts: 2 } },
   });
   expect(countGuests(guest.latest!)).toBe(4);
 });

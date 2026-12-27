@@ -3,6 +3,7 @@ import type { fishbowl } from "../../src/modules/games/index.ts";
 import type { CommandResult } from "../../src/types/protocol.ts";
 import pg from "pg";
 import { expect } from "vitest";
+import { GRACE_MS } from "../../src/modules/games/fishbowl/limits.ts";
 import fixture from "../fixtures/fishbowl-prompts.json" with { type: "json" };
 import {
   createDatabase,
@@ -62,7 +63,6 @@ export class Room {
   readonly host = newToken();
   /** Control version after the latest command, as a host screen would know. */
   version = 1;
-  private turns = 0;
   /** Session tokens by participant ID. */
   readonly tokens = new Map<string, string>();
 
@@ -70,7 +70,7 @@ export class Room {
     this.database = database;
   }
 
-  static async open(database: Database, settings: object = { turnsPerTeam: 1 }) {
+  static async open(database: Database, settings: object = {}) {
     const room = new Room(database);
     Object.assign(
       room,
@@ -146,13 +146,11 @@ export class Room {
       teams: [ids.slice(0, 2), ids.slice(2, 4)],
     });
     for (const [index, id] of ids.slice(0, 4).entries()) {
-      const { place, action } = fixture.submissions[index]!;
       expectAccepted(
         await this.send(this.tokens.get(id)!, "submit", {
           slot: 0,
           expectedRevision: 0,
-          place,
-          action,
+          text: fixture.submissions[index]!.text,
         })
       );
     }
@@ -160,15 +158,35 @@ export class Room {
     return this;
   }
 
-  /** Opens the next turn and returns what is needed to act on it. */
+  /** The next clue giver starts. Returns what is needed to act as them. */
   async startTurn() {
-    await this.hostSend("advance");
-    // The first member of each team performs first, and teams alternate.
-    const performer = [...this.tokens.values()][this.turns % 2 ? 2 : 0]!;
-    const turnId = `turn-${++this.turns}`;
-    expectAccepted(await this.send(performer, "ready", { turnId }));
-    const { acceptedAtMs } = await this.hostSend("start");
-    return { turnId, performer, deadlineAt: acceptedAtMs + 45_000 };
+    const { next, version } = await this.view();
+    const performer = this.tokens.get(next!.performerId)!;
+    expectAccepted(
+      await this.send(performer, "start", { expectedVersion: version })
+    );
+    const { turn } = await this.view();
+    return {
+      turnId: turn!.id,
+      performer,
+      /** When the server ends the turn. */
+      closesAt: turn!.deadlineAt + GRACE_MS,
+    };
+  }
+
+  /** Names the prompt that the clue giver sees now, to act on it. */
+  async shown(performer: string) {
+    const { secret, turn } = await this.view(performer);
+    return { turnId: turn!.id, promptId: secret!.prompt!.id };
+  }
+
+  /** The clue giver counts this many names, one after the other. */
+  async guess(performer: string, count = 1) {
+    for (let i = 0; i < count; i++) {
+      expectAccepted(
+        await this.send(performer, "guess", await this.shown(performer))
+      );
+    }
   }
 
   /** Holds the match lock while `work` queues up requests behind it. */

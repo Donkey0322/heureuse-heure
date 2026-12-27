@@ -57,7 +57,7 @@ it("rejects unknown games, settings, PINs and tokens", async () => {
   await expect(create({ gameId: "chess" })).rejects.toEqual(
     code("GAME_UNAVAILABLE")
   );
-  await expect(create({ settings: { maxPairs: 99 } })).rejects.toEqual(
+  await expect(create({ settings: { maxPrompts: 99 } })).rejects.toEqual(
     code("INVALID_SETTINGS")
   );
   const room = await Room.open(test.database);
@@ -98,13 +98,13 @@ it("keeps rooms apart and leaves switching to the host", async () => {
 });
 
 it("keeps late guests out of a frozen roster", async () => {
-  const room = await (await Room.open(test.database, { turnsPerTeam: 1 })).prepare();
+  const room = await (await Room.open(test.database)).prepare();
   const late = room.tokens.get(await room.join("遲到"))!;
-  const prompt = { slot: 0, expectedRevision: 0, place: "公園", action: "跑步" };
+  const prompt = { slot: 0, expectedRevision: 0, text: "someone" };
   expect(await room.send(late, "submit", prompt)).toMatchObject({
     code: "FORBIDDEN",
   });
-  expect((await room.view(late)).phase).toBe("READY");
+  expect((await room.view(late)).phase).toBe("WAITING");
 });
 
 it("keeps notifications that could not be published", async () => {

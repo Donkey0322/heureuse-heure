@@ -3,10 +3,10 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Fishbowl can be played from start to finish locally and survives the loss of one of two servers (F0–F3). Not deployed  
-**Updated** 2026-12-25
+**Status** Fishbowl can be played from start to finish and survives the loss of one of two servers (F0–F3). Staging is online, the live site is not  
+**Updated** 2026-12-27
 
-> This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Both multiplayer games are proposed.
+> This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Fishbowl is implemented. Picture Quiz is proposed.
 
 ## 1. Product vision
 
@@ -19,7 +19,7 @@ Keep **Room code** entry visible alongside the game selection. Give each availab
 | Game | What the group does | How the host prepares | Ways to play |
 |---|---|---|---|
 | 看圖猜題 (Picture Quiz) | Guess a location or person as a photo expands. | Pick a pack and set the pace. | Host a room or try five solo questions. |
-| Fishbowl | Contribute secret prompts, form teams and take turns giving clues. | Choose team sizes, submission quota and turn length. | Host a live group in earshot. |
+| Fishbowl | Secretly write names, then guess the same names in three rounds: described, in one word, acted out. | Arrange two teams, set the number of names and the turn length, and show the scores on a TV. | Host a live group in earshot. |
 
 After the results, the host can select another game for the same room. Guests keep their nicknames and confirm participation again. Each match has its own rules, scores and recap. See the [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract).
 
@@ -36,7 +36,7 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 
 ### Repository baseline
 
-The following observations describe the working tree on 2026-12-25, after M0, the Fishbowl part of M1 and F0–F3.
+The following observations describe the working tree on 2026-12-27, after M0, the Fishbowl part of M1, F0–F3 and the second version of the Fishbowl rules.
 
 - [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's page and the guest's page. Fishbowl can be opened. Picture Quiz is marked as coming soon.
 - The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
@@ -45,7 +45,7 @@ The following observations describe the working tree on 2026-12-25, after M0, th
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. Section 5 describes the directories.
 - All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
-- Picture Quiz, a pack editor and a public environment are planned work. Recovery and load were measured on one computer only.
+- Picture Quiz, a pack editor and the live site are planned work. Recovery and load were measured on one computer only.
 
 ## 2. Two connected product workflows
 
@@ -76,7 +76,7 @@ Host picks game -> opens room -> projector shows QR and temporary PIN
 Public visitor -> five-question solo session -> results -> play again or host
 ```
 
-The projector is a read-only audience view. In Picture Quiz the host can see controls and submission counts privately. A phone shows the player's own answer receipt. After a reconnect each screen gets a fresh view appropriate to its role. Solo play reuses the same published content rules and scoring engine.
+In Fishbowl the host's own page is the shared screen, because it never contains a name. Picture Quiz uses a separate projector, a read-only audience view. There the host can see controls and submission counts privately. A phone shows the player's own answer receipt. After a reconnect each screen gets a fresh view appropriate to its role. Solo play reuses the same published content rules and scoring engine.
 
 **Demo success** means a host can create a question, play it with a live audience, recover an interrupted submission and show why the player received exactly one score. A separate repeatable load run supplies the evidence for scale.
 
@@ -89,7 +89,7 @@ The projector is a read-only audience view. In Picture Quiz the host can see con
 | Web | Existing foundation | Keep React, TypeScript and Vite. Split host, display, player and solo views. |
 | Catalog | Owner direction | Multiple selectable games with shared hosting and joining. |
 | Release order | Owner direction | Fishbowl first. Picture Quiz follows on the same room service. |
-| Fishbowl | Proposed | Team turns, private prompts and host adjudication. |
+| Fishbowl | Owner direction | Two teams, secret names and three rounds. Clue givers count their own points and the host only sets up the room. |
 | Picture Quiz | Proposed | Progressive reveal with one irreversible four-choice answer per round. |
 | Runtime | Proposed | Node.js and Socket.IO, with versioned commands and role-specific snapshots. |
 | Consistency | Proposed | PostgreSQL transactions own timing decisions, submissions, scores and the outbox. |

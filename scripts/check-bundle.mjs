@@ -23,7 +23,7 @@ const { submissions } = JSON.parse(
 );
 const forbidden = new Set([
   ...photos.map((f) => nfc(basename(f, extname(f)))),
-  ...submissions.flatMap((s) => [nfc(s.place), nfc(s.action)]),
+  ...submissions.map((s) => nfc(s.text)),
 ]);
 
 const files = listFiles(dist);

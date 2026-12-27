@@ -44,52 +44,44 @@ export async function joinAll(
   return phones;
 }
 
-export const promptForm = (phone: Page, number: number) =>
-  phone.getByRole("region", { name: `Prompt ${number}` });
-
-export async function submitPrompt(
-  phone: Page,
-  number: number,
-  place: string,
-  action: string
-) {
-  const form = promptForm(phone, number);
-  await form.getByLabel("Place").fill(place);
-  await form.getByLabel("Action").fill(action);
-  await form.getByRole("button", { name: /Send|Update/ }).click();
+/** Writes the name in this slot, or changes what was sent before. */
+export async function submitName(phone: Page, number: number, name: string) {
+  const field = phone.getByLabel(`Name ${number}`);
+  await field.fill(name);
+  await field.press("Enter");
 }
 
+export const button = (page: Page, name: string) =>
+  page.getByRole("button", { name });
+export const score = (page: Page, team: "A" | "B") =>
+  page.getByRole("region", { name: `Score: Team ${team}` }).getByRole("status");
+export const secret = (phone: Page) => phone.getByLabel("Name to describe");
+
 /** Brings a host and four phones to the point where the first turn can begin. */
-export async function prepare(
-  host: Page,
-  browser: Browser,
-  seconds: string
-) {
-  await openRoom(host, { "Turns per team": "1", "Seconds per turn": seconds });
+export async function prepare(host: Page, browser: Browser, seconds: string) {
+  await openRoom(host, { "Seconds per turn": seconds });
   const names = ["安", "寶", "彩", "丁"];
   const phones = await joinAll(browser, await roomPath(host), names);
-  await host.getByRole("button", { name: "Lock teams" }).click();
+  await button(host, "Lock teams").click();
   await Promise.all(
-    phones.map((phone, index) =>
-      submitPrompt(phone, 1, `地點${index}`, `動作${index}`)
-    )
+    phones.map((phone, index) => submitName(phone, 1, `名字${index}`))
   );
-  await host.getByRole("button", { name: "Lock prompts" }).click();
-  await host.getByRole("button", { name: "Go to the first turn" }).click();
+  await button(host, "Start the game").click();
   // Guests alternate between the teams in the order they joined.
   const [an, bao, cai, ding] = phones as [Page, Page, Page, Page];
   return { an, bao, cai, ding };
 }
 
-export async function start(host: Page, performer: Page) {
-  await expect(host.getByRole("button", { name: "Start the clock" })).toBeDisabled();
-  await performer.getByRole("button", { name: "I’m ready" }).click();
-  await host.getByRole("button", { name: "Start the clock" }).click();
-  await expect(performer.getByRole("region", { name: "Scene" })).toContainText(/地點\d/);
+/** The clue giver starts, and tells the name they see. */
+export async function start(giver: Page) {
+  await button(giver, "Start the clock").click();
+  await expect(secret(giver)).toHaveText(/^名字\d$/);
+  return (await secret(giver).textContent())!;
 }
 
-export async function startFirstTurn(host: Page, browser: Browser) {
-  const phones = await prepare(host, browser, "60");
-  await start(host, phones.an);
-  return phones;
+/** Counts the name on screen, and waits until it is replaced. */
+export async function guess(giver: Page) {
+  const before = (await secret(giver).textContent())!;
+  await button(giver, "Guessed").click();
+  await expect(secret(giver).filter({ hasText: before })).toBeHidden();
 }

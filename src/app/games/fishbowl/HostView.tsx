@@ -44,7 +44,7 @@ export function HostView({
   return (
     <>
       <Title>{lobby ? text.lobby.title : text.collecting.title}</Title>
-      {!lobby && <p>{text.join.room(snapshot.pin)}</p>}
+      <p>{lobby ? text.host.projectable : text.join.room(snapshot.pin)}</p>
       <Columns>
         {lobby && joinCard}
         {lobby ? (

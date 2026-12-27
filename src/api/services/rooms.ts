@@ -16,7 +16,7 @@ import type {
   RoomSnapshot,
 } from "../../types/room.ts";
 import { type Client, type Database, transaction } from "../db/database.ts";
-import { insertMatch, lockMatch } from "./matches.ts";
+import { followsCurrentRules, insertMatch, lockMatch } from "./matches.ts";
 import { notifyRoom, revisionOfRoom } from "./outbox.ts";
 
 // Provisional limits, to be confirmed by playtests.
@@ -295,7 +295,7 @@ export type LoadedRoom = {
   open: boolean;
   /** Grows with every change to the room. */
   revision: number;
-  /** Projects the room for one of its participants. */
+  /** Projects an open room for one of its participants. */
   snapshotFor(actor: Actor): RoomSnapshot;
 };
 
@@ -314,10 +314,11 @@ export async function loadRoom(
       closes_at: number;
       match_id: string;
       game_id: string;
+      rules_version: number;
       state: unknown;
       participants: Participant[];
     }>(
-      `SELECT pin, match.id AS match_id, game_id, state,
+      `SELECT pin, match.id AS match_id, game_id, rules_version, state,
               ${revisionOfRoom} AS revision,
               (extract(epoch FROM coalesce(ended_at, expires_at)) * 1000)::float8
                 AS closes_at,
@@ -333,9 +334,8 @@ export async function loadRoom(
     if (!row) throw new GameError("ROOM_NOT_FOUND");
     const now = await database.clock(client);
     const game = getGame(row.game_id);
-    const state = game.reconcile(row.state, now);
     return {
-      open: row.closes_at > now,
+      open: row.closes_at > now && followsCurrentRules(row),
       revision: row.revision,
       snapshotFor: (actor) => ({
         v: 2,
@@ -346,7 +346,7 @@ export async function loadRoom(
         participants: row.participants,
         matchId: row.match_id,
         gameId: game.id,
-        view: game.view(state, actor),
+        view: game.view(game.reconcile(row.state, now), actor),
       }),
     };
   });

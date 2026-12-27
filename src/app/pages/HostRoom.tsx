@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { createGlobalStyle } from "styled-components";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import { JoinCard } from "../components/JoinCard.tsx";
-import { ProjectorCard } from "../components/ProjectorCard.tsx";
 import {
   Button,
   ErrorNotice,
@@ -9,11 +9,20 @@ import {
   StatusNotice,
 } from "../components/ui.tsx";
 import { HostView } from "../games/fishbowl/HostView.tsx";
+import { KeepAwake } from "../components/KeepAwake.tsx";
 import { startNextMatch } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { clearHost, readHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
+
+/**
+ * This page usually fills a TV. Everything is sized in rem, so this alone
+ * makes it readable from afar.
+ */
+const LargeText = createGlobalStyle`
+  html { font-size: clamp(16px, min(1.45vw, 2.4vh), 48px); }
+`;
 
 function Room({ token }: { token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
@@ -42,7 +51,8 @@ function Room({ token }: { token: string }) {
   }
 
   return (
-    <Page>
+    <Page wide>
+      <LargeText />
       {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
       <HostView
         snapshot={snapshot}
@@ -58,7 +68,7 @@ function Room({ token }: { token: string }) {
         }
         joinCard={<JoinCard pin={snapshot.pin} />}
       />
-      <ProjectorCard token={token} />
+      <KeepAwake />
     </Page>
   );
 }

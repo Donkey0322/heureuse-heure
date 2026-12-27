@@ -4,20 +4,18 @@ import { settingsLimits } from "../../../modules/games/fishbowl/limits.ts";
 import { Button, Field } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
 
-const fields = ["maxPairs", "turnsPerTeam", "turnSeconds"] as const;
+const fields = ["maxPrompts", "turnSeconds"] as const;
 
 const defaults: Settings = {
-  maxPairs: settingsLimits.maxPairs.default,
+  maxPrompts: settingsLimits.maxPrompts.default,
   turnSeconds: settingsLimits.turnSeconds.default,
-  turnsPerTeam: settingsLimits.turnsPerTeam.default,
 };
 
 type Values = Record<keyof Settings, string>;
 
 const toSettings = (values: Values): Settings => ({
-  maxPairs: Number(values.maxPairs),
+  maxPrompts: Number(values.maxPrompts),
   turnSeconds: Number(values.turnSeconds),
-  turnsPerTeam: Number(values.turnsPerTeam),
 });
 
 type Props = {
@@ -38,13 +36,9 @@ export function SettingsForm({
 }: Props) {
   // Text rather than numbers, so that a field can be empty while typing.
   const [values, setValues] = useState<Values>({
-    maxPairs: String(initial.maxPairs),
+    maxPrompts: String(initial.maxPrompts),
     turnSeconds: String(initial.turnSeconds),
-    turnsPerTeam: String(initial.turnsPerTeam),
   });
-  const settings = toSettings(values);
-  const turns = settings.turnsPerTeam * 2;
-  const minutes = Math.ceil((turns * settings.turnSeconds) / 60);
 
   const change = (name: keyof Settings, value: string) => {
     const next = { ...values, [name]: value };
@@ -55,7 +49,7 @@ export function SettingsForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(settings);
+    onSubmit(toSettings(values));
   };
 
   return (
@@ -76,12 +70,10 @@ export function SettingsForm({
             />
             <small>
               {min}–{max}
-              {name === "maxPairs" && `. ${text.settings.maxPairsHint}`}
             </small>
           </Field>
         );
       })}
-      <p>{text.settings.estimate(turns, minutes)}</p>
       <Button type="submit" disabled={busy}>
         {submitLabel}
       </Button>

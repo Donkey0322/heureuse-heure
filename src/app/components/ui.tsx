@@ -23,14 +23,16 @@ const Background = styled.main`
   }
 `;
 
-const Content = styled.div`
-  max-width: 56rem;
+const Content = styled.div<{ $wide: boolean }>`
+  max-width: ${({ $wide }) => ($wide ? "64rem" : "56rem")};
   margin: 0 auto;
 `;
 
-export const Page = ({ children }: { children: ReactNode }) => (
+type PageProps = { children: ReactNode; wide?: boolean };
+
+export const Page = ({ children, wide = false }: PageProps) => (
   <Background>
-    <Content>{children}</Content>
+    <Content $wide={wide}>{children}</Content>
   </Background>
 );
 

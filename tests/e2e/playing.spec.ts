@@ -1,68 +1,87 @@
 import { expect, type Page, test } from "@playwright/test";
-import { prepare, start } from "./helpers.ts";
+import { button, guess, prepare, score, secret, start } from "./helpers.ts";
 
-const scene = (page: Page) => page.getByRole("region", { name: "Scene" });
-const score = (page: Page) => page.getByRole("region", { name: "Score" });
-const button = (page: Page, name: string) => page.getByRole("button", { name });
-
-test("a whole game with a pass, a correction, a tie and a second match", async ({
+test("a whole game with a skip, a mistake and a second match", async ({
   page: host,
   browser,
 }) => {
-  const { an, bao, cai } = await prepare(host, browser, "60");
+  const { an, bao, cai, ding } = await prepare(host, browser, "60");
+  const audience = [host, bao, cai, ding];
+  const expectNoNames = async (pages: Page[]) => {
+    for (const page of pages) {
+      await expect(page.getByText(/名字\d/)).toBeHidden();
+    }
+  };
 
-  // Team A: the host swaps the clue giver, who then passes once.
+  // Round 1: the host replaces the clue giver, and changes their mind.
+  await host.getByText("安 is away?").click();
   await button(host, "彩").click();
-  await expect(an.getByText("Next: 彩 (Team A)")).toBeVisible();
+  await expect(button(cai, "Start the clock")).toBeVisible();
+  await expect(button(an, "Start the clock")).toBeHidden();
+  await host.getByText("彩 is away?").click();
   await button(host, "安").click();
-  await start(host, an);
-  await expect(scene(cai)).toContainText("Your team is guessing");
-  await expect(scene(bao)).toContainText("Team A is guessing");
-  for (const phone of [bao, cai]) {
-    await expect(scene(phone)).not.toContainText(/地點|動作/);
-  }
-  const before = await scene(an).getByRole("definition").allTextContents();
-  await button(an, "Pass").click();
-  await expect(button(an, "Pass")).toBeHidden();
-  await expect(host.getByText("This is a new scene")).toBeVisible();
-  const after = await scene(an).getByRole("definition").allTextContents();
-  expect(after).not.toEqual(before);
 
-  // A reload during the turn brings the clue giver back to the same scene.
+  const first = await start(an);
+  await expect(cai.getByText("Your team is guessing")).toBeVisible();
+  await expect(bao.getByText("Team A is guessing. Do not help")).toBeVisible();
+  await expect(host.getByRole("timer")).toBeVisible();
+  await button(an, "Skip").click();
+  await expect(secret(an)).not.toHaveText(first);
+  await expectNoNames(audience);
+
+  // A reload during the turn brings the clue giver back to the same name.
+  const second = (await secret(an).textContent())!;
   await an.reload();
-  await expect(scene(an).getByRole("definition")).toHaveText(after);
+  await expect(secret(an)).toHaveText(second);
 
-  await button(host, "Place guessed").click();
-  await expect(scene(cai)).toContainText(after[0]!);
-  await expect(scene(cai)).not.toContainText("動作");
-  await button(host, "Action guessed").click();
-  for (const page of [host, an, bao, cai]) {
-    await expect(page.getByText("Team A: 3 points")).toBeVisible();
-    await expect(page.getByText("bonus point for speed")).toBeVisible();
-  }
+  // The skip is used up. All that is left is changing between the two names.
+  await expect(button(an, "Skip")).toBeHidden();
+  await button(an, `Go back to “${first}”`).click();
+  await expect(secret(an)).toHaveText(first);
+  await expect(button(an, "Skip")).toBeHidden();
+  await button(an, `Go back to “${second}”`).click();
+  await expect(secret(an)).toHaveText(second);
 
-  await button(host, "Do not count Action").click();
-  await host.getByLabel("Reason").fill("我聽錯了");
-  await button(host, "Save correction").click();
-  await expect(bao.getByText("Corrected: Action does not count. 我聽錯了")).toBeVisible();
-  await expect(bao.getByText("Team A: 1 point")).toBeVisible();
-
-  // Team B: one part, and then the host ends the turn.
-  await button(host, "Next turn").click();
-  await expect(bao.getByText("Turn 2 of 2")).toBeVisible();
-  await start(host, bao);
-  await button(host, "Place guessed").click();
-  await expect(button(bao, "Pass")).toBeHidden();
-  await button(host, "End this turn").click();
-  await expect(host.getByText("The host ended the turn.")).toBeVisible();
-  await button(host, "Show the final result").click();
-
+  for (let i = 0; i < 3; i++) await guess(an);
+  // The skipped name comes back, and it is the last one.
+  await expect(secret(an)).toHaveText(first);
+  await expect(button(an, "Go back")).toBeHidden();
+  await guess(an);
   for (const page of [host, an, bao]) {
-    await expect(page.getByRole("heading", { name: "It’s a tie!" })).toBeVisible();
-    await expect(score(page).getByRole("definition")).toHaveText(["1", "1"]);
+    await expect(page.getByText("Round 1 is over")).toBeVisible();
+    await expect(page.getByText("Round 2 of 3")).toBeVisible();
+    await expect(score(page, "A")).toHaveText("4");
+  }
+  await expectNoNames([host, bao, cai, ding]);
+
+  // The last tap was a mistake, so round 1 goes on with that name.
+  await button(an, `${first} counts`).click();
+  for (const page of [host, an, bao]) {
+    await expect(page.getByText("Round 1 of 3")).toBeVisible();
+    await expect(page.getByText("Round 1 is over")).toBeHidden();
+    await expect(score(page, "A")).toHaveText("3");
+  }
+  expect(await start(bao)).toBe(first);
+  await guess(bao);
+  await expect(score(host, "B")).toHaveText("1");
+  await expect(an.getByText("Tapped by mistake?")).toBeHidden();
+
+  // Rounds 2 and 3 use the same names again.
+  await expect(host.getByText("Say one word only")).toBeVisible();
+  await start(cai);
+  for (let i = 0; i < 4; i++) await guess(cai);
+  await expect(host.getByText("No words, no sounds")).toBeVisible();
+  await start(ding);
+  for (let i = 0; i < 4; i++) await guess(ding);
+
+  for (const page of [host, an, ding]) {
+    await expect(page.getByRole("heading", { name: "Team A wins!" })).toBeVisible();
+    await expect(score(page, "A")).toHaveText("7");
+    await expect(score(page, "B")).toHaveText("5");
+    await expect(page.getByRole("listitem").getByText(first)).toBeVisible();
   }
 
-  // Same room, same people, fresh prompts.
+  // Same room, same people, fresh names.
   await button(host, "Play again").click();
   await expect(host.getByText("4 joined")).toBeVisible();
   await expect(an.getByText("you are in")).toBeVisible();
@@ -70,26 +89,39 @@ test("a whole game with a pass, a correction, a tie and a second match", async (
   await expect(an.getByText("You sent 0 of at most 5")).toBeVisible();
 });
 
-test("the clock runs out by itself, also on a phone set to the wrong time", async ({
+test("the name disappears on time, even without a connection", async ({
   page: host,
   browser,
 }) => {
   test.setTimeout(60_000);
-  const { an, cai } = await prepare(host, browser, "15");
-  // This phone is an hour ahead.
-  await cai.addInitScript(() => {
-    const now = Date.now.bind(Date);
-    Date.now = () => now() + 3_600_000;
-  });
-  await cai.reload();
-  await start(host, an);
-
+  const { an, bao, cai } = await prepare(host, browser, "15");
+  // These phones are an hour ahead.
+  for (const phone of [an, cai]) {
+    await phone.addInitScript(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + 3_600_000;
+    });
+    await phone.reload();
+  }
+  const name = await start(an);
   const seconds = async (page: Page) =>
     Number(await page.getByRole("timer").textContent());
-  expect(await seconds(cai)).toBeGreaterThan(10);
+  await expect(cai.getByRole("timer")).toBeVisible();
   const [onHost, onPhone] = await Promise.all([seconds(host), seconds(cai)]);
+  expect(onPhone).toBeGreaterThan(10);
   expect(Math.abs(onHost - onPhone)).toBeLessThanOrEqual(1);
 
-  await expect(cai.getByText("Time ran out.")).toBeVisible({ timeout: 20_000 });
-  await expect(host.getByText("Team A: 0 points")).toBeVisible();
+  // The server can no longer tell this phone that the turn is over.
+  await an.context().setOffline(true);
+  await expect(secret(an)).toHaveText(name);
+  await expect(host.getByText("Time ran out.")).toBeVisible({ timeout: 20_000 });
+  await expect(an.getByText("Time is up!")).toBeVisible();
+  await expect(an.getByText(name)).toBeHidden();
+  await expect(button(an, "Guessed")).toBeHidden();
+
+  await an.context().setOffline(false);
+  await expect(an.getByText("Team B is next")).toBeVisible({ timeout: 15_000 });
+  await expect(an.getByText(name)).toBeHidden();
+  await expect(score(bao, "A")).toHaveText("0");
+  await expect(button(bao, "Start the clock")).toBeVisible();
 });

@@ -2,7 +2,7 @@
 
 Heureuse Heure is a browser-based party game platform for live events. Hosts choose a game and open a room. Guests scan a QR code or enter a PIN to join on their phones.
 
-[Fishbowl](docs/FISHBOWL_SPEC.md), a team guessing game with player-submitted prompts, can be played locally from start to finish. [Picture Quiz](docs/REALTIME_GAME_SPEC.md) follows.
+[Fishbowl](docs/FISHBOWL_SPEC.md) can be played from start to finish: everyone secretly writes names, and two teams guess the same names in three rounds. The host's page shows the scores on a TV. [Picture Quiz](docs/REALTIME_GAME_SPEC.md) follows.
 
 [GitHub repository](https://github.com/Donkey0322/heureuse-heure) · [Project context](docs/PROJECT_CONTEXT.md) · [Real-time game specification](docs/REALTIME_GAME_SPEC.md)
 
@@ -10,7 +10,7 @@ Heureuse Heure is a browser-based party game platform for live events. Hosts cho
 
 Merge features into `main` and review [Staging](https://staging.heureuse.donkeylee.com). When ready, run [Prepare release](https://github.com/Donkey0322/heureuse-heure/actions/workflows/release.yml) on `main` and merge the PR it opens into `production` to go live. The website runs on Vercel and the API on Render.
 
-None of this is set up yet. Follow [Deployment](docs/DEPLOYMENT.md), and do not connect Vercel before the current code is on `main`: the older version there publishes the local photos.
+Staging is online. The live API is not set up yet, see [Deployment](docs/DEPLOYMENT.md).
 
 ## Development
 

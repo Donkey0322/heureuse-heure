@@ -16,13 +16,13 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   page: host,
   browser,
 }) => {
-  await openRoom(host, { "Prompts per person": "3" });
+  await openRoom(host, { "Names per person": "3" });
 
   const scanned = await openPhone(browser);
   const link = await scanQrCode(host);
   await scanned.goto(link);
   await enterNickname(scanned, "小明");
-  await expect(scanned.getByText("Up to 3 prompts per person")).toBeVisible();
+  await expect(scanned.getByText("writes up to 3 names")).toBeVisible();
   await expect(host.getByText("1 joined")).toBeVisible();
 
   const typed = await openPhone(browser);
@@ -37,7 +37,7 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
-  await expect(scanned.getByText("60 seconds per turn")).toBeVisible();
+  await expect(scanned.getByText("in 60 seconds")).toBeVisible();
 
   await Promise.all([host.reload(), scanned.reload()]);
   await expect(host.getByText("2 joined")).toBeVisible();

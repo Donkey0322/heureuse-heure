@@ -1,31 +1,18 @@
-import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
-import {
-  Button,
-  Card,
-  Columns,
-  RejectionNotice,
-  StatusNotice,
-  Title,
-} from "../../components/ui.tsx";
-import { type Send, useAction } from "../../lib/useAction.ts";
+import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
+import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
+import { CorrectTurn, GiveClues, StartTurn } from "./ClueGiver.tsx";
+import { FinalResult } from "./FinalResult.tsx";
 import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
-import {
-  FinalResult,
-  Scene,
-  Scoreboard,
-  Timer,
-  TurnHeading,
-  TurnResult,
-} from "./TurnParts.tsx";
+import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
+import { TeamBoard } from "./TeamBoard.tsx";
 
 type StepProps = { snapshot: Snapshot; send: Send };
 type Props = StepProps & { serverNow: () => number };
-type TurnProps = { turn: TurnView; send: Send };
 
 function Lobby({ snapshot }: { snapshot: Snapshot }) {
-  const { maxPairs, turnsPerTeam, turnSeconds } = snapshot.view.settings;
+  const { maxPrompts, turnSeconds } = snapshot.view.settings;
   return (
     <>
       <Title>Fishbowl</Title>
@@ -36,9 +23,14 @@ function Lobby({ snapshot }: { snapshot: Snapshot }) {
       <Columns>
         <Card>
           <h2>{text.lobby.rules}</h2>
-          <div>{text.lobby.maxPairs(maxPairs)}</div>
-          <div>{text.lobby.turns(turnsPerTeam)}</div>
-          <div>{text.lobby.seconds(turnSeconds)}</div>
+          <p>{text.lobby.write(maxPrompts)}</p>
+          <p>{text.lobby.play(turnSeconds)}</p>
+          <p>{text.lobby.threeRounds}</p>
+          <ol>
+            {text.rounds.map(({ name }) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ol>
         </Card>
         <Card>
           <h2>{text.lobby.joined(guestsOf(snapshot).length)}</h2>
@@ -50,216 +42,118 @@ function Lobby({ snapshot }: { snapshot: Snapshot }) {
 }
 
 function Collecting({ snapshot, send }: StepProps) {
-  const { matchId, view } = snapshot;
-  const { maxPairs } = view.settings;
+  const { matchId, me, view } = snapshot;
+  const { maxPrompts } = view.settings;
+  const team = view.teams.findIndex((ids) => ids.includes(me.id));
   const own = view.ownSubmissions;
   const counts = Object.values(view.submissionCounts);
   // Offer one empty slot at a time, so that submitting fewer feels normal.
-  const slots = Array.from({ length: maxPairs }, (_, slot) => slot);
-  const empty = slots.find((slot) => !own.some((pair) => pair.slot === slot));
+  const slots = Array.from({ length: maxPrompts }, (_, slot) => slot);
+  const empty = slots.find((slot) => !own.some((each) => each.slot === slot));
+  const teammates = view.teams[team]!
+    .filter((id) => id !== me.id)
+    .map((id) => nicknameOf(snapshot, id))
+    .join(", ");
   return (
     <>
-      <p>{text.collecting.howTo}</p>
+      <div>
+        {text.collecting.yourTeam(text.teamNames[team]!)}.{" "}
+        {text.collecting.teammates(teammates)}
+      </div>
+      <Title>{text.collecting.title}</Title>
       <p>
-        <strong>{text.collecting.progress(own.length, maxPairs)}</strong>
-        {own.length === 0 && ` ${text.collecting.private}`}
-        {own.length > 0 && empty !== undefined && ` ${text.collecting.optional}`}
+        {text.collecting.howTo} {text.collecting.private}
       </p>
       <p>
+        <strong>{text.collecting.progress(own.length, maxPrompts)}</strong>{" "}
         {text.collecting.others(
           counts.filter((n) => n > 0).length,
           counts.length
         )}
       </p>
-      <Columns>
-        {slots
-          .filter((slot) => slot === empty || own.some((o) => o.slot === slot))
-          .map((slot) => {
-            const stored = own.find((pair) => pair.slot === slot);
-            return (
-              <PromptForm
-                key={`${matchId}:${slot}:${stored?.revision ?? 0}`}
-                slot={slot}
-                stored={stored}
-                send={send}
-              />
-            );
-          })}
-      </Columns>
+      {slots
+        .filter((slot) => slot === empty || own.some((o) => o.slot === slot))
+        .map((slot) => {
+          const stored = own.find((each) => each.slot === slot);
+          return (
+            <PromptForm
+              key={`${matchId}:${slot}:${stored?.revision ?? 0}`}
+              slot={slot}
+              stored={stored}
+              send={send}
+            />
+          );
+        })}
     </>
   );
 }
 
-function GetReady({ turn, send }: TurnProps) {
-  const { busy, rejection, run } = useAction(send);
-  return (
-    <Card>
-      <h2>{text.play.yourTurn}</h2>
-      <p>{text.play.howToGive}</p>
-      {turn.ready ? (
-        <StatusNotice>{text.play.waitForHost}</StatusNotice>
-      ) : (
-        <Button
-          disabled={busy}
-          onClick={() => void run({ type: "fishbowl.ready", turnId: turn.id })}
-        >
-          {text.play.imReady}
-        </Button>
-      )}
-      <RejectionNotice rejection={rejection} />
-    </Card>
-  );
-}
-
-function GiveClues({
-  turn,
-  send,
-  canPass,
-}: TurnProps & { canPass: boolean }) {
-  const { busy, done, rejection, run } = useAction(send);
-  return (
-    <Card aria-label={text.play.scene}>
-      <Scene turn={turn} />
-      <p>{text.play.doNotSay}</p>
-      {canPass && (
-        <>
-          <Button
-            disabled={busy || done}
-            onClick={() =>
-              void run({
-                type: "fishbowl.pass",
-                turnId: turn.id,
-                sceneRevision: turn.sceneRevision,
-              })
-            }
-          >
-            {text.play.pass}
-          </Button>
-          <p>
-            <small>{text.play.passHint}</small>
-          </p>
-        </>
-      )}
-      <RejectionNotice rejection={rejection} />
-    </Card>
-  );
-}
-
-function CurrentTurn({
-  snapshot,
-  send,
-  serverNow,
-  turn,
-}: Props & { turn: TurnView }) {
+function Playing({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
-  const performing = turn.performerId === me.id;
-  const teamName = text.teamNames[turn.team]!;
+  const { next, secret, turn } = view;
+  const watching = !view.teams.flat().includes(me.id);
 
-  if (view.phase === "TURN_READY") {
-    return performing ? (
-      <GetReady turn={turn} send={send} />
-    ) : (
-      <Card>
-        {text.play.nextUp(nicknameOf(snapshot, turn.performerId), teamName)}
-      </Card>
-    );
-  }
-  if (view.phase === "ACTIVE") {
+  if (turn && secret && view.phase === "ACTIVE") {
     return (
       <>
-        <Timer turn={turn} serverNow={serverNow} />
-        {performing ? (
-          <GiveClues
-            turn={turn}
-            send={send}
-            canPass={
-              view.passesLeft[turn.team]! > 0 &&
-              !turn.credited.place &&
-              !turn.credited.action
-            }
-          />
-        ) : (
-          <Card aria-label={text.play.scene}>
-            <h2>
-              {view.teams[turn.team]!.includes(me.id)
-                ? text.play.guess
-                : text.play.listen(teamName)}
-            </h2>
-            <Scene turn={turn} />
-          </Card>
-        )}
+        <RoundHeading snapshot={snapshot} />
+        <GiveClues
+          key={turn.id}
+          turn={turn}
+          secret={secret}
+          send={send}
+          serverNow={serverNow}
+        />
       </>
     );
   }
   return (
-    <Card>
-      <TurnResult turn={turn} />
-    </Card>
+    <>
+      <RoundHeading snapshot={snapshot} />
+      {watching && <StatusNotice>{text.play.watching}</StatusNotice>}
+      <div style={{ marginTop: "1rem" }}>
+        {next?.performerId === me.id ? (
+          <>
+            <TurnResult snapshot={snapshot} />
+            <StartTurn key={view.version} version={view.version} send={send} />
+          </>
+        ) : (
+          <Stage snapshot={snapshot} serverNow={serverNow} />
+        )}
+      </div>
+      {turn && secret && (
+        <CorrectTurn turn={turn} secret={secret} send={send} />
+      )}
+      <TeamBoard snapshot={snapshot} />
+      {view.phase === "ACTIVE" && !watching && <p>{text.play.noPhone}</p>}
+    </>
   );
 }
 
 export function GuestView({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
   if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} />;
-
-  const team = view.teams.findIndex((ids) => ids.includes(me.id));
-  const turn = view.turns.at(-1);
-  const watching = team === -1 && (
-    <StatusNotice>{text.play.watching}</StatusNotice>
-  );
-
   if (view.phase === "FINISHED") {
     return (
       <>
         <FinalResult snapshot={snapshot} />
-        <Columns>
-          <Scoreboard snapshot={snapshot} />
-          <Card>{text.result.guestWaiting}</Card>
-        </Columns>
+        {view.turn && view.secret && (
+          <CorrectTurn turn={view.turn} secret={view.secret} send={send} />
+        )}
+        <p>{text.result.guestWaiting}</p>
       </>
     );
   }
-  if (turn) {
-    return (
-      <>
-        <TurnHeading snapshot={snapshot} />
-        {watching}
-        <Columns key={turn.id}>
-          <CurrentTurn
-            snapshot={snapshot}
-            send={send}
-            serverNow={serverNow}
-            turn={turn}
-          />
-          <Scoreboard snapshot={snapshot} />
-        </Columns>
-      </>
-    );
-  }
-  if (watching) {
+  if (view.phase === "COLLECTING") {
+    if (view.teams.flat().includes(me.id)) {
+      return <Collecting snapshot={snapshot} send={send} />;
+    }
     return (
       <>
         <Title>Fishbowl</Title>
-        {watching}
+        <StatusNotice>{text.play.watching}</StatusNotice>
       </>
     );
   }
-  return (
-    <>
-      <Title>{text.collecting.yourTeam(text.teamNames[team]!)}</Title>
-      <p>
-        {text.collecting.teammates(
-          view.teams[team]!
-            .filter((id) => id !== me.id)
-            .map((id) => nicknameOf(snapshot, id))
-            .join(", ")
-        )}
-      </p>
-      {view.phase === "COLLECTING" ? (
-        <Collecting snapshot={snapshot} send={send} />
-      ) : (
-        <p>{text.play.guestReady}</p>
-      )}
-    </>
-  );
+  return <Playing snapshot={snapshot} send={send} serverNow={serverNow} />;
 }
