@@ -22,7 +22,15 @@ export function createDatabase(
   connectionString: string,
   clock: Clock = databaseClock
 ): Database {
-  return { pool: new pg.Pool({ connectionString, max: 20 }), clock };
+  const pool = new pg.Pool({ connectionString, max: 20 });
+  // The database closes connections when it restarts. Without these listeners
+  // that would stop the server. The pool replaces a lost connection, and a
+  // query that was using it fails by itself.
+  pool.on("connect", (client) => client.on("error", () => undefined));
+  pool.on("error", (error) =>
+    console.error("Lost a database connection:", error.message)
+  );
+  return { pool, clock };
 }
 
 export async function transaction<T>(

@@ -172,6 +172,33 @@ it("rejects malformed, oversized and misplaced requests", async () => {
   expect((await post("/api/nothing", {})).status).toBe(404);
 });
 
+it("keeps running when the database closes its connections", async () => {
+  const { room, host } = await openRoom();
+  await host.until((snapshot) => countGuests(snapshot) === 0);
+  const closed = await test.database.pool.query(
+    `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+     WHERE datname = current_database() AND pid <> pg_backend_pid()`
+  );
+  expect(closed.rowCount).toBeGreaterThan(0);
+
+  // Also while a transaction holds the connection without a running query.
+  await expect(
+    transaction(test.database, async (client) => {
+      const { rows } = await client.query<{ pid: number }>(
+        "SELECT pg_backend_pid() AS pid"
+      );
+      await test.database.pool.query("SELECT pg_terminate_backend($1)", [
+        rows[0]!.pid,
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await client.query("SELECT 1");
+    })
+  ).rejects.toThrow();
+
+  await join(room.pin, "小明");
+  await host.until((snapshot) => countGuests(snapshot) === 1);
+});
+
 it("lets only the listed websites read its answers", async () => {
   const allowed = async (origin: string, method: string) => {
     const response = await fetch(

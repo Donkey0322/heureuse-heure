@@ -55,7 +55,7 @@ Keep this order. The version on `main` before Fishbowl bundles every local photo
    | `VITE_API_URL` | Preview | `https://api.staging.heureuse.donkeylee.com` |
    | `VITE_API_URL` | Production | `https://api.heureuse.donkeylee.com` |
 
-   The first build fails on purpose, because it tries to publish `main` as the live site.
+   Deploy once and let it fail. Vercel treats a project's [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) as the live site, whatever its branch, and the build refuses to publish `main` there. Later pushes to `main` go to staging.
 2. In **Settings > Environments > Production > Branch Tracking**, choose `production`.
 3. In **Settings > Domains**, add `heureuse.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows.
 4. Keep **Enable access to System Environment Variables** on. The build and the release checks use them.
