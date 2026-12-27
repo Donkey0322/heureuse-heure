@@ -10,7 +10,7 @@ Releases follow the same order as the [portfolio](https://github.com/Donkey0322/
 | Render settings | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
 | Monthly cost | $0 | About $6, or $13 for events |
 
-Each side has its own database. Nothing has been deployed yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+Each side has its own database. The staging API runs since 2026-12-27. The websites and the live API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
 ## Release
 
@@ -92,7 +92,7 @@ The database costs money from this step on.
 
 ### Client addresses
 
-The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. Two things can go wrong:
+The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. On staging, Cloudflare refused requests that forged it, and other forged headers had no effect. If that changes:
 
 - **`--limits` reports that wrong PINs were let through.** Clients can forge the header. Change `CLIENT_IP_HEADER`.
 - **The phone on mobile data is refused too.** Everyone shares one address, so the header is missing. Change `CLIENT_IP_HEADER`.
@@ -114,9 +114,15 @@ Checked on 2026-12-25 and 2026-12-26 on macOS, with the install, build and start
 - With the production website and the API on different origins, seven browser tests passed in Chrome.
 - `check:deployment` passed. It also reported a forgeable address header, a website built for another API and a website missing from `CLIENT_ORIGIN`.
 
-Not checked, because it needs the hosted services:
+Checked on 2026-12-27 on the hosted services:
 
-- The workflows on GitHub, and the browser tests on its slower Linux machines.
-- Whether Render sends `CF-Connecting-IP` and replaces forged values.
-- Whether `npx` can fetch the pinned pnpm version in both build environments.
+- The Verify workflow passed on GitHub.
+- Render built and started the staging API from its Blueprint. A room opened, a guest joined and live updates arrived.
+- Forged addresses did not evade the limit on wrong PINs.
+
+Not checked yet:
+
+- The Prepare release and Publish release workflows on GitHub.
+- The website on Vercel.
+- That guests on different networks have separate limits.
 - Waking a sleeping server, response times from Taiwan and real phones.

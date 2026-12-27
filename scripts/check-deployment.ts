@@ -167,33 +167,39 @@ await step("A room opens, a guest joins and live updates arrive", async () => {
 });
 
 if (limits) {
-  await step("Forged addresses do not evade the PIN limit", async () => {
-    let refused = 0;
-    for (let round = 0; round < 4 && refused === 0; round++) {
-      const statuses = await Promise.all(
-        Array.from({ length: 20 }, async () => {
+  /** Sends wrong PINs until one is refused, each with new forged addresses. */
+  const guessPins = async (headerNames: string[]) => {
+    const statuses = new Set<number>();
+    for (let round = 0; round < 4 && !statuses.has(429); round++) {
+      const responses = await Promise.all(
+        Array.from({ length: 20 }, () => {
           const forged = Array.from(randomBytes(4)).join(".");
-          const response = await post(
+          return post(
             "/api/rooms/join",
             // A real room has this PIN only by a one in a million chance.
             { pin: "000000", nickname: "Check", token: token() },
-            {
-              "X-Forwarded-For": forged,
-              "X-Real-IP": forged,
-              "CF-Connecting-IP": forged,
-              "True-Client-IP": forged,
-            }
+            Object.fromEntries(headerNames.map((name) => [name, forged]))
           );
-          return response.status;
         })
       );
-      refused = statuses.filter((status) => status === 429).length;
-      if (round === 3 && refused === 0) {
-        throw new Error(
-          `80 wrong PINs were let through (${[...new Set(statuses)].join(", ")}). Change CLIENT_IP_HEADER`
-        );
-      }
+      for (const { status } of responses) statuses.add(status);
     }
+    return statuses;
+  };
+
+  await step("Forged addresses do not evade the PIN limit", async () => {
+    const others = ["X-Forwarded-For", "X-Real-IP", "True-Client-IP"];
+    // Cloudflare refuses this one with 403, so it never reaches the API.
+    const cloudflare = await guessPins(["CF-Connecting-IP"]);
+    ensure(
+      cloudflare.has(429) || !cloudflare.has(404),
+      "80 wrong PINs with a forged CF-Connecting-IP were let through. Change CLIENT_IP_HEADER"
+    );
+    const rest = await guessPins(others);
+    ensure(
+      rest.has(429),
+      `80 wrong PINs with a forged ${others.join(", ")} were let through (${[...rest].join(", ")}). Change CLIENT_IP_HEADER`
+    );
     return "now join a room from a phone on mobile data. If that is refused too, everyone shares one address";
   });
 }
