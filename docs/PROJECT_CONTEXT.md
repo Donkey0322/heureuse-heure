@@ -95,6 +95,7 @@ The projector is a read-only audience view. In Picture Quiz the host can see con
 | Consistency | Proposed | PostgreSQL transactions own timing decisions, submissions, scores and the outbox. |
 | Cross-instance delivery | Owner direction | Keep the two-replica recovery demonstration with Redis Streams. Run one replica for ordinary use. |
 | Web hosting | Owner direction | Vercel at `heureuse.donkeylee.com`. |
+| Release flow | Owner direction | `main` to staging, then a release PR into `production`, as in the portfolio. |
 | Service hosting | Proposed | Render in Singapore at `api.heureuse.donkeylee.com`, next to its database. |
 | Authoring | Proposed | Private originals, derived clue images, explicit audience scope and immutable versions. |
 | Verification | Proposed | Deterministic rule tests, real database races, multi-browser journeys, controlled failure and load runs. |
@@ -107,16 +108,18 @@ Vercel serves the static web client. Socket.IO, turn deadlines and the outbox wo
 
 | Setup | Contents | Estimated monthly cost |
 |---|---|---|
-| Development and first playtests | Free service and free PostgreSQL | $0 |
+| Staging and first playtests | Free service and free PostgreSQL | $0 |
+| Live site between events | Free service, PostgreSQL at $6 | About $6 |
 | Live events | One service at $7, PostgreSQL at $6 | About $13 |
 | Recovery demonstration and load runs | Two services, PostgreSQL at $6, Redis at about $10 | About $30 |
 
-Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB. The Redis price comes from a third-party summary, and the terms of the Vercel plan still need checking. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
+Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
 
 - A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
 - Measure round trips from Taiwanese mobile networks after the first deployment. Sockets use only the WebSocket transport, so the load balancer need not keep a client on one replica.
-- The API reads `DATABASE_URL`, `REDIS_URL`, `PORT`, `CLIENT_ORIGIN` and `TRUST_PROXY`. The web build reads `VITE_API_URL`. [vercel.json](../vercel.json) serves the client for every path, so that join links open directly.
+- Releases follow the same order as the owner's portfolio: `main` deploys to staging, and merging a release PR into `production` goes live. [Deployment](DEPLOYMENT.md) lists the steps, the settings and what is still unverified.
+- Render allows one free database per workspace. Staging uses it, so the live site needs a paid one.
 
 ## 4. Product behavior and data principles
 

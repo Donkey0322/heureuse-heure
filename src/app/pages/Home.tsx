@@ -1,7 +1,8 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import styled from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
 import { Button, Card, Columns, Field, Page, Title } from "../components/ui.tsx";
+import { wakeServer } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { text } from "../text.ts";
 
@@ -18,6 +19,7 @@ const JoinForm = styled.form`
 
 export function Home() {
   const [pin, setPin] = useState("");
+  useEffect(() => void wakeServer(), []);
 
   const join = (event: FormEvent) => {
     event.preventDefault();

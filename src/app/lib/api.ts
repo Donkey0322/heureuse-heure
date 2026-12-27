@@ -2,7 +2,21 @@ import type { ErrorCode } from "../../types/protocol.ts";
 import type { CreatedRoom, JoinedRoom } from "../../types/room.ts";
 
 /** Empty when the API shares this page's origin, as in development. */
-export const API_URL: string = import.meta.env.VITE_API_URL ?? "";
+export const API_URL: string = (import.meta.env.VITE_API_URL ?? "").replace(
+  /\/$/,
+  ""
+);
+
+/**
+ * Free hosting stops an idle server and takes about a minute to start it.
+ * Resolves once the server answers, or when waiting longer is pointless.
+ */
+export async function wakeServer() {
+  if (!API_URL) return;
+  await fetch(`${API_URL}/api/health`, {
+    signal: AbortSignal.timeout(90_000),
+  }).catch(() => undefined);
+}
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -33,11 +47,15 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return result as T;
 }
 
-export const createRoom = (request: {
+export async function createRoom(request: {
   gameId: string;
   settings: unknown;
   hostToken: string;
-}) => post<CreatedRoom>("/api/rooms", request);
+}) {
+  // The host is the first to arrive. Guests find the server awake.
+  await wakeServer();
+  return post<CreatedRoom>("/api/rooms", request);
+}
 
 export const joinRoom = (request: {
   pin: string;

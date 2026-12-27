@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The live API and its database. Merging a release PR deploys here, which
+# interrupts running games. See docs/DEPLOYMENT.md before changing plans.
+services:
+  - type: web
+    name: heureuse-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: production
+    autoDeployTrigger: commit
+    # Uses the pnpm version pinned in package.json, whatever Render provides.
+    buildCommand: npx --yes "$(node -p 'require("./package.json").packageManager')" install --prod --frozen-lockfile
+    startCommand: node src/api/main.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: heureuse-db
+          property: connectionString
+      # Origins of the website, separated by commas.
+      - key: CLIENT_ORIGIN
+        value: https://heureuse.donkeylee.com
+      # Not documented by Render. Check it with `pnpm check:deployment --limits`.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+
+databases:
+  - name: heureuse-db
+    region: singapore
+    # Paid. Render allows one free database, and staging uses it.
+    plan: 0.1c-256mb
+    postgresMajorVersion: "17"
+    # Reachable from Render's private network only.
+    ipAllowList: []

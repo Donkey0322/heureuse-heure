@@ -1,0 +1,63 @@
+name: Publish release
+
+# Vercel and Render deploy the production branch by themselves. This confirms
+# that the new version is live and then tags it.
+on:
+  push:
+    branches: [production]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Creating the branch is not a release.
+    if: '!github.event.created'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            src/types
+          persist-credentials: false
+      - name: Accept only a merged release
+        id: release
+        run: |
+          set -euo pipefail
+          tag="v$(jq -r .version package.json)"
+          if ! git rev-parse --verify --quiet HEAD^2 >/dev/null ||
+             ! git diff --quiet HEAD^2 HEAD ||
+             ! git merge-base --is-ancestor HEAD^2 origin/main ||
+             [[ "$(git log -1 --format=%s HEAD^2)" != "chore: release $tag" ]]; then
+            echo "::error::Production changed without a merged release PR. It is live but gets no tag."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --prod --frozen-lockfile
+      - name: Open a room on the live site
+        run: >-
+          pnpm check:deployment
+          https://heureuse.donkeylee.com
+          https://api.heureuse.donkeylee.com
+          --commit "$GITHUB_SHA"
+      - name: Tag and publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          node scripts/release.ts notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

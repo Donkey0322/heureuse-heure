@@ -7,10 +7,15 @@ import { createRateLimit } from "./rateLimit.ts";
 import { addDisplay, createRoom, joinRoom, startNextMatch } from "./services/rooms.ts";
 
 export type HttpOptions = {
-  /** Web client origin, when it differs from this server's. */
-  clientOrigin?: string | undefined;
-  /** Whether a reverse proxy sets X-Forwarded-For. */
-  trustProxy?: boolean;
+  /** Web client origins, when they differ from this server's. */
+  clientOrigins?: string[];
+  /**
+   * Header in which the hosting provider's proxy reports the client's address.
+   * Clients must be unable to set it, or they can evade the rate limits.
+   */
+  clientIpHeader?: string | undefined;
+  /** Commit that this server runs, to tell when a deployment is live. */
+  commit?: string | undefined;
   /** Called after a request changed a room. */
   onChange: () => void;
 };
@@ -53,25 +58,27 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 export function createHttpHandler(
   database: Database,
   bus: Bus,
-  { clientOrigin, trustProxy = false, onChange }: HttpOptions
+  { clientOrigins = [], clientIpHeader, commit, onChange }: HttpOptions
 ): RequestListener {
   const roomsCreated = createRateLimit("rooms", 20, MINUTE, bus.counters);
   // Guests at an event often share one address, so only wrong PINs count.
   const wrongPins = createRateLimit("pins", 60, MINUTE, bus.counters);
 
   const addressOf = (request: IncomingMessage) => {
-    // The proxy appends the address it saw. Earlier entries can be forged.
-    const forwarded = trustProxy
-      ? String(request.headers["x-forwarded-for"] ?? "").split(",").at(-1)
+    // Proxies append to a list, so earlier entries can be forged.
+    const reported = clientIpHeader
+      ? String(request.headers[clientIpHeader.toLowerCase()] ?? "")
+          .split(",")
+          .at(-1)
       : undefined;
-    return forwarded?.trim() || request.socket.remoteAddress || "unknown";
+    return reported?.trim() || request.socket.remoteAddress || "unknown";
   };
 
   const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> = {
     "GET /api/health": async () => {
       await database.pool.query("SELECT 1");
       // Still healthy without Redis: updates only take longer to arrive.
-      return { status: "ok", sync: bus.connected() ? "live" : "polling" };
+      return { status: "ok", sync: bus.connected() ? "live" : "polling", commit };
     },
 
     "POST /api/rooms": async (request) => {
@@ -108,8 +115,11 @@ export function createHttpHandler(
   };
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
-    if (clientOrigin) {
-      response.setHeader("Access-Control-Allow-Origin", clientOrigin);
+    if (clientOrigins.length > 0) {
+      const { origin } = request.headers;
+      if (origin && clientOrigins.includes(origin)) {
+        response.setHeader("Access-Control-Allow-Origin", origin);
+      }
       response.setHeader("Vary", "Origin");
       if (request.method === "OPTIONS") {
         response.setHeader("Access-Control-Allow-Headers", "Content-Type");

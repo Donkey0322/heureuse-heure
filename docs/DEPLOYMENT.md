@@ -1,0 +1,122 @@
+# Deployment
+
+Releases follow the same order as the [portfolio](https://github.com/Donkey0322/Donkey0322/blob/main/portfolio/docs/deployment.md).
+
+| | Staging | Live |
+|---|---|---|
+| Branch | `main` | `production` |
+| Website on Vercel | `staging.heureuse.donkeylee.com` | `heureuse.donkeylee.com` |
+| API on Render | `api.staging.heureuse.donkeylee.com` | `api.heureuse.donkeylee.com` |
+| Render settings | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
+| Monthly cost | $0 | About $6, or $13 for events |
+
+Each side has its own database. Nothing has been deployed yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+
+## Release
+
+1. **Merge changes into `main`** with Conventional Commit titles. The [Verify](../.github/workflows/verify.yml) workflow tests them, and they deploy to staging.
+2. **Review staging**, with phones if the change affects play.
+3. **Run [Prepare release](https://github.com/Donkey0322/heureuse-heure/actions/workflows/release.yml)** on `main`. It commits the next version and changelog to `main`, tests that commit, opens a room on staging and then opens one PR from `automation/release` into `production`.
+4. **Merge that PR with a merge commit.** Do not squash it. Merging deploys the website and the API, and interrupts running games, so never merge during an event.
+5. **Wait for [Publish release](../.github/workflows/publish.yml).** Once both run the merged commit, it opens a room on the live site, tags the version and publishes the GitHub Release.
+
+The first release is 1.0.0. After that a fix raises the last number, a feature the middle one and a breaking change the first. Commits such as `docs` or `chore` do not start a release.
+
+### When something goes wrong
+
+- **Prepare release failed, or `main` has newer commits:** run it again. It replaces the release that has not shipped, including any newer commits.
+- **The live site is broken:** roll back in Vercel and Render, then ship a fix through `main`. Database migrations are not rolled back, so the previous version must still work with the new tables.
+- **Publish release failed after a successful deployment:** rerun it. It never tags a version twice.
+
+## One-time setup
+
+Keep this order. The version on `main` before Fishbowl bundles every local photo, so connecting Vercel to it would publish them.
+
+### 1. GitHub
+
+1. Merge `fishbowl` into `main` and push it.
+2. Create the branch `production` from that `main` and push it.
+3. In **Settings > Actions > General**, turn on **Allow GitHub Actions to create and approve pull requests**.
+4. Protect `production`: require a pull request and block force pushes. Leave direct pushes to `main` possible, because the release workflow commits the version there.
+5. Do not push to the old branch `donkey` after connecting Vercel. It still contains the version with the photos.
+
+### 2. Staging API
+
+1. In Render, choose **New > Blueprint** and select this repository, the branch `main` and the Blueprint path `infra/render/staging.yaml`.
+2. Add the custom domain `api.staging.heureuse.donkeylee.com` to `heureuse-api-staging`.
+3. Create the CNAME record Render shows, with the name `api.staging.heureuse`, where `donkeylee.com` is managed.
+
+### 3. Website
+
+1. In Vercel, import the repository with these variables:
+
+   | Name | Environment | Value |
+   |---|---|---|
+   | `VITE_API_URL` | Preview | `https://api.staging.heureuse.donkeylee.com` |
+   | `VITE_API_URL` | Production | `https://api.heureuse.donkeylee.com` |
+
+   The first build fails on purpose, because it tries to publish `main` as the live site.
+2. In **Settings > Environments > Production > Branch Tracking**, choose `production`.
+3. In **Settings > Domains**, add `heureuse.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows.
+4. Keep **Enable access to System Environment Variables** on. The build and the release checks use them.
+5. Redeploy `main`, then open staging in a private window. If Vercel asks for a login, turn off **Vercel Authentication** in **Settings > Deployment Protection**. Otherwise guests cannot join and the release check fails. [vercel.json](../vercel.json) keeps other branches from being deployed.
+
+### 4. Check staging
+
+```sh
+pnpm check:deployment https://staging.heureuse.donkeylee.com https://api.staging.heureuse.donkeylee.com --limits
+```
+
+This opens a room, joins it, measures commands and tries to evade the limit on wrong PINs. Afterwards your network cannot join rooms for a minute. During that minute, join a room from a phone on mobile data. That must still work. See [Client addresses](#client-addresses) if either part fails.
+
+Staging is enough for playtests. Stop here until you want a live site.
+
+### 5. Live site
+
+The database costs money from this step on.
+
+1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
+2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.
+3. Follow [Release](#release) to ship 1.0.0.
+
+## Variables
+
+| Where | Name | Meaning |
+|---|---|---|
+| Vercel | `VITE_API_URL` | Address of the API, built into the website. |
+| Render | `DATABASE_URL` | Set by the Blueprint. |
+| Render | `CLIENT_ORIGIN` | Addresses of the website, separated by commas. |
+| Render | `CLIENT_IP_HEADER` | Header that holds the client's address. See below. |
+| Render | `REDIS_URL` | Only needed for more than one API instance. |
+| GitHub | `RELEASE_TOKEN` | Optional secret. A token for this repository with write access to contents, pull requests and workflows. Add it only if GitHub refuses the release branch or the PR. |
+
+### Client addresses
+
+The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. Two things can go wrong:
+
+- **`--limits` reports that wrong PINs were let through.** Clients can forge the header. Change `CLIENT_IP_HEADER`.
+- **The phone on mobile data is refused too.** Everyone shares one address, so the header is missing. Change `CLIENT_IP_HEADER`.
+
+## Before a real event
+
+- **Use a paid API.** The free one sleeps after 15 minutes without traffic, takes about a minute to wake and can restart at any time. In `production.yaml`, change the service to `0.5c-512mb` and release that change. Compare the price with [the estimate](PROJECT_CONTEXT.md#hosting-and-cost).
+- **Check Vercel's terms.** The free Hobby plan is for [personal, non-commercial use](https://vercel.com/docs/limits/fair-use-guidelines).
+- **Rehearse** with real phones on the venue's network.
+
+Staging's free database [expires after 30 days](https://render.com/docs/free) and is deleted 14 days later. Create a new one then. It only holds test rooms.
+
+## What has been checked
+
+Checked on 2026-12-25 and 2026-12-26 on macOS, with the install, build and start commands from the settings in clean copies of the repository:
+
+- All settings match the schemas that Render and Vercel publish, and actionlint accepts the workflows.
+- The release script picks versions, resumes and replaces a release correctly in a test repository.
+- With the production website and the API on different origins, seven browser tests passed in Chrome.
+- `check:deployment` passed. It also reported a forgeable address header, a website built for another API and a website missing from `CLIENT_ORIGIN`.
+
+Not checked, because it needs the hosted services:
+
+- The workflows on GitHub, and the browser tests on its slower Linux machines.
+- Whether Render sends `CF-Connecting-IP` and replaces forged values.
+- Whether `npx` can fetch the pinned pnpm version in both build environments.
+- Waking a sleeping server, response times from Taiwan and real phones.

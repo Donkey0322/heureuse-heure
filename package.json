@@ -18,6 +18,7 @@
     "test": "vitest run",
     "build": "tsc && vite build",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:deployment": "node scripts/check-deployment.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build && pnpm check:bundle",
     "preview": "vite preview",
     "test:db": "vitest run --config vitest.db.config.ts",

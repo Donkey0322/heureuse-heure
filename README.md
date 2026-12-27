@@ -6,6 +6,12 @@ Heureuse Heure is a browser-based party game platform for live events. Hosts cho
 
 [GitHub repository](https://github.com/Donkey0322/heureuse-heure) · [Project context](docs/PROJECT_CONTEXT.md) · [Real-time game specification](docs/REALTIME_GAME_SPEC.md)
 
+## Deployment
+
+Merge features into `main` and review [Staging](https://staging.heureuse.donkeylee.com). When ready, run [Prepare release](https://github.com/Donkey0322/heureuse-heure/actions/workflows/release.yml) on `main` and merge the PR it opens into `production` to go live. The website runs on Vercel and the API on Render.
+
+None of this is set up yet. Follow [Deployment](docs/DEPLOYMENT.md), and do not connect Vercel before the current code is on `main`: the older version there publishes the local photos.
+
 ## Development
 
 Use Node.js 22 (`nvm use`) and the pnpm version pinned in `package.json`.

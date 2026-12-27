@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "framework": "vite",
+  "installCommand": "npx --yes \"$(node -p 'require(\"./package.json\").packageManager')\" install --frozen-lockfile",
+  "buildCommand": "npm run build && npm run check:bundle",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "git": {
+    "deploymentEnabled": { "**": false, "main": true, "production": true }
+  }
 }

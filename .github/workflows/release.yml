@@ -1,0 +1,115 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Commit the version to main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      source: ${{ steps.prepare.outputs.source }}
+      tag: ${{ steps.prepare.outputs.tag }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main under Use workflow from."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          # Leaves out the photos, which make up most of the repository.
+          filter: blob:none
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Work out the version and the changelog
+        id: prepare
+        env:
+          # Vercel may refuse to deploy a commit whose author it does not know.
+          GIT_AUTHOR_NAME: ${{ github.actor }}
+          GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node scripts/release.ts prepare | tee -a "$GITHUB_OUTPUT"
+      # Fails without harm if main has moved on. Run the workflow again then.
+      - if: steps.prepare.outputs.source != ''
+        run: git push origin HEAD:refs/heads/main
+      - if: steps.prepare.outputs.source == ''
+        run: echo "Nothing on main needs a release." >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: version
+    if: needs.version.outputs.source != ''
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ needs.version.outputs.source }}
+
+  review:
+    name: Check staging and open the release PR
+    needs: [version, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      SOURCE: ${{ needs.version.outputs.source }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.source }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            src/types
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --prod --frozen-lockfile
+      - name: Open a room on staging
+        run: >-
+          pnpm check:deployment
+          https://staging.heureuse.donkeylee.com
+          https://api.staging.heureuse.donkeylee.com
+          --commit "$SOURCE"
+      - name: Open or refresh the release PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          branch=automation/release
+          {
+            echo "**Merging deploys $TAG to production and interrupts running games.** Use a merge commit."
+            echo
+            echo "[Staging](https://staging.heureuse.donkeylee.com) runs this version."
+            echo
+            node scripts/release.ts notes
+          } > "$RUNNER_TEMP/body.md"
+          git push --force origin "$SOURCE:refs/heads/$branch"
+          args=(--title "Release $TAG" --body-file "$RUNNER_TEMP/body.md")
+          number=$(gh pr list --base production --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh pr edit "$number" "${args[@]}"
+          else
+            gh pr create --base production --head "$branch" "${args[@]}"
+          fi
+          url=$(gh pr list --base production --head "$branch" --state open --json url --jq '.[0].url')
+          echo "[Review $TAG and merge to deploy]($url)" >> "$GITHUB_STEP_SUMMARY"

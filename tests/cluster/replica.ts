@@ -54,7 +54,7 @@ const database = createDatabase(DATABASE_URL!, async (client) => {
 const server = await startServer(database, {
   port: 0,
   redisUrl: REDIS_URL,
-  trustProxy: true,
+  clientIpHeader: "x-forwarded-for",
 });
 // Do not outlive the test that started this process.
 process.on("disconnect", () => process.exit());

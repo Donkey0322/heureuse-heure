@@ -18,7 +18,11 @@ const connect = (token: string) => {
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  server = await startServer(test.database, { port: 0, trustProxy: true });
+  server = await startServer(test.database, {
+    port: 0,
+    clientIpHeader: "X-Forwarded-For",
+    clientOrigins: ["https://play.example", "https://test.example"],
+  });
 });
 afterEach(() => devices.splice(0).forEach(({ socket }) => socket.disconnect()));
 afterAll(async () => {
@@ -166,6 +170,22 @@ it("rejects malformed, oversized and misplaced requests", async () => {
   expect((await post("/api/rooms", "{")).status).toBe(400);
   expect((await post("/api/rooms", "x".repeat(20_000))).status).toBe(400);
   expect((await post("/api/nothing", {})).status).toBe(404);
+});
+
+it("lets only the listed websites read its answers", async () => {
+  const allowed = async (origin: string, method: string) => {
+    const response = await fetch(
+      `http://localhost:${server.port}/api/rooms/join`,
+      { method, headers: { Origin: origin }, body: method === "POST" ? "{}" : null }
+    );
+    return response.headers.get("access-control-allow-origin");
+  };
+  for (const method of ["OPTIONS", "POST"]) {
+    expect(await allowed("https://test.example", method)).toBe(
+      "https://test.example"
+    );
+    expect(await allowed("https://evil.example", method)).toBeNull();
+  }
 });
 
 it("limits wrong PINs per address but not guests sharing one", async () => {

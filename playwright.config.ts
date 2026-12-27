@@ -8,9 +8,9 @@ const chrome = { ...devices["Desktop Chrome"], channel: "chrome" };
 // Uses the installed Chrome. Needs the database and Redis from `pnpm db:up`.
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 30_000,
+  timeout: process.env.CI ? 90_000 : 30_000,
   fullyParallel: true,
-  workers: 3,
+  workers: process.env.CI ? 1 : 3,
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     channel: "chrome",

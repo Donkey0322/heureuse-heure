@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The staging API and its database. Every push to main deploys here.
+# See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: heureuse-api-staging
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    # Uses the pnpm version pinned in package.json, whatever Render provides.
+    buildCommand: npx --yes "$(node -p 'require("./package.json").packageManager')" install --prod --frozen-lockfile
+    startCommand: node src/api/main.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: heureuse-db-staging
+          property: connectionString
+      # Origins of the website, separated by commas.
+      - key: CLIENT_ORIGIN
+        value: https://staging.heureuse.donkeylee.com
+      # Not documented by Render. Check it with `pnpm check:deployment --limits`.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+
+databases:
+  - name: heureuse-db-staging
+    region: singapore
+    plan: free
+    postgresMajorVersion: "17"
+    # Reachable from Render's private network only.
+    ipAllowList: []
