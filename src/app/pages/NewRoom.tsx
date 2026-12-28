@@ -1,4 +1,4 @@
-import { Connection, Problem } from "../components/Scenes.tsx";
+import { Problem } from "../components/Scenes.tsx";
 import { useState } from "react";
 import { catalog } from "../../constants/catalog.ts";
 import type { Settings } from "../../modules/games/fishbowl/commands.ts";
@@ -14,6 +14,7 @@ import {
 } from "../components/ui.tsx";
 import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "../lib/api.ts";
+import { behindCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import { readLatestHost, saveHost, tokenForNewRoom } from "../lib/session.ts";
 import { text } from "../text.ts";
@@ -29,8 +30,11 @@ export function NewRoom({ gameId }: { gameId: string }) {
     setError(null);
     const token = tokenForNewRoom();
     try {
-      const { pin } = await createRoom({ gameId, settings, hostToken: token });
-      saveHost(pin, { token });
+      const pin = await behindCurtain(async () => {
+        const room = await createRoom({ gameId, settings, hostToken: token });
+        saveHost(room.pin, { token });
+        return room.pin;
+      });
       navigate(`/host/${pin}`);
     } catch (caught) {
       setError(errorCodeOf(caught));
@@ -43,31 +47,28 @@ export function NewRoom({ gameId }: { gameId: string }) {
   return (
     <Page>
       <LargeText />
-      {busy && <Connection />}
-      <div hidden={busy}>
-        <Title>{game.title}</Title>
-        <p>{game.description}</p>
-        <p style={{ textAlign: "center" }}>
-          {text.newRoom.equipment}: {game.equipment}
+      <Title>{game.title}</Title>
+      <p>{game.description}</p>
+      <p style={{ textAlign: "center" }}>
+        {text.newRoom.equipment}: {game.equipment}
+      </p>
+      {latest && (
+        <p>
+          {text.newRoom.existing(latest)}{" "}
+          <Button onClick={() => navigate(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
         </p>
-        {latest && (
-          <p>
-            {text.newRoom.existing(latest)}{" "}
-            <Button onClick={() => navigate(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
-          </p>
-        )}
-        <Columns>
-          <Card>
-            <h2>{text.settings.title}</h2>
-            <SettingsForm
-              submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
-              busy={busy}
-              onSubmit={(settings) => void create(settings)}
-            />
-            {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
-          </Card>
-        </Columns>
-      </div>
+      )}
+      <Columns>
+        <Card>
+          <h2>{text.settings.title}</h2>
+          <SettingsForm
+            submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
+            busy={busy}
+            onSubmit={(settings) => void create(settings)}
+          />
+          {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+        </Card>
+      </Columns>
     </Page>
   );
 }

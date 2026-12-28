@@ -7,7 +7,7 @@ import { HostView } from "../games/fishbowl/HostView.tsx";
 import { KeepAwake } from "../components/KeepAwake.tsx";
 import { HostMenu } from "../components/RoomMenu.tsx";
 import { startNextMatch } from "../lib/api.ts";
-import { navigate } from "../lib/router.ts";
+import { navigate, redirect } from "../lib/router.ts";
 import { clearHost, readHost, readLatestHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
@@ -74,7 +74,7 @@ export function HostRoom({ pin }: { pin: string }) {
 export function LatestHostRoom() {
   const [pin] = useState(readLatestHost);
   useEffect(() => {
-    if (pin) navigate(`/host/${pin}`, { replace: true });
+    if (pin) redirect(`/host/${pin}`);
   }, [pin]);
   return pin ? null : <Problem message={text.host.noRoom} />;
 }

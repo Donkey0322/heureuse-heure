@@ -9,6 +9,7 @@ import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
 import { HomeButton } from "../components/RoomMenu.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, joinRoom } from "../lib/api.ts";
+import { behindCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import {
   clearGuest,
@@ -49,9 +50,11 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
     const session = { token, nickname: tidySpaces(nickname), joined: false };
     saveGuest(pin, session);
     try {
-      await joinRoom({ pin, nickname: session.nickname, token });
       const joined = { ...session, joined: true };
-      saveGuest(pin, joined);
+      await behindCurtain(async () => {
+        await joinRoom({ pin, nickname: session.nickname, token });
+        saveGuest(pin, joined);
+      });
       if (pin === original) onJoined(joined);
       else navigate(`/r/${pin}`);
     } catch (caught) {
@@ -66,8 +69,7 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
 
   return (
     <Page>
-      {busy && <Connection />}
-      <Retry hidden={busy}>
+      <Retry>
         <Title>{text.join.title}</Title>
         {!editing && <p>{text.join.room(pin)}</p>}
         {editing && <Puppy />}

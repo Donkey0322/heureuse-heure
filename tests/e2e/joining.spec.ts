@@ -3,13 +3,21 @@ import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { enterNickname, openPhone, openRoom, roomPath } from "./helpers.ts";
 
-/** Reads the code from the pixels on screen, as a phone's camera would. */
-async function scanQrCode(page: Page): Promise<string> {
-  const image = PNG.sync.read(
-    await page.getByRole("img", { name: /QR code/ }).screenshot()
-  );
-  const code = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
-  return code!.data;
+/**
+ * Reads the code from the pixels on screen, as a phone's camera would, and
+ * keeps looking until the curtain has opened.
+ */
+async function scanQrCode(page: Page) {
+  let found = "";
+  await expect(async () => {
+    const image = PNG.sync.read(
+      await page.getByRole("img", { name: /QR code/ }).screenshot()
+    );
+    const code = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+    expect(code).not.toBeNull();
+    found = code!.data;
+  }).toPass({ timeout: 8_000 });
+  return found;
 }
 
 test("guests join by QR code and by PIN, and survive a reload", async ({

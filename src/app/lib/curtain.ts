@@ -1,0 +1,81 @@
+/** How long the curtain moves, each way. */
+export const SWEEP_MS = 400;
+/** Long enough to be seen as a picture, however fast the next page is ready. */
+const REST_MS = 450;
+/** Lets a page that has just changed say that it is still loading. */
+const SETTLE_MS = 50;
+
+type Curtain = "open" | "closing" | "closed" | "opening";
+
+let curtain: Curtain = "open";
+let holds = 0;
+let closedAt = 0;
+let closing = Promise.resolve();
+let timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>();
+
+export const readCurtain = () => curtain;
+
+export function watchCurtain(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+function change(next: Curtain) {
+  curtain = next;
+  listeners.forEach((listener) => listener());
+}
+
+function close(): Promise<void> {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return Promise.resolve();
+  }
+  if (curtain === "open" || curtain === "opening") {
+    clearTimeout(timer);
+    change("closing");
+    closing = new Promise((resolve) => {
+      setTimeout(() => {
+        closedAt = Date.now();
+        change("closed");
+        resolve();
+        openWhenReady();
+      }, SWEEP_MS);
+    });
+  }
+  return closing;
+}
+
+function openWhenReady() {
+  clearTimeout(timer);
+  if (curtain !== "closed" || holds > 0) return;
+  const rest = closedAt + REST_MS - Date.now();
+  timer = setTimeout(() => {
+    change("opening");
+    timer = setTimeout(() => change("open"), SWEEP_MS);
+  }, Math.max(SETTLE_MS, rest));
+}
+
+/** Keeps a closed curtain closed until the returned function is called. */
+export function holdCurtain() {
+  holds += 1;
+  clearTimeout(curtain === "closed" ? timer : undefined);
+  return () => {
+    holds -= 1;
+    openWhenReady();
+  };
+}
+
+/**
+ * Closes the curtain while the work runs. Afterwards the page is covered, so
+ * the caller can change it unseen.
+ */
+export async function behindCurtain<T>(work: () => Promise<T> | T): Promise<T> {
+  const release = holdCurtain();
+  const covered = close();
+  try {
+    return await work();
+  } finally {
+    await covered;
+    release();
+  }
+}

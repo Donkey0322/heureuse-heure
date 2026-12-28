@@ -2,16 +2,10 @@ import type { ReactNode } from "react";
 import styled, { createGlobalStyle, keyframes } from "styled-components";
 import type { Rejected } from "../../types/protocol.ts";
 import { text } from "../text.ts";
+import { look } from "./look.ts";
 
 const Background = styled.main`
-  --ink: #401e36;
-  --mint: #99f0d2;
-  --berry: #ff92b9;
-  --lemon: #ffe573;
-  --lilac: #e5caff;
-  --edge-width: max(3px, .13rem);
-  --edge: var(--edge-width) solid var(--ink);
-  --lift: 0 .25rem var(--ink);
+  ${look}
   min-height: 100dvh;
   padding: clamp(1rem, 3vh, 3rem) 4vw 1.5rem;
   background: #fff8e9 url(/waves.svg) center / 100% 100% no-repeat;
@@ -37,8 +31,6 @@ const Background = styled.main`
       #fff8e9;
     &::before, &::after { display: none; }
   }
-  color: var(--ink);
-  font: 500 1.12rem/1.4 "Fredoka Variable", "PingFang TC", system-ui, sans-serif;
   overflow-wrap: anywhere;
   &, * { box-sizing: border-box; min-width: 0; }
   summary { cursor: pointer; font-weight: 600; }

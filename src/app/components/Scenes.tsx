@@ -1,7 +1,15 @@
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import styled, { keyframes } from "styled-components";
+import { holdCurtain, readCurtain, SWEEP_MS, watchCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import { text } from "../text.ts";
+import { look } from "./look.ts";
 import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
 
 const positions = {
@@ -19,41 +27,6 @@ export const Art = styled.div<{ $scene: keyof typeof positions }>`
   background: url(/scenes.webp) ${({ $scene }) => positions[$scene]} / 300% 200% no-repeat;
   animation: ${float} 3.5s ease-in-out infinite;
 `;
-
-const sweep = keyframes`
-  0% { transform: translate(100%, 10%) rotate(-12deg); }
-  40% { transform: translate(10%, 2%) rotate(-8deg); }
-  60% { transform: translate(-10%, -2%) rotate(-8deg); }
-  100% { transform: translate(-100%, -10%) rotate(-12deg); }
-`;
-
-const Curtain = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  overflow: hidden;
-  pointer-events: none;
-  @media (prefers-reduced-motion: reduce) { display: none; }
-  > div {
-    position: absolute;
-    inset: -30% -24%;
-    border-radius: 42%;
-    display: grid;
-    place-items: center;
-    background: url(/sweep.svg) center / 100% 100%;
-    animation: ${sweep} .45s linear both;
-  }
-`;
-
-export function Transition() {
-  const [done, setDone] = useState(false);
-  if (done) return null;
-  return (
-    <Curtain aria-hidden="true">
-      <div onAnimationEnd={() => setDone(true)}><Art $scene="star" /></div>
-    </Curtain>
-  );
-}
 
 const Center = styled.div`
   min-height: 89svh;
@@ -87,19 +60,90 @@ const Dots = styled.div`
 `;
 
 const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+
+/** A connection usually takes less than this. */
+const QUICK_MS = 500;
+
 const Loading = styled(Center)`
-  animation: ${appear} .14s ease-out;
+  animation: ${appear} .2s ease-out;
 `;
 
 export function Connection({ offline = false }: { offline?: boolean }) {
-  const Layout = offline ? Center : Loading;
+  const [slow, setSlow] = useState(false);
+  useLayoutEffect(() => {
+    if (offline) return;
+    const timer = setTimeout(() => setSlow(true), QUICK_MS);
+    const release = holdCurtain();
+    return () => {
+      clearTimeout(timer);
+      release();
+    };
+  }, [offline]);
+  if (!offline && !slow) return null;
   return (
-    <Layout role="status">
+    <Loading role="status">
       <Art $scene={offline ? "offline" : "loading"} />
       <Title>{offline ? text.disconnected : text.connecting}</Title>
       {offline && text.reconnecting}
       <Dots aria-hidden="true"><i /><i /><i /></Dots>
-    </Layout>
+    </Loading>
+  );
+}
+
+const sweepIn = keyframes`from { transform: translate(105%, 10%) rotate(-12deg); }`;
+const sweepOut = keyframes`to { transform: translate(-105%, -10%) rotate(-12deg); }`;
+
+const Cover = styled.div<{ $opening: boolean }>`
+  ${look}
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  > div {
+    position: absolute;
+    inset: -30% -24%;
+    border-radius: 42%;
+    display: grid;
+    place-items: center;
+    background: url(/sweep.svg) center / 100% 100%;
+    transform: rotate(-8deg);
+    animation: ${({ $opening }) => ($opening ? sweepOut : sweepIn)} ${SWEEP_MS}ms
+      ${({ $opening }) => ($opening ? "ease-in" : "ease-out")} both;
+  }
+`;
+
+/** Its words appear only when the next page keeps everyone waiting. */
+const Wait = styled.div`
+  position: relative;
+  rotate: 8deg;
+  > :last-child {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50%;
+    display: grid;
+    justify-items: center;
+    white-space: nowrap;
+    animation: ${appear} .3s ease-out 1.4s both;
+  }
+`;
+
+/** Covers one page while it changes into the next. */
+export function Curtain() {
+  const curtain = useSyncExternalStore(watchCurtain, readCurtain, readCurtain);
+  if (curtain === "open") return null;
+  return (
+    <Cover $opening={curtain === "opening"}>
+      <div>
+        <Wait>
+          <Art $scene="star" />
+          <div role="status">
+            <Title as="p">{text.connecting}</Title>
+            <Dots aria-hidden="true"><i /><i /><i /></Dots>
+          </div>
+        </Wait>
+      </div>
+    </Cover>
   );
 }
 
