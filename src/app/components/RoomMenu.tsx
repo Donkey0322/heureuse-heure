@@ -2,11 +2,13 @@ import { useState } from "react";
 import styled from "styled-components";
 
 import type { ErrorCode } from "../../types/protocol.ts";
+
 import { closeRoom, errorCodeOf } from "../lib/api.ts";
 import { behindCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import { clearHost } from "../lib/session.ts";
 import { text } from "../text.ts";
+
 import { Button, ErrorNotice, PlainButton } from "./ui.tsx";
 
 /** A free corner on a wide screen, and the end of the page on a phone. */

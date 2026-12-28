@@ -1,5 +1,6 @@
-import { ROUND_COUNT, TEAM_COUNT } from "./limits.ts";
 import type { Prompt, State, Turn } from "./state.ts";
+
+import { ROUND_COUNT, TEAM_COUNT } from "./limits.ts";
 
 /** Names that nobody has guessed yet in a round. */
 export function promptsLeft(state: State, round: number): Prompt[] {

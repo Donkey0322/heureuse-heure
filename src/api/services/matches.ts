@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 
+import type { AnyGame, MatchEvent } from "../../types/game.ts";
+import type { Client, Database } from "../db/database.ts";
+
 import { GameError } from "../../modules/games/error.ts";
 import { getGame } from "../../modules/games/index.ts";
 import { replay } from "../../modules/games/replay.ts";
-import type { AnyGame, MatchEvent } from "../../types/game.ts";
+
 import { transaction } from "../db/database.ts";
-import type { Client, Database } from "../db/database.ts";
 
 export type Match = {
   id: string;

@@ -1,12 +1,15 @@
-import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
 
-import { ROUND_COUNT } from "../../../modules/games/fishbowl/limits.ts";
 import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
+import type { Snapshot } from "./participants.ts";
+import type { ReactNode } from "react";
+
+import { ROUND_COUNT } from "../../../modules/games/fishbowl/limits.ts";
+
 import { Card, Title } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
+
 import { nicknameOf } from "./participants.ts";
-import type { Snapshot } from "./participants.ts";
 import { teamColors } from "./teams.ts";
 import { useSecondsLeft } from "./useSecondsLeft.ts";
 

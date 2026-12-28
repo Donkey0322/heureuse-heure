@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { typedLine } from "../../protocol/schemas.ts";
+
 import { MAX_PROMPT_CHARACTERS, settingsLimits } from "./limits.ts";
 
 const id = z.string().min(1).max(64);

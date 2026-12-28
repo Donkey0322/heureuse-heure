@@ -1,8 +1,10 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 
 import type { Settings } from "../../../modules/games/fishbowl/commands.ts";
+import type { FormEvent } from "react";
+
 import { settingsLimits } from "../../../modules/games/fishbowl/limits.ts";
+
 import { Button, Field } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
 

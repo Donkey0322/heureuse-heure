@@ -1,5 +1,6 @@
-import { transaction } from "../db/database.ts";
 import type { Client, Database } from "../db/database.ts";
+
+import { transaction } from "../db/database.ts";
 
 const BATCH = 100;
 

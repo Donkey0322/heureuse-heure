@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
+
+import type { Snapshot } from "./participants.ts";
+import type { ReactNode } from "react";
 
 import { Art } from "../../components/Scenes.tsx";
 import { text } from "../../text.ts";
+
 import { nicknameOf } from "./participants.ts";
-import type { Snapshot } from "./participants.ts";
 import { teamFills, teamIcons } from "./teams.ts";
 
 const Board = styled.div`

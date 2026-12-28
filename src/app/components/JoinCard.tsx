@@ -2,6 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import styled from "styled-components";
 
 import { text } from "../text.ts";
+
 import { Card, ErrorNotice } from "./ui.tsx";
 
 const QrFrame = styled.div`

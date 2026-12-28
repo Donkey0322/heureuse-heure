@@ -1,5 +1,6 @@
-import type * as Crypto from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+
+import type * as Crypto from "node:crypto";
 
 import {
   addDisplay,
@@ -9,6 +10,7 @@ import {
   joinRoom,
   startNextMatch,
 } from "../../src/api/index.ts";
+
 import { createTestDatabase, newToken, Room } from "./harness.ts";
 
 // PINs to hand out before falling back to random ones.

@@ -1,13 +1,15 @@
 import styled from "styled-components";
 
+import type { Send } from "../../lib/useAction.ts";
+import type { Snapshot } from "./participants.ts";
+
 import { Art } from "../../components/Scenes.tsx";
 import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
-import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
+
 import { GiveClues, StartTurn } from "./ClueGiver.tsx";
 import { FinalResult } from "./FinalResult.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
-import type { Snapshot } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
 import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { View } from "../../modules/games/fishbowl/view.ts";
+
 import { JoinCard } from "../components/JoinCard.tsx";
 import { KeepAwake } from "../components/KeepAwake.tsx";
 import { HostMenu } from "../components/RoomMenu.tsx";

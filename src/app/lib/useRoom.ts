@@ -9,8 +9,9 @@ import { io } from "socket.io-client";
 
 import type { CommandResult, ErrorCode } from "../../types/protocol.ts";
 import type { RoomSnapshot } from "../../types/room.ts";
-import { deliver } from "./deliver.ts";
 import type { RoomSocket } from "./deliver.ts";
+
+import { deliver } from "./deliver.ts";
 import { API_URL, serverAnswered } from "./server.ts";
 import { newRequestId } from "./session.ts";
 

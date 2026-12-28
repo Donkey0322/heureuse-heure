@@ -4,8 +4,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
+
+import type { ReactNode } from "react";
 
 import {
   holdCurtain,
@@ -18,6 +19,7 @@ import {
 import { navigate } from "../lib/router.ts";
 import { readAsleepSince, watchAsleep } from "../lib/server.ts";
 import { text } from "../text.ts";
+
 import { look } from "./look.ts";
 import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
 

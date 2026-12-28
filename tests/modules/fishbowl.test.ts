@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import type { State } from "../../src/modules/games/fishbowl/state.ts";
+import type { Actor, Context, MatchEvent } from "../../src/types/game.ts";
+
 import { GameError } from "../../src/modules/games/error.ts";
 import { GRACE_MS } from "../../src/modules/games/fishbowl/limits.ts";
 import { shownPrompts } from "../../src/modules/games/fishbowl/progress.ts";
 import { rank } from "../../src/modules/games/fishbowl/scoring.ts";
-import type { State } from "../../src/modules/games/fishbowl/state.ts";
 import { fishbowl } from "../../src/modules/games/index.ts";
 import { replay } from "../../src/modules/games/replay.ts";
-import type { Actor, Context, MatchEvent } from "../../src/types/game.ts";
 import fixture from "../fixtures/fishbowl-prompts.json" with { type: "json" };
 
 const host: Actor = { id: "host", role: "host" };

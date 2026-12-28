@@ -1,13 +1,15 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
 import styled from "styled-components";
 
-import { Columns, Friends, Title } from "../../components/ui.tsx";
 import type { Send } from "../../lib/useAction.ts";
+import type { Snapshot } from "./participants.ts";
+import type { ReactNode } from "react";
+
+import { Columns, Friends, Title } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
+
 import { HostPlay } from "./HostPlay.tsx";
 import { CollectingCard, LobbyCard, SettingsCard } from "./HostSetup.tsx";
-import type { Snapshot } from "./participants.ts";
 
 const Setup = styled(Columns)<{ $lobby: boolean }>`
   margin-top: 0.75rem;

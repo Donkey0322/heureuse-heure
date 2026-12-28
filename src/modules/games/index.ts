@@ -1,4 +1,5 @@
 import type { AnyGame } from "../../types/game.ts";
+
 import { GameError } from "./error.ts";
 import { fishbowl } from "./fishbowl/index.ts";
 

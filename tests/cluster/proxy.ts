@@ -1,4 +1,5 @@
 import net from "node:net";
+
 import type { AddressInfo } from "node:net";
 
 /**

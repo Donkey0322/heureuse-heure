@@ -1,5 +1,6 @@
 import type { ErrorCode } from "../../types/protocol.ts";
 import type { CreatedRoom, JoinedRoom } from "../../types/room.ts";
+
 import { API_URL, serverAnswered, wakeServer } from "./server.ts";
 
 export class ApiError extends Error {

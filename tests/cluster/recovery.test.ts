@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 
+import type { Snapshot } from "../api/device.ts";
+
 import { addDisplay, startNextMatch } from "../../src/api/index.ts";
 import { Device } from "../api/device.ts";
-import type { Snapshot } from "../api/device.ts";
 import {
   codes,
   createTestDatabase,
@@ -12,6 +13,7 @@ import {
   newToken,
   Room,
 } from "../api/harness.ts";
+
 import { startCluster } from "./cluster.ts";
 
 // Every scenario runs against two separate processes, called A and B.

@@ -1,9 +1,11 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 
-import { catalog } from "../../constants/catalog.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
+import type { FormEvent } from "react";
+
+import { catalog } from "../../constants/catalog.ts";
+
 import { Corner } from "../components/RoomMenu.tsx";
 import {
   Button,

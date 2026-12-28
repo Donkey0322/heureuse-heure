@@ -1,11 +1,12 @@
 import { io } from "socket.io-client";
-import type { Socket } from "socket.io-client";
 import { expect } from "vitest";
 
 import type { fishbowl } from "../../src/modules/games/index.ts";
 import type { CommandResult } from "../../src/types/protocol.ts";
 import type { ClientEvents, ServerEvents } from "../../src/types/realtime.ts";
 import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
+import type { Socket } from "socket.io-client";
+
 import { newToken } from "./harness.ts";
 
 export type Snapshot = RoomSnapshot<ReturnType<typeof fishbowl.view>>;

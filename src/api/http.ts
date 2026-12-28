@@ -1,3 +1,6 @@
+import type { ErrorCode } from "../types/protocol.ts";
+import type { Bus } from "./bus.ts";
+import type { Database } from "./db/database.ts";
 import type {
   IncomingMessage,
   RequestListener,
@@ -5,9 +8,7 @@ import type {
 } from "node:http";
 
 import { GameError } from "../modules/games/error.ts";
-import type { ErrorCode } from "../types/protocol.ts";
-import type { Bus } from "./bus.ts";
-import type { Database } from "./db/database.ts";
+
 import { createRateLimit } from "./rateLimit.ts";
 import {
   addDisplay,
