@@ -3,6 +3,7 @@ import styled, { createGlobalStyle, keyframes } from "styled-components";
 import type { Rejected } from "@/types/protocol.ts";
 import type { ReactNode } from "react";
 
+import { navigate } from "@/app/lib/router.ts";
 import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
@@ -101,10 +102,71 @@ export const LargeText = createGlobalStyle`
   html { font-size: clamp(16px, min(1.4vw, 2.25vh), 48px); }
 `;
 
-type PageProps = { children: ReactNode; wide?: boolean };
+const Navigation = styled.nav`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.5rem 0 0.5rem;
+  a {
+    display: block;
+    transition: transform 0.16s;
+  }
+  a:hover {
+    transform: rotate(-7deg) scale(1.06);
+  }
+  img {
+    display: block;
+    width: max(44px, 2.8rem);
+  }
+  @media (min-width: 75rem) {
+    position: absolute;
+    inset: 1rem 2vw auto;
+    z-index: 6;
+    margin: 0;
+    pointer-events: none;
+    > * {
+      pointer-events: auto;
+    }
+  }
+`;
 
-export const Page = ({ children, wide = false }: PageProps) => (
+type PageProps = {
+  children: ReactNode;
+  wide?: boolean;
+  action?: ReactNode;
+  /** Leaves out the way home and the action. */
+  bare?: boolean;
+};
+
+export const Page = ({
+  children,
+  wide = false,
+  action,
+  bare = false,
+}: PageProps) => (
   <Background>
+    {!bare && (
+      <Navigation>
+        <a
+          href="/"
+          aria-label={text.backHome}
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            navigate("/");
+          }}
+        >
+          <img src="/favicon.svg" alt="" />
+        </a>
+        {action}
+      </Navigation>
+    )}
     <Content $wide={wide}>{children}</Content>
   </Background>
 );

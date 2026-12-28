@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import type { View } from "@/modules/games/fishbowl/view.ts";
 
+import { CloseRoom } from "@/app/components/CloseRoom.tsx";
 import { JoinCard } from "@/app/components/JoinCard.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
-import { HostMenu } from "@/app/components/RoomMenu.tsx";
 import {
   Connecting,
   Problem,
@@ -37,7 +37,7 @@ function Room({ pin, token }: { pin: string; token: string }) {
   }
   if (!snapshot) {
     return (
-      <Page>
+      <Page bare>
         <LargeText />
         <Connecting />
       </Page>
@@ -45,7 +45,7 @@ function Room({ pin, token }: { pin: string; token: string }) {
   }
 
   return (
-    <Page wide>
+    <Page wide action={<CloseRoom pin={pin} token={token} />}>
       <LargeText />
       <RoomConnection
         online={online}
@@ -66,7 +66,6 @@ function Room({ pin, token }: { pin: string; token: string }) {
           joinCard={<JoinCard pin={snapshot.pin} />}
         />
       </RoomConnection>
-      <HostMenu pin={pin} token={token} />
       <KeepAwake />
     </Page>
   );

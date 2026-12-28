@@ -14,7 +14,7 @@ export const catalog: Game[] = [
     title: "Fishbowl",
     description:
       "Everyone secretly writes down famous people and characters. Two teams guess the same names three times: described freely, in one word, then acted out.",
-    players: "4 or more, in two teams",
+    players: "4+ players · 2 teams",
     equipment: "A phone each, and a computer or TV for the scores",
     available: true,
   },
@@ -23,7 +23,7 @@ export const catalog: Game[] = [
     title: "Picture Quiz",
     description:
       "A photo zooms out step by step. The sooner you guess it, the more you score.",
-    players: "1 host and players",
+    players: "1 host + players",
     equipment: "A projector and a phone each",
     available: false,
   },

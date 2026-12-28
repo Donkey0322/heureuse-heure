@@ -9,7 +9,6 @@ import type { FormEvent } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "@/constants/room.ts";
 import { tidySpaces } from "@/utils/text.ts";
 
-import { HomeButton } from "@/app/components/RoomMenu.tsx";
 import {
   Connecting,
   Problem,
@@ -185,22 +184,24 @@ function Room({ pin, session, onLeave }: RoomProps) {
   }
   if (!snapshot) {
     return (
-      <Page>
+      <Page bare>
         <Connecting />
       </Page>
     );
   }
 
   return (
-    <Page wide={snapshot.view.phase === "FINISHED"}>
+    <Page
+      wide={snapshot.view.phase === "FINISHED"}
+      // Keep the way home from a clue giver's hurried thumb.
+      bare={snapshot.view.secret !== null}
+    >
       <RoomConnection
         online={online}
         playing={snapshot.view.phase === "ACTIVE"}
       >
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
       </RoomConnection>
-      {/* Out of reach of a clue giver's hurried thumb. */}
-      {!snapshot.view.secret && <HomeButton />}
     </Page>
   );
 }

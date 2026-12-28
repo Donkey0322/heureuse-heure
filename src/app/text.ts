@@ -53,10 +53,7 @@ export const text = {
   backHome: "Back to home",
 
   menu: {
-    title: "Menu",
-    homeHint: "The room stays open. You can return from the home page.",
     close: "Close the room",
-    closeHint: "Ends the game for everyone.",
     confirm:
       "Close the room? The game ends for everyone, and nobody can return.",
     confirmed: "Yes, close it",
@@ -81,14 +78,15 @@ export const text = {
     join: "Join room",
     checking: "Checking…",
     comingSoon: "Coming soon",
-    players: "Players",
+    setup: "Set up game",
+    close: "Close",
     open: "Open a room",
   },
 
   newRoom: {
     equipment: "You need",
-    existing: (pin: string) => `You last opened room ${pin}.`,
-    returnToRoom: "Return to it",
+    existing: (pin: string) => `Last room · ${pin}`,
+    returnToRoom: "Return",
     opening: "Opening…",
     open: "Open room",
   },

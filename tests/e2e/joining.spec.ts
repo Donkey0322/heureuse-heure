@@ -54,6 +54,7 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
   await expect(scanned.getByText("in 60 seconds")).toBeVisible();
+  await expect(host.getByText("Saved.")).toBeHidden();
 
   await Promise.all([host.reload(), scanned.reload()]);
   await expect(host.getByText("2 joined")).toBeVisible();
@@ -180,7 +181,6 @@ test("a room that closes meanwhile does not cost the nickname", async ({
   await checked;
   await guest.getByLabel("Your nickname").fill("Amy");
 
-  await host.getByText("Menu").click();
   await host.getByRole("button", { name: "Close the room" }).click();
   await host.getByRole("button", { name: "Yes, close it" }).click();
   await expect(host.getByLabel("Room code")).toBeVisible();
@@ -210,7 +210,11 @@ test("a short network loss covers nothing, and a long one loses nothing", async 
   await host.getByLabel("Names per person").fill("3");
 
   await host.context().setOffline(true);
-  await expect(host.getByText("Connection lost. Reconnecting…")).toBeVisible();
+  const badge = host.getByText("Connection lost. Reconnecting…");
+  await expect(badge).toBeVisible();
+  const home = host.getByRole("link", { name: "Back to home" });
+  const [icon, label] = [await home.boundingBox(), await badge.boundingBox()];
+  expect(label!.x).toBeGreaterThanOrEqual(icon!.x + icon!.width);
   await expect(room).toBeVisible();
   await expect(picture).toBeVisible();
   await expect(room).toBeHidden();
@@ -236,7 +240,7 @@ test("someone can leave a room that never connects", async ({
   await guest.goto(path);
   await enterNickname(guest, "小明");
   const home = guest.getByRole("button", { name: "Back to home" });
-  await home.click();
+  await guest.getByRole("link", { name: "Back to home" }).click();
   silent = true;
 
   // First behind the curtain, then on the page of a link.
@@ -306,15 +310,13 @@ test("host and guest can go home and return, until the host closes the room", as
   await guest.goto(path);
   await enterNickname(guest, "小明");
 
-  await host.getByText("Menu").click();
   for (const page of [host, guest]) {
-    await page.getByRole("button", { name: "Back to home" }).click();
+    await page.getByRole("link", { name: "Back to home" }).click();
     await page.getByRole("button", { name: `Return to room ${pin}` }).click();
   }
   await expect(host.getByText("1 joined")).toBeVisible();
   await expect(guest.getByText("you are in")).toBeVisible();
 
-  await host.getByText("Menu").click();
   await host.getByRole("button", { name: "Close the room" }).click();
   await host.getByRole("button", { name: "Keep it open" }).click();
   await expect(guest.getByText("you are in")).toBeVisible();
@@ -327,4 +329,42 @@ test("host and guest can go home and return, until the host closes the room", as
     await expect(page.getByLabel("Room code")).toBeVisible();
     await expect(page.getByText("Return to room")).toBeHidden();
   }
+});
+
+test("closing the game preview keeps the room code and Fishbowl opens setup", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const code = page.getByLabel("Room code");
+  await code.fill("123456");
+  await page.getByRole("button", { name: "Picture Quiz" }).click();
+  const preview = page.getByRole("dialog");
+  await expect(preview).toHaveAccessibleName("Picture Quiz");
+  await expect(
+    preview.getByRole("button", { name: "Set up game" })
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(code).toHaveValue("123456");
+  await page.getByRole("button", { name: "Fishbowl" }).click();
+  await preview.getByRole("button", { name: "Set up game" }).click();
+  await expect(page).toHaveURL(/new\/fishbowl$/);
+  await expect(page.getByLabel("Seconds per turn")).toBeVisible();
+});
+
+test("the last room banner returns the host to the same room", async ({
+  page,
+}) => {
+  await openRoom(page);
+  const room = page.url();
+  const pin = room.split("/").at(-1)!;
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await page.getByRole("button", { name: "Open a room" }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const banner = page.getByRole("button", { name: `Return to room ${pin}` });
+  await expect(banner).toContainText(`Last room · ${pin}`);
+  await banner.click();
+  await expect(page).toHaveURL(room);
+  await expect(
+    page.getByRole("heading", { name: "Waiting for players" })
+  ).toBeVisible();
 });

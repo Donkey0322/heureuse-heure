@@ -378,11 +378,14 @@ const OfflineBadge = styled.div`
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
-  /* The round is shown in the middle, and a wide screen has free corners. */
+  /* The round is shown in the middle, so a wide screen has it by the home icon. */
   @media (min-width: 48rem) {
-    top: 1rem;
-    left: 1rem;
+    top: 1.4rem;
+    left: calc(4vw + max(44px, 2.8rem) + 0.6rem);
     transform: none;
+  }
+  @media (min-width: 75rem) {
+    left: calc(2vw + max(44px, 2.8rem) + 0.6rem);
   }
 `;
 

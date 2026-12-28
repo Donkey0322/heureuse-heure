@@ -1,4 +1,5 @@
 import { useState } from "react";
+import styled from "styled-components";
 
 import type { Settings } from "@/modules/games/fishbowl/commands.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
@@ -25,6 +26,34 @@ import {
   tokenForNewRoom,
 } from "@/app/lib/session.ts";
 import { text } from "@/app/text.ts";
+
+const LastRoom = styled(Button)`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.8rem;
+  background: var(--lilac);
+  font-size: 1rem;
+  text-align: left;
+  font-weight: 600;
+  &::before {
+    content: "";
+    background: url(/friends.webp) left center / 200% auto no-repeat;
+    flex: 0 0 2.7rem;
+    aspect-ratio: 1;
+  }
+  span {
+    margin-left: auto;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  @media (max-width: 23rem) {
+    font-size: 0.9rem;
+    padding: 0.4rem;
+    gap: 0.3rem;
+  }
+`;
 
 export function NewRoom({ gameId }: { gameId: string }) {
   const [busy, setBusy] = useState(false);
@@ -60,18 +89,21 @@ export function NewRoom({ gameId }: { gameId: string }) {
         {text.newRoom.equipment}: {game.equipment}
       </p>
       {latest && (
-        <p>
-          {text.newRoom.existing(latest)}{" "}
-          <Button onClick={() => enterRoom(`/host/${latest}`)}>
-            {text.newRoom.returnToRoom}
-          </Button>
-        </p>
+        <LastRoom
+          disabled={busy}
+          aria-label={text.home.returnTo(latest)}
+          onClick={() => enterRoom(`/host/${latest}`)}
+        >
+          {text.newRoom.existing(latest)}
+          <span>{text.newRoom.returnToRoom} →</span>
+        </LastRoom>
       )}
       <Columns>
         <Card>
           <h2>{text.settings.title}</h2>
           <SettingsForm
-            submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
+            submitLabel={text.newRoom.open}
+            busyLabel={text.newRoom.opening}
             busy={busy}
             onSubmit={(settings) => void create(settings)}
           />

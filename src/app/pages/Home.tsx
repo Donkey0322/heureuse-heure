@@ -1,21 +1,12 @@
-import { useState } from "react";
-import styled, { createGlobalStyle } from "styled-components";
+import { useCallback, useRef, useState } from "react";
 
+import type { Game } from "@/constants/catalog.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 import type { FormEvent } from "react";
 
 import { catalog } from "@/constants/catalog.ts";
 
-import { Corner } from "@/app/components/RoomMenu.tsx";
-import {
-  Button,
-  Card,
-  ErrorNotice,
-  Field,
-  Friends,
-  Page,
-  Title,
-} from "@/app/components/ui.tsx";
+import { ErrorNotice } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom } from "@/app/lib/api.ts";
 import { behindCurtainIfAsleep, LeftError } from "@/app/lib/curtain.ts";
 import { enterRoom, navigate } from "@/app/lib/router.ts";
@@ -26,201 +17,270 @@ import {
 } from "@/app/lib/session.ts";
 import { text } from "@/app/text.ts";
 
-/** Grows with the screen, but never so much that the page has to scroll. */
-const ScreenSize = createGlobalStyle`
-  html { font-size: clamp(16px, min(1.2vw, 1.95vh), 40px); }
-`;
+import { Lobby, ScreenSize } from "./Home.styles.ts";
 
-const Logo = styled.img`
-  display: block;
-  width: min(68%, 31rem, 53vh);
-  margin: auto;
-`;
+const stars = [
+  [13, 28, 2],
+  [83, 25, 1.6],
+  [25, 11, 1.25],
+  [75, 8, 2.3],
+  [6, 74, 1.45],
+  [92, 63, 2.2],
+  [76, 92, 1.45],
+  [17, 88, 1.7],
+] as const;
 
-const JoinForm = styled(Friends)`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  --friend-size: min(21vw, 17rem, 35vh);
-  width: min(39rem, 65%);
-  &::before,
-  &::after {
-    bottom: -55%;
-  }
-  &::before {
-    right: 92%;
-  }
-  &::after {
-    left: 92%;
-  }
-  @media (max-width: 48rem) {
-    width: 100%;
-    &::before,
-    &::after {
-      bottom: 78%;
-      width: 24%;
-    }
-    &::before {
-      right: 80%;
-    }
-    &::after {
-      left: 80%;
-    }
-  }
-  margin: 1rem auto 1.5rem;
-  @media (max-width: 34rem) {
-    margin-bottom: 1.1rem;
-  }
-  padding: 0.8rem;
-  border: var(--edge);
-  border-radius: 1.6rem;
-  box-shadow: var(--lift);
-  background: #fffdf6;
+function Sky() {
+  return (
+    <div className="sky" aria-hidden="true">
+      {stars.map(([left, top, size], i) => (
+        <span
+          className="twinkle"
+          key={left}
+          style={{
+            left: left + "%",
+            top: top + "%",
+            width: size + "rem",
+            animationDelay: -i * 0.76 + "s",
+          }}
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M12 1Q14 10 22 12Q14 14 12 23Q10 14 2 12Q10 10 12 1Z" />
+          </svg>
+        </span>
+      ))}
+    </div>
+  );
+}
 
-  label {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    white-space: nowrap;
-    margin: 0;
-  }
-  input {
-    margin: 0;
-    text-align: center;
-    letter-spacing: 0.1em;
-  }
-  input[aria-invalid="true"] {
-    border-color: #ad1d53;
-  }
-  button {
-    background: var(--berry);
-  }
-  @media (max-width: 34rem) {
-    label {
-      font-size: 0.95rem;
-      gap: 0.25rem;
-    }
-    input {
-      padding: 0.25rem;
-      letter-spacing: normal;
-    }
-    button {
-      padding: 0.5rem;
-    }
-  }
-`;
+const Arrow = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M4 12h16M13 5l7 7-7 7" />
+  </svg>
+);
 
-const Refused = styled.div`
-  width: fit-content;
-  max-width: 100%;
-  margin: -0.5rem auto 1rem;
-  p {
-    margin: 0;
-  }
-`;
+function GameCard({ game }: { game: Game }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const open = () => navigate(`/new/${game.id}`);
+  const fish = game.id === "fishbowl";
+  return (
+    <div>
+      <article
+        className={`card ${fish ? "fish" : "quiz"} ${game.available ? "playable" : ""}`}
+      >
+        <div className="art" aria-hidden="true">
+          {fish &&
+            [6, 87, 17, 71, 10, 92, 80].map((left, i) => {
+              const size = 8 + (i % 3) * 6;
+              return (
+                <i
+                  key={left}
+                  className="bubble"
+                  style={{
+                    width: size,
+                    height: size,
+                    left: left + "%",
+                    animationDelay: -i * 1.36 + "s",
+                  }}
+                />
+              );
+            })}
+        </div>
+        <div className="caption">
+          <div>
+            <h2>
+              <button
+                aria-haspopup="dialog"
+                onClick={() => dialog.current?.showModal()}
+              >
+                {game.title}
+              </button>
+            </h2>
+            <div className="meta">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="8" cy="7" r="4" />
+                <circle cx="17.5" cy="8" r="3" />
+                <path d="M1 20v-3a7 6 0 0 1 14 0v3zm16 0v-3a8 8 0 0 0-1-4q7-1 7 6v1z" />
+              </svg>
+              {game.players}
+            </div>
+          </div>
+          {game.available ? (
+            <button className="action" onClick={open}>
+              {text.home.open}
+              <Arrow />
+            </button>
+          ) : (
+            <span className="tag">{text.home.comingSoon}</span>
+          )}
+        </div>
+      </article>
+      <dialog
+        ref={dialog}
+        aria-label={game.title}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+          )
+            event.currentTarget.close();
+        }}
+      >
+        <button
+          className="close"
+          aria-label={text.home.close}
+          onClick={() => dialog.current?.close()}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </button>
+        {fish && <div className="scene" aria-hidden="true" />}
+        <h2>{game.title}</h2>
+        <p>{game.description}</p>
+        {game.available && (
+          <button className="action" onClick={open}>
+            {text.home.setup}
+            <Arrow />
+          </button>
+        )}
+      </dialog>
+    </div>
+  );
+}
 
-const Games = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  &:has(> :nth-child(3)) {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  }
-  gap: 1.6rem;
-  max-width: min(82rem, max(68rem, 153vh));
-  margin: auto;
-  @media (max-width: 34rem) {
-    gap: 1.1rem;
-  }
-`;
+// Keep one native input for paste, selection and the numeric keyboard.
+function RoomCode({
+  pin,
+  busy,
+  invalid,
+  onChange,
+}: {
+  pin: string;
+  busy: boolean;
+  invalid: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [[start, end], setSelection] = useState<[number, number]>([0, 0]);
+  return (
+    <>
+      <label htmlFor="pin">{text.home.roomCode}</label>
+      <div className="code">
+        {Array.from({ length: 6 }, (_, i) => (
+          <i
+            aria-hidden="true"
+            key={i}
+            className={
+              i >= start && i < end
+                ? "selected"
+                : i === Math.min(start, 5)
+                  ? "next"
+                  : undefined
+            }
+          >
+            {pin[i]}
+          </i>
+        ))}
+        <input
+          id="pin"
+          required
+          inputMode="numeric"
+          autoComplete="off"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          title={text.home.roomCodeHint}
+          placeholder={text.home.roomCodeHint}
+          readOnly={busy}
+          aria-invalid={invalid}
+          value={pin}
+          onSelect={({ currentTarget }) =>
+            setSelection([
+              currentTarget.selectionStart ?? 0,
+              currentTarget.selectionEnd ?? 0,
+            ])
+          }
+          onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
+        />
+      </div>
+    </>
+  );
+}
 
-const Game = styled(Card)<{ $quiz: boolean }>`
-  overflow: hidden;
-  padding: 0;
-  border-width: 4px;
-  border-radius: 1.8rem;
-  box-shadow: 0 0.45rem var(--ink);
+// Shorten the intro on return visits until the page reloads.
+let visited = false;
 
-  @media (hover: hover) {
-    transition: transform 0.2s ease;
-    &:hover {
-      transform: translateY(-4px);
-    }
+function intro(root: HTMLElement, fast: boolean) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+  const animations: Animation[] = [];
+  function show(
+    target: Element | null,
+    delay: number,
+    duration: number,
+    from: string,
+    peak: string
+  ) {
+    if (!target) return;
+    animations.push(
+      target.animate(
+        [
+          { opacity: 0, transform: from },
+          { opacity: 1, transform: peak, offset: 0.72 },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: fast ? 360 : duration,
+          delay: fast ? 0 : delay,
+          easing: "cubic-bezier(.22,.72,.38,1)",
+          fill: "backwards",
+        }
+      )
+    );
   }
-  &::before {
-    content: "";
-    display: block;
-    aspect-ratio: 2.02;
-    background: url(/covers.webp) center
-      ${({ $quiz }) => ($quiz ? "bottom" : "top")} / 100% auto;
-    border-bottom: var(--edge);
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 1rem;
-  }
-  h2 {
-    margin: 0;
-    font-size: clamp(1.6rem, 3vw, 2.5rem);
-  }
-  strong {
-    background: var(--lilac);
-    padding: 0.4rem 0.75rem;
-    border-radius: 2rem;
-  }
-  button {
-    padding-inline: 0.85rem;
-  }
-  @media (max-width: 34rem) {
-    header {
-      padding: 0.65rem 0.8rem;
-    }
-    &::before {
-      aspect-ratio: 2.85;
-    }
-  }
-  @media (min-width: 48rem) and (max-height: 820px) {
-    &::before {
-      aspect-ratio: 2.25;
-    }
-  }
-  @media (min-width: 48rem) and (max-height: 740px) {
-    &::before {
-      aspect-ratio: 2.6;
-    }
-  }
-`;
-
-const About = styled.div`
-  padding: 0 1rem 1rem;
-  font-size: 1rem;
-
-  /* The next page shows the whole description. */
-  p {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    margin: 0 0 0.5rem;
-  }
-  div {
-    font-weight: 600;
-  }
-  @media (max-width: 34rem) {
-    padding: 0 0.8rem 0.7rem;
-  }
-`;
-
-const Return = styled(Corner)`
-  @media (max-width: 47.99rem) {
-    margin: 0 auto 1.3rem;
-  }
-`;
+  show(root.querySelector(".sky"), 0, 580, "scale(1.65)", "scale(.98)");
+  show(
+    root.querySelector(".logo"),
+    65,
+    610,
+    "translateY(-80%) scale(.58) rotate(-10deg)",
+    "translateY(4%) scale(1.05) rotate(2deg)"
+  );
+  show(
+    root.querySelector(".dog"),
+    310,
+    530,
+    "translate(55%,20%) rotate(24deg) scale(.4)",
+    "translateX(-4%) rotate(-4deg)"
+  );
+  show(
+    root.querySelector(".bunny"),
+    385,
+    520,
+    "translate(-55%,20%) rotate(-24deg) scale(.4)",
+    "translateX(4%) rotate(4deg)"
+  );
+  show(
+    root.querySelector("form"),
+    465,
+    460,
+    "translateY(8px) scale(.84,.54)",
+    "scale(1.025,1.05)"
+  );
+  root.querySelectorAll(".games>div").forEach((card, i) => {
+    const tilt = i % 2 ? 1 : -1;
+    show(
+      card,
+      605 + Math.min(i, 3) * 110,
+      525,
+      `translateY(4rem) rotate(${tilt * 5}deg) scale(.89)`,
+      `translateY(-5px) rotate(${tilt * -0.65}deg)`
+    );
+  });
+  return animations;
+}
 
 /** The way back for someone who left a room that is still open. */
 function ReturnToRoom() {
@@ -229,11 +289,12 @@ function ReturnToRoom() {
   const pin = hosted ?? joined;
   if (!pin) return null;
   return (
-    <Return>
-      <Button onClick={() => enterRoom(`/${hosted ? "host" : "r"}/${pin}`)}>
-        {text.home.returnTo(pin)}
-      </Button>
-    </Return>
+    <button
+      className="action return"
+      onClick={() => enterRoom(`/${hosted ? "host" : "r"}/${pin}`)}
+    >
+      {text.home.returnTo(pin)}
+    </button>
   );
 }
 
@@ -257,64 +318,67 @@ export function Home() {
     }
   };
 
+  const animations = useRef<Animation[]>([]);
+  const mount = useCallback((element: HTMLElement | null) => {
+    if (element) {
+      animations.current = intro(element, visited);
+      visited = true;
+    }
+  }, []);
+  function finishIntro() {
+    for (const animation of animations.current) animation.cancel();
+    animations.current = [];
+  }
+
   return (
-    <Page wide>
+    <Lobby
+      ref={mount}
+      onPointerDownCapture={(event) => {
+        // Keep the click on the same button as the cards settle into place.
+        if (
+          event.target instanceof Element &&
+          animations.current.some((a) => a.playState === "running")
+        ) {
+          event.target.closest("button")?.setPointerCapture(event.pointerId);
+        }
+      }}
+      onFocusCapture={finishIntro}
+    >
       <ScreenSize />
-      <Title>
-        <Logo src="/wordmark.webp" alt={text.brand} />
-      </Title>
-      <JoinForm as="form" onSubmit={(event: FormEvent) => void join(event)}>
-        <Field>
-          {text.home.roomCode}
-          <input
-            required
-            inputMode="numeric"
-            autoComplete="off"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            title={text.home.roomCodeHint}
-            placeholder={text.home.roomCodeHint}
-            readOnly={busy}
-            aria-invalid={error === "ROOM_NOT_FOUND"}
-            value={pin}
-            onChange={(event) => {
-              setPin(event.target.value.replace(/\D/g, ""));
+      <Sky />
+      <h1 className="logo">
+        <img src="/wordmark.webp" alt={text.brand} />
+      </h1>
+      <div className="bar">
+        <span className="dog pal" aria-hidden="true" />
+        <span className="bunny pal" aria-hidden="true" />
+        <form onSubmit={(event) => void join(event)}>
+          <RoomCode
+            pin={pin}
+            busy={busy}
+            invalid={error === "ROOM_NOT_FOUND"}
+            onChange={(value) => {
+              setPin(value);
               setError(null);
             }}
           />
-        </Field>
-        <Button type="submit" disabled={busy}>
-          {busy ? text.home.checking : text.home.join}
-        </Button>
-      </JoinForm>
+          <button className="action" type="submit" disabled={busy}>
+            {busy ? text.home.checking : text.home.join}
+            <Arrow />
+          </button>
+        </form>
+      </div>
       {error && (
-        <Refused>
+        <div className="error">
           <ErrorNotice>{text.error(error)}</ErrorNotice>
-        </Refused>
+        </div>
       )}
       <ReturnToRoom />
-      <Games>
+      <div className="games">
         {catalog.map((game) => (
-          <Game key={game.id} $quiz={game.id === "picture-quiz"}>
-            <header>
-              <h2>{game.title}</h2>
-              {game.available ? (
-                <Button onClick={() => navigate(`/new/${game.id}`)}>
-                  {text.home.open}
-                </Button>
-              ) : (
-                <strong>{text.home.comingSoon}</strong>
-              )}
-            </header>
-            <About>
-              <p>{game.description}</p>
-              <div>
-                {text.home.players}: {game.players}
-              </div>
-            </About>
-          </Game>
+          <GameCard key={game.id} game={game} />
         ))}
-      </Games>
-    </Page>
+      </div>
+    </Lobby>
   );
 }

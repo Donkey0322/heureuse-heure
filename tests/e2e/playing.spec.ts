@@ -26,7 +26,11 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await host.getByText("彩 is away?").click();
   await button(host, "安").click();
 
+  const home = (page: Page) => page.getByRole("link", { name: "Back to home" });
+  await expect(home(an)).toBeVisible();
   const first = await start(an);
+  await expect(home(an)).toBeHidden();
+  await expect(home(cai)).toBeVisible();
   await expect(cai.getByText("Your team is guessing")).toBeVisible();
   await expect(bao.getByText("Team A is guessing. Do not help")).toBeVisible();
   await expect(host.getByRole("timer")).toBeVisible();

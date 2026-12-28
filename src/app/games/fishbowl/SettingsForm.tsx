@@ -1,4 +1,5 @@
 import { useState } from "react";
+import styled from "styled-components";
 
 import type { Settings } from "@/modules/games/fishbowl/commands.ts";
 import type { FormEvent } from "react";
@@ -7,6 +8,19 @@ import { settingsLimits } from "@/modules/games/fishbowl/limits.ts";
 
 import { Button, Field } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
+
+// Both labels size the same grid cell so the fields stay put during a save.
+const SubmitButton = styled(Button)`
+  display: inline-grid;
+  place-items: center;
+  span {
+    grid-area: 1 / 1;
+  }
+  &:disabled span:first-child,
+  &:enabled span:last-child {
+    visibility: hidden;
+  }
+`;
 
 const fields = ["maxPrompts", "turnSeconds"] as const;
 
@@ -25,6 +39,7 @@ const toSettings = (values: Values): Settings => ({
 type Props = {
   initial?: Settings;
   submitLabel: string;
+  busyLabel: string;
   busy: boolean;
   onSubmit: (settings: Settings) => void;
   /** Reports whether the form differs from the stored settings. */
@@ -34,6 +49,7 @@ type Props = {
 export function SettingsForm({
   initial = defaults,
   submitLabel,
+  busyLabel,
   busy,
   onSubmit,
   onEdited,
@@ -78,9 +94,10 @@ export function SettingsForm({
           </Field>
         );
       })}
-      <Button type="submit" disabled={busy}>
-        {submitLabel}
-      </Button>
+      <SubmitButton type="submit" disabled={busy}>
+        <span>{submitLabel}</span>
+        <span>{busyLabel}</span>
+      </SubmitButton>
     </form>
   );
 }
