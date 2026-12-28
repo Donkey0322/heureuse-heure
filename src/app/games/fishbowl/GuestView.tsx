@@ -3,42 +3,16 @@ import styled from "styled-components";
 import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 
-import { Art } from "@/app/components/Scenes.tsx";
-import { Card, Columns, StatusNotice, Title } from "@/app/components/ui.tsx";
+import { Card, Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { GiveClues } from "./ClueGiver.tsx";
 import { GuestFinal } from "./GuestFinal.tsx";
-import { guestsOf, nicknameOf } from "./participants.ts";
+import { GuestLobby, LateGuest } from "./GuestLobby.tsx";
+import { nicknameOf } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
 import { teamFills, teamIcons } from "./teams.ts";
 import { Waiting } from "./Waiting.tsx";
-
-const Standby = styled.header`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 0.75rem;
-  > div:first-child {
-    width: min(43vw, 12rem);
-  }
-  h1 {
-    font-size: clamp(2rem, 5vw, 2.7rem);
-  }
-  span {
-    display: inline-block;
-    padding: 0.1em 0.8em;
-    background: var(--mint);
-    border: var(--edge);
-    border-radius: 1em;
-    font-weight: 700;
-    margin-bottom: 0.45rem;
-  }
-  @media (max-width: 38rem) {
-    flex-direction: column;
-  }
-`;
 
 const YourTeam = styled.div<{ $color: string }>`
   width: fit-content;
@@ -85,42 +59,6 @@ const Below = styled.div`
 
 type StepProps = { snapshot: Snapshot; send: Send };
 type Props = StepProps & { serverNow: () => number };
-
-function Lobby({ snapshot }: { snapshot: Snapshot }) {
-  const { maxPrompts, turnSeconds } = snapshot.view.settings;
-  return (
-    <>
-      <Standby>
-        <Art $scene="waiting" />
-        <div>
-          <span>Fishbowl</span>
-          <Title>{text.lobby.waiting}</Title>
-          <p>
-            <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
-            {text.lobby.guestWaiting}
-          </p>
-        </div>
-      </Standby>
-      <Columns>
-        <Card>
-          <h2>{text.lobby.rules}</h2>
-          <p>{text.lobby.write(maxPrompts)}</p>
-          <p>{text.lobby.play(turnSeconds)}</p>
-          <p>{text.lobby.threeRounds}</p>
-          <ol>
-            {text.rounds.map(({ name }) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ol>
-        </Card>
-        <Card>
-          <h2>{text.lobby.joined(guestsOf(snapshot).length)}</h2>
-          <div>{text.join.room(snapshot.pin)}</div>
-        </Card>
-      </Columns>
-    </>
-  );
-}
 
 function Collecting({ snapshot, send }: StepProps) {
   const { matchId, me, view } = snapshot;
@@ -195,7 +133,7 @@ function Playing({ snapshot, send, serverNow }: Props) {
 
 export function GuestView({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
-  if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} />;
+  if (view.phase === "LOBBY") return <GuestLobby snapshot={snapshot} />;
   if (view.phase === "FINISHED") {
     return <GuestFinal snapshot={snapshot} />;
   }
@@ -203,12 +141,7 @@ export function GuestView({ snapshot, send, serverNow }: Props) {
     if (view.teams.flat().includes(me.id)) {
       return <Collecting snapshot={snapshot} send={send} />;
     }
-    return (
-      <>
-        <Title>Fishbowl</Title>
-        <StatusNotice>{text.play.watching}</StatusNotice>
-      </>
-    );
+    return <LateGuest snapshot={snapshot} />;
   }
   return <Playing snapshot={snapshot} send={send} serverNow={serverNow} />;
 }

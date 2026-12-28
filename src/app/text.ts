@@ -168,14 +168,18 @@ export const text = {
     lock: "Lock teams",
     startHint:
       "Teams cannot change after this. Anyone who joins later watches this game.",
-    waiting: "Waiting for the host",
-    guestWaiting: "you are in. The game starts soon.",
+    /** Below their number. */
+    haveJoined: "joined",
+    youAreIn: "You are in!",
+    findName: "Find your name on the big screen",
+    waiting: "Waiting for the host to start",
     rules: "How it works",
-    write: (n: number) =>
-      `Everyone secretly writes up to ${count(n, "name")} of famous people or characters.`,
-    play: (seconds: number) =>
-      `Teams take turns. One person gives clues, and their team guesses as many names as they can in ${seconds} seconds.`,
-    threeRounds: "The same names come back in every round:",
+    write: (n: number) => `Write up to ${count(n, "name")}`,
+    writeHint: "Famous people. Keep them secret!",
+    play: "Give clues, or guess",
+    playHint: (seconds: number) => `Teams take turns, ${seconds} seconds each`,
+    rounds: (n: number) => `${n} rounds, same names`,
+    startsSoon: "The game starts soon",
   },
 
   collecting: {
@@ -204,6 +208,8 @@ export const text = {
     private: "Nobody sees them until they are played.",
     others: (sent: number, total: number) =>
       `${sent} of ${total} players have sent something.`,
+    written: (done: number, total: number) =>
+      `${done} of ${total} players have written names`,
     prompt: (n: number) => `Name ${n}`,
     example: "e.g. Sherlock Holmes",
     tooLong: (maximum: number, length: number) =>
@@ -232,7 +238,6 @@ export const text = {
     getReady: "Get ready to guess!",
     waitingForClues: (name: string) =>
       `${name} gives the clues. Waiting for the clock…`,
-    watching: "You are watching this game. You can play in the next one.",
     youWatch: "You are watching",
     nextGame: "You can play in the next game",
     nextTeam: (team: string) => `${team} is next`,

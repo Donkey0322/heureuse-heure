@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import {
   button,
+  expectToFit,
   joinAll,
   lockTeams,
   openPhone,
@@ -47,7 +48,13 @@ test("four guests form teams and write names", async ({
   await late.goto(path);
   await late.getByLabel("Your nickname").fill("戊");
   await button(late, "Join").click();
-  await expect(late.getByText("You are watching this game")).toBeVisible();
+  await expect(
+    late.getByRole("heading", { name: "You are watching" })
+  ).toBeVisible();
+  await expect(
+    late.getByText("0 of 4 players have written names")
+  ).toBeVisible();
+  await expectToFit(late);
 
   await submit(an, 1, "哆啦A夢");
   await expect(an.getByText("1 sent · up to 2")).toBeVisible();
@@ -70,6 +77,9 @@ test("four guests form teams and write names", async ({
 
   await expect(host.getByText("1 more name to start")).toBeVisible();
   await expect(start).toBeDisabled();
+  await expect(
+    late.getByText("3 of 4 players have written names")
+  ).toBeVisible();
   await submit(ding, 1, "安");
   await expect(host.getByText("4 names in the bowl")).toBeVisible();
   for (const name of ["大雄", "皮卡丘", "哈利波特"]) {

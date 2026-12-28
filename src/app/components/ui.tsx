@@ -220,14 +220,6 @@ export const Card = styled.section`
   }
 `;
 
-export const Columns = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1rem;
-  align-items: start;
-  margin-top: 1.5rem;
-`;
-
 export const Button = styled.button`
   min-height: 3rem;
   padding: 0.5rem 1.5rem;
@@ -311,38 +303,30 @@ const nudge = keyframes`
 `;
 
 const Notice = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
   padding: 0.75rem 1rem;
-  border-left: 4px solid #743cb5;
-  background: #f4e6ff;
+  border-left: 4px solid #ad1d53;
   border-radius: 0.5rem;
-  &[role="alert"] {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    text-align: left;
-    background: #ffe2ea;
-    border-color: #ad1d53;
-    animation: ${nudge} 0.28s ease-out;
-    &::before {
-      content: "!" / "";
-      text-align: center;
-      font-weight: 700;
-      color: white;
-      background: #ad1d53;
-      border-radius: 50%;
-      border: var(--edge);
-      flex: 0 0 1.55em;
-      line-height: 1.55;
-    }
+  background: #ffe2ea;
+  text-align: left;
+  animation: ${nudge} 0.28s ease-out;
+  &::before {
+    content: "!" / "";
+    text-align: center;
+    font-weight: 700;
+    color: white;
+    background: #ad1d53;
+    border-radius: 50%;
+    border: var(--edge);
+    flex: 0 0 1.55em;
+    line-height: 1.55;
   }
 `;
 
 export const ErrorNotice = ({ children }: { children: ReactNode }) => (
   <Notice role="alert">{children}</Notice>
-);
-
-export const StatusNotice = ({ children }: { children: ReactNode }) => (
-  <Notice role="status">{children}</Notice>
 );
 
 /** Explains why the server refused a command. Renders nothing without one. */

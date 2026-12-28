@@ -61,7 +61,7 @@ const bounce = keyframes`
   50% { transform: translateY(-.6rem); }
 `;
 
-const Dots = styled.div`
+export const Dots = styled.div`
   display: flex;
   gap: 0.8rem;
   margin-top: 0.75rem;

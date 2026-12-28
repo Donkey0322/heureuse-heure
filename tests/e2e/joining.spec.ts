@@ -4,7 +4,13 @@ import { PNG } from "pngjs";
 
 import type { Page } from "@playwright/test";
 
-import { enterNickname, openPhone, openRoom, roomPath } from "./helpers.ts";
+import {
+  enterNickname,
+  expectToFit,
+  openPhone,
+  openRoom,
+  roomPath,
+} from "./helpers.ts";
 
 /**
  * Reads the code from the pixels on screen, as a phone's camera would, and
@@ -37,7 +43,7 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   const link = await scanQrCode(host);
   await scanned.goto(link);
   await enterNickname(scanned, "小明");
-  await expect(scanned.getByText("writes up to 3 names")).toBeVisible();
+  await expect(scanned.getByText("Write up to 3 names")).toBeVisible();
   await expect(host.getByText("1 joined")).toBeVisible();
 
   const typed = await openPhone(browser);
@@ -47,13 +53,17 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await enterNickname(typed, "小華");
   await expect(host.getByText("2 joined")).toBeVisible();
   await expect(host.getByRole("listitem")).toHaveText(["小明", "小華"]);
+  // Each phone shows its own name, and who else has come.
+  await expect(typed.getByText("小華")).toBeVisible();
+  await expect(scanned.getByRole("listitem").getByText("小華")).toBeVisible();
+  await expectToFit(scanned);
 
   // The host changes a setting while everyone watches.
   await host.getByRole("button", { name: "Game settings" }).click();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
-  await expect(scanned.getByText("in 60 seconds")).toBeVisible();
+  await expect(scanned.getByText("60 seconds each")).toBeVisible();
   await expect(host.getByText("Saved.")).toBeHidden();
 
   await Promise.all([host.reload(), scanned.reload()]);
