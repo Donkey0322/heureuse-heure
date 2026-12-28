@@ -57,7 +57,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
   return (
     <Page
       wide={phase !== "LOBBY" && phase !== "COLLECTING"}
-      beside={phase === "WAITING" || phase === "ACTIVE"}
+      beside={phase !== "LOBBY" && phase !== "COLLECTING"}
       // Keep the way home from a clue giver's hurried thumb.
       bare={secret !== null}
     >

@@ -281,13 +281,20 @@ export const text = {
     names: "The names in the bowl",
     seeNames: (n: number) => `See all ${n} names`,
     roundLabel: (round: number) => `R${round}`,
-    roster: "Team members",
     previousPage: "Previous names",
     nextPage: "Next names",
     range: (first: number, last: number, total: number) =>
       `${first}–${last} of ${total}`,
     again: "Play again",
     starting: "Starting…",
-    guestWaiting: "Another game can start in this room.",
+    guestWaiting: "The host can start another game",
+    final: "Final score",
+    youWin: "You win!",
+    goodGame: "Good game!",
+    wellPlayed: (team: string) => `Well played, ${team}`,
+    winsBy: (team: string, points: number) =>
+      `${team} wins by ${count(points, "point")}`,
+    everybodyWins: "Everybody wins",
+    ownNames: "You wrote these",
   },
 };

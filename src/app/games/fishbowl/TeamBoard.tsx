@@ -1,13 +1,11 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 import type { ReactNode } from "react";
 
-import { Art } from "@/app/components/Scenes.tsx";
 import { text } from "@/app/text.ts";
 
-import { nicknameOf } from "./participants.ts";
 import { Sticker } from "./Sticker.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";
 
@@ -16,119 +14,6 @@ const Board = styled.div`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1rem;
-`;
-
-const arrive = keyframes`
-  from { opacity: 0; transform: translateX(var(--from)); }
-`;
-
-const drop = keyframes`
-  0% { opacity: 0; transform: translateY(-2rem) rotate(-28deg); }
-  70% { transform: translateY(.25rem) rotate(-6deg); }
-`;
-
-const CrownShape = styled.svg`
-  position: absolute;
-  top: -0.95rem;
-  left: 0.65rem;
-  width: min(20%, 3.5rem);
-  transform: rotate(-14deg);
-  animation: ${drop} 0.5s 0.45s backwards;
-`;
-
-/** Falls onto the upper edge of a winner's card. */
-export const Crown = ({ className }: { className?: string }) => (
-  <CrownShape className={className} aria-hidden="true" viewBox="0 0 60 42">
-    <path
-      d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
-      fill="var(--lemon)"
-      stroke="currentColor"
-      strokeWidth="4"
-      strokeLinejoin="round"
-    />
-  </CrownShape>
-);
-
-const FinalBoard = styled(Board)`
-  align-items: start;
-  margin-top: 0.6rem;
-  gap: 0.75rem;
-  --score-size: 3.3rem;
-  > div {
-    grid-column: 1 / -1;
-    margin: -0.5rem auto 0;
-    width: min(35vw, 10rem);
-  }
-  section {
-    --from: -6%;
-    position: relative;
-    padding: 0.5rem;
-    background: color-mix(in srgb, var(--team) 78%, white);
-    animation: ${arrive} 0.4s ease-out;
-  }
-  section:last-child {
-    --from: 6%;
-  }
-  section h2 {
-    margin: 0;
-    padding: 0.2rem 0 0;
-    background: none;
-    border: 0;
-  }
-  details {
-    grid-column: 1 / -1;
-  }
-  summary {
-    font-size: 0.88rem;
-    padding: 0.22rem 0;
-  }
-
-  @media (min-width: 52em) {
-    max-width: 61rem;
-    margin: 0.75rem auto 0;
-    grid-template-columns: 1fr 26% 1fr;
-    align-items: center;
-    --score-size: 4.6rem;
-    > div {
-      grid-column: 2;
-      grid-row: 1;
-      width: 100%;
-      margin: -6% auto;
-    }
-    section {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: center;
-      padding: 0.45rem 1rem 0.2rem;
-    }
-    section h2 {
-      font-size: min(10cqw, 1.7rem);
-    }
-    section [role="status"] {
-      font-size: min(25cqw, var(--score-size));
-    }
-  }
-`;
-
-const Breakdown = styled.div`
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-evenly;
-  border-radius: 1rem;
-  padding: 0.15rem 0;
-  margin-top: 0.15rem;
-  b {
-    margin-inline-start: 0.15em;
-  }
-  font-size: min(8.5cqw, 1.1rem);
-  font-weight: 700;
-  background: #fff9ed;
-  white-space: nowrap;
-  @container (max-width: 10rem) {
-    span {
-      display: grid;
-    }
-  }
 `;
 
 /** Puts the stage between the teams, so that a TV shows all of it at once. */
@@ -261,23 +146,15 @@ const RoundTable = ({ view, team }: { view: View; team: number }) => (
   </Rounds>
 );
 
-type Props = {
-  snapshot: Snapshot;
-  /** On the big screen, for as long as the match goes on. */
-  children?: ReactNode;
-};
+type Props = { snapshot: Snapshot; children: ReactNode };
 
-/** Both teams with their points, around the children if any. */
-export function TeamBoard({ snapshot, children }: Props) {
-  const { me, view } = snapshot;
+/** Both teams with their points on the big screen, around what goes on. */
+export function TeamBoard({ snapshot: { view }, children }: Props) {
   const current = view.phase === "ACTIVE" ? view.turn : null;
-  const final = view.phase === "FINISHED";
-  const Layout = final ? FinalBoard : WideBoard;
   return (
-    <Layout>
-      {final && <Art $scene="trophy" />}
-      {children && <div>{children}</div>}
-      {view.teams.map((members, team) => {
+    <WideBoard>
+      <div>{children}</div>
+      {view.teams.map((_, team) => {
         const playing = current?.team === team;
         const earned = playing ? current.points : 0;
         return (
@@ -289,7 +166,6 @@ export function TeamBoard({ snapshot, children }: Props) {
             data-playing={playing}
           >
             {earned > 0 && <Earned key={earned}>+{earned}</Earned>}
-            {final && view.ranks?.[team] === 1 && <Crown />}
             <h2>
               <span aria-hidden="true">{teamIcons[team]}</span>{" "}
               {text.teamNames[team]}
@@ -300,33 +176,10 @@ export function TeamBoard({ snapshot, children }: Props) {
             >
               {view.scores[team]}
             </Score>
-            {final ? (
-              <Breakdown>
-                {view.roundScores.map((points, round) => (
-                  <span key={round}>
-                    {text.result.roundLabel(round + 1)} <b>{points[team]}</b>
-                  </span>
-                ))}
-              </Breakdown>
-            ) : (
-              <RoundTable view={view} team={team} />
-            )}
-            {final && (
-              <details>
-                <summary>{text.result.roster}</summary>
-                <ul>
-                  {members.map((id) => (
-                    <li key={id}>
-                      <span>{nicknameOf(snapshot, id)}</span>
-                      {id === me.id && <span>({text.play.you})</span>}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
+            <RoundTable view={view} team={team} />
           </Team>
         );
       })}
-    </Layout>
+    </WideBoard>
   );
 }

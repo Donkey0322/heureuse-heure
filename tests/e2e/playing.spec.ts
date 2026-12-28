@@ -115,13 +115,22 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(host.getByText("No words, no sounds")).toBeVisible();
   for (let i = 0; i < 4; i++) await guess(ding);
 
-  for (const page of [host, an, ding]) {
-    await expect(
-      page.getByRole("heading", { name: "Team A wins!" })
-    ).toBeVisible();
+  // Each phone tells its owner what the result means for them.
+  for (const [page, title] of [
+    [host, "Team A wins!"],
+    [an, "You win!"],
+    [ding, "Good game!"],
+  ] as const) {
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(score(page, "A")).toHaveText("7");
     await expect(score(page, "B")).toHaveText("5");
   }
+  await expect(ding.getByText("Team A wins by 2 points")).toBeVisible();
+  await expect(ding.getByText("Ask the host to fix the score")).toBeVisible();
+  await expect(an.getByText("Ask the host to fix the score")).toBeHidden();
+  await expectToFit(an);
+  await button(an, "See all 4 names").click();
+  await expect(an.getByText("You wrote these")).toBeVisible();
   await expect(an.getByRole("listitem").getByText(first)).toBeVisible();
   // The big screen belongs to the winners, and fits on a TV.
   await expect(host.getByRole("listitem").getByText("安")).toBeVisible();

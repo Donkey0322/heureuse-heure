@@ -8,7 +8,7 @@ import { Card, Columns, StatusNotice, Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { GiveClues } from "./ClueGiver.tsx";
-import { FinalResult } from "./FinalResult.tsx";
+import { GuestFinal } from "./GuestFinal.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
 import { teamFills, teamIcons } from "./teams.ts";
@@ -197,13 +197,7 @@ export function GuestView({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
   if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} />;
   if (view.phase === "FINISHED") {
-    return (
-      <>
-        <FinalResult snapshot={snapshot} />
-        {view.turn?.performerId === me.id && <p>{text.result.askHost}</p>}
-        <p>{text.result.guestWaiting}</p>
-      </>
-    );
+    return <GuestFinal snapshot={snapshot} />;
   }
   if (view.phase === "COLLECTING") {
     if (view.teams.flat().includes(me.id)) {
