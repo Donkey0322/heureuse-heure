@@ -61,6 +61,9 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
 
   // The host changes a setting while everyone watches.
   await host.getByRole("button", { name: "Game settings" }).click();
+  await expect(
+    host.getByText("2 players, up to 6 names in the bowl")
+  ).toBeVisible();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
@@ -432,13 +435,14 @@ test("closing the game preview keeps the room code and Fishbowl opens setup", as
   await page.getByRole("button", { name: "Picture Quiz" }).click();
   const preview = page.getByRole("dialog");
   await expect(preview).toHaveAccessibleName("Picture Quiz");
+  await expect(preview).toContainText("zooms out");
   await expect(
-    preview.getByRole("button", { name: "Set up game" })
+    preview.getByRole("button", { name: "Open a room" })
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(code).toHaveValue("123456");
   await page.getByRole("button", { name: "Fishbowl" }).click();
-  await preview.getByRole("button", { name: "Set up game" }).click();
+  await preview.getByRole("button", { name: "Open a room" }).click();
   await expect(page).toHaveURL(/new\/fishbowl$/);
   await expect(page.getByLabel("Seconds per turn")).toBeVisible();
 });

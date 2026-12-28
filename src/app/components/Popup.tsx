@@ -78,6 +78,9 @@ const Frame = styled.div`
     line-height: 1.15;
     text-wrap: balance;
   }
+  @media (max-height: 36rem) {
+    max-height: 94svh;
+  }
   @media (min-width: 60rem) and (min-height: 35rem) {
     --band: 4.3rem;
     h2 {
@@ -96,6 +99,10 @@ const Inside = styled.div`
   }
   > :first-child {
     margin-top: 0;
+  }
+  /* A phone held sideways. */
+  @media (max-height: 26rem) {
+    padding-block: 0.8rem 1rem;
   }
 `;
 
@@ -122,8 +129,8 @@ const Close = styled(Button)`
 `;
 
 type Props = {
-  /** On the button that opens it. */
-  label: ReactNode;
+  /** On the button that opens it. Without one, use `handle` to open it. */
+  label?: ReactNode;
   title: string;
   /** Opening it is the next step for most, not an extra. */
   main?: boolean;
@@ -141,7 +148,7 @@ type Props = {
   fresh?: boolean;
   /** Replaces the button that opens it. */
   opener?: typeof Trigger;
-  /** For opening it again from outside. */
+  /** For opening it from outside. */
   handle?: RefObject<HTMLDialogElement>;
   onClose?: () => void;
   disabled?: boolean;
@@ -171,13 +178,15 @@ export function Popup({
   const Opener = opener ?? (main ? Main : Trigger);
   return (
     <>
-      <Opener
-        disabled={disabled}
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        {label}
-      </Opener>
+      {label && (
+        <Opener
+          disabled={disabled}
+          aria-haspopup="dialog"
+          onClick={() => dialog.current?.showModal()}
+        >
+          {label}
+        </Opener>
+      )}
       <Dialog
         ref={dialog}
         $width={width}

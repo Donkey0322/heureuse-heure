@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { createRef, useState } from "react";
 
 import type { Show } from "@/app/lib/useIntro.ts";
 import type { Game } from "@/constants/catalog.ts";
@@ -20,6 +20,7 @@ import {
 import { useIntro } from "@/app/lib/useIntro.ts";
 import { text } from "@/app/text.ts";
 
+import { GamePreview } from "./GamePreview.tsx";
 import { Lobby, ScreenSize } from "./Home.styles.ts";
 
 const stars = [
@@ -56,8 +57,7 @@ function Sky() {
   );
 }
 
-function GameCard({ game }: { game: Game }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+function GameCard({ game, onPreview }: { game: Game; onPreview: () => void }) {
   const open = () => navigate(`/new/${game.id}`);
   const fish = game.id === "fishbowl";
   return (
@@ -86,10 +86,7 @@ function GameCard({ game }: { game: Game }) {
         <div className="caption">
           <div>
             <h2>
-              <button
-                aria-haspopup="dialog"
-                onClick={() => dialog.current?.showModal()}
-              >
+              <button aria-haspopup="dialog" onClick={onPreview}>
                 {game.title}
               </button>
             </h2>
@@ -112,40 +109,6 @@ function GameCard({ game }: { game: Game }) {
           )}
         </div>
       </article>
-      <dialog
-        ref={dialog}
-        aria-label={game.title}
-        onClick={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          if (
-            event.clientX < rect.left ||
-            event.clientX > rect.right ||
-            event.clientY < rect.top ||
-            event.clientY > rect.bottom
-          )
-            event.currentTarget.close();
-        }}
-      >
-        <button
-          className="close"
-          aria-label={text.home.close}
-          onClick={() => dialog.current?.close()}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
-        {fish && <div className="scene" aria-hidden="true" />}
-        <h2>{game.title}</h2>
-        <p>{game.description}</p>
-        {game.available && (
-          <button className="action" onClick={open}>
-            {text.home.setup}
-            <Arrow />
-          </button>
-        )}
-      </dialog>
     </div>
   );
 }
@@ -212,6 +175,9 @@ export function Home() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
+  const [previews] = useState(() =>
+    catalog.map((game) => ({ game, handle: createRef<HTMLDialogElement>() }))
+  );
 
   const join = async (event: FormEvent) => {
     event.preventDefault();
@@ -231,42 +197,52 @@ export function Home() {
   const introProps = useIntro(intro);
 
   return (
-    <Lobby {...introProps}>
-      <ScreenSize />
-      <Sky />
-      <h1 className="logo">
-        <img src="/wordmark.webp" alt={text.brand} />
-      </h1>
-      <div className="bar">
-        <span className="dog pal" aria-hidden="true" />
-        <span className="bunny pal" aria-hidden="true" />
-        <form onSubmit={(event) => void join(event)}>
-          <RoomCode
-            pin={pin}
-            busy={busy}
-            invalid={error === "ROOM_NOT_FOUND"}
-            onChange={(value) => {
-              setPin(value);
-              setError(null);
-            }}
-          />
-          <button className="action" type="submit" disabled={busy}>
-            {busy ? text.home.checking : text.home.join}
-            <Arrow />
-          </button>
-        </form>
-      </div>
-      {error && (
-        <div className="error">
-          <ErrorNotice>{text.error(error)}</ErrorNotice>
+    <>
+      <Lobby {...introProps}>
+        <ScreenSize />
+        <Sky />
+        <h1 className="logo">
+          <img src="/wordmark.webp" alt={text.brand} />
+        </h1>
+        <div className="bar">
+          <span className="dog pal" aria-hidden="true" />
+          <span className="bunny pal" aria-hidden="true" />
+          <form onSubmit={(event) => void join(event)}>
+            <RoomCode
+              pin={pin}
+              busy={busy}
+              invalid={error === "ROOM_NOT_FOUND"}
+              onChange={(value) => {
+                setPin(value);
+                setError(null);
+              }}
+            />
+            <button className="action" type="submit" disabled={busy}>
+              {busy ? text.home.checking : text.home.join}
+              <Arrow />
+            </button>
+          </form>
         </div>
-      )}
-      <ReturnToRoom />
-      <div className="games">
-        {catalog.map((game) => (
-          <GameCard key={game.id} game={game} />
-        ))}
-      </div>
-    </Lobby>
+        {error && (
+          <div className="error">
+            <ErrorNotice>{text.error(error)}</ErrorNotice>
+          </div>
+        )}
+        <ReturnToRoom />
+        <div className="games">
+          {previews.map(({ game, handle }) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              onPreview={() => handle.current?.showModal()}
+            />
+          ))}
+        </div>
+      </Lobby>
+      {/* Outside, as the styles above are for the page's own form and buttons. */}
+      {previews.map(({ game, handle }) => (
+        <GamePreview key={game.id} game={game} handle={handle} />
+      ))}
+    </>
   );
 }

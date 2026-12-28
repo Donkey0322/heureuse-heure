@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 import type { Settings } from "@/modules/games/fishbowl/commands.ts";
 import type { FormEvent, ReactNode } from "react";
@@ -8,6 +8,8 @@ import { settingsLimits } from "@/modules/games/fishbowl/limits.ts";
 
 import { Button } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
+
+import { Clock, Icon, Paper } from "./RuleParts.tsx";
 
 // Both labels size the same grid cell so the fields stay put during a save.
 const SubmitButton = styled(Button)`
@@ -22,7 +24,7 @@ const SubmitButton = styled(Button)`
   }
 `;
 
-const Counter = styled.div`
+const Counter = styled.div<{ $large: boolean }>`
   display: flex;
   align-items: center;
   margin: 1.5rem 0;
@@ -42,9 +44,6 @@ const Counter = styled.div`
     min-height: 2.9rem;
     font-size: 1.75rem;
     background: var(--lilac);
-  }
-  button:last-child {
-    background: var(--mint);
   }
   button:disabled {
     opacity: 0.5;
@@ -80,6 +79,73 @@ const Counter = styled.div`
       min-height: 44px;
     }
   }
+  ${({ $large }) =>
+    $large &&
+    css`
+      && {
+        margin: 0;
+        padding: 1rem 0;
+      }
+      & + & {
+        border-top: 3px dashed #e2d4cc;
+      }
+      ${Icon} {
+        margin-right: 1rem;
+      }
+      @media (max-height: 26rem) {
+        && {
+          padding: 0.35rem 0;
+        }
+      }
+      @media (max-width: 36rem) {
+        ${Icon} {
+          display: none;
+        }
+      }
+      @media (min-width: 60rem) and (min-height: 35rem) {
+        ${Icon} {
+          width: 4.8rem;
+          border-radius: 1.3rem;
+        }
+        label {
+          font-size: 1.8rem;
+          line-height: 1.2;
+        }
+        small {
+          font-size: 1.3rem;
+        }
+        button {
+          width: 4rem;
+          min-height: 4rem;
+          border-radius: 1.2rem;
+          font-size: 2.4rem;
+        }
+        input {
+          width: 7rem;
+          font-size: 3rem;
+        }
+      }
+    `}
+`;
+
+/** What the numbers add up to. */
+const Note = styled.p`
+  && {
+    margin: 0.3rem 0 1.3rem;
+    @media (max-height: 26rem) {
+      margin-bottom: 0.7rem;
+    }
+  }
+  padding: 0.5rem 0.9rem;
+  border: var(--edge);
+  border-radius: 1.1rem;
+  background: #dff1ff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    font-size: 1.5rem;
+  }
 `;
 
 const fields = ["maxPrompts", "turnSeconds"] as const;
@@ -87,6 +153,17 @@ const fields = ["maxPrompts", "turnSeconds"] as const;
 const defaults: Settings = {
   maxPrompts: settingsLimits.maxPrompts.default,
   turnSeconds: settingsLimits.turnSeconds.default,
+};
+
+const pictures = {
+  maxPrompts: { color: "var(--lemon)", drawing: <Paper /> },
+  turnSeconds: { color: "#a9dcff", drawing: <Clock /> },
+};
+
+/** While someone types, a field may be empty or out of range. */
+const within = (name: keyof Settings, value: number) => {
+  const { min, max } = settingsLimits[name];
+  return Math.min(max, Math.max(min, Math.round(value)));
 };
 
 type Values = Record<keyof Settings, string>;
@@ -106,6 +183,10 @@ type Props = {
   onEdited?: (edited: boolean) => void;
   /** Between the fields and the button. */
   children?: ReactNode;
+  /** With pictures, and readable from afar on a TV. */
+  large?: boolean;
+  /** Says what the settings lead to. */
+  describe?: (settings: Settings) => string | null;
 };
 
 export function SettingsForm({
@@ -116,6 +197,8 @@ export function SettingsForm({
   onSubmit,
   onEdited,
   children,
+  large = false,
+  describe,
 }: Props) {
   // Text rather than numbers, so that a field can be empty while typing.
   const [values, setValues] = useState<Values>({
@@ -134,6 +217,12 @@ export function SettingsForm({
     event.preventDefault();
     onSubmit(toSettings(values));
   };
+
+  const current = toSettings(values);
+  const note = describe?.({
+    maxPrompts: within("maxPrompts", current.maxPrompts),
+    turnSeconds: within("turnSeconds", current.turnSeconds),
+  });
 
   return (
     <form onSubmit={submit}>
@@ -157,11 +246,15 @@ export function SettingsForm({
           name === "maxPrompts" ? text.newRoom.nameStep : text.newRoom.timeStep;
         const value = Number(values[name]);
         const adjust = (delta: number) => {
-          const next = Math.min(max, Math.max(min, Math.round(value) + delta));
-          change(name, String(next));
+          change(name, String(within(name, value + delta)));
         };
         return (
-          <Counter key={name}>
+          <Counter key={name} $large={large}>
+            {large && (
+              <Icon style={{ background: pictures[name].color }}>
+                {pictures[name].drawing}
+              </Icon>
+            )}
             <label htmlFor={name}>
               {label}
               <small>
@@ -188,6 +281,7 @@ export function SettingsForm({
           </Counter>
         );
       })}
+      {note && <Note aria-live="polite">{note}</Note>}
       {children}
       <SubmitButton type="submit" disabled={busy}>
         <span>{submitLabel}</span>

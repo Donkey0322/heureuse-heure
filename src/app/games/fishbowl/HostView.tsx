@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { HostCollecting } from "./HostCollecting.tsx";
 import { HostLobby } from "./HostLobby.tsx";
 import { HostPlay } from "./HostPlay.tsx";
+import { guestsOf } from "./participants.ts";
 import { SettingsPopup } from "./SettingsPopup.tsx";
 
 type Props = {
@@ -35,6 +36,11 @@ export function HostView({
   const settings = (
     <SettingsPopup
       view={view}
+      players={
+        view.phase === "LOBBY"
+          ? guestsOf(snapshot).length
+          : view.teams.flat().length
+      }
       send={send}
       onEdited={(edited) => setEditedFrom(edited ? stored : null)}
     />

@@ -53,25 +53,46 @@ function SavedToast() {
 
 const Fields = styled.div`
   text-align: left;
+  form {
+    display: grid;
+  }
   button[type="submit"] {
-    width: 100%;
+    justify-self: center;
+    font-size: 1.15rem;
+  }
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    button[type="submit"] {
+      min-height: 3.7rem;
+      padding-inline: 1.9rem;
+      border-radius: 1.2rem;
+      font-size: 1.6rem;
+    }
   }
 `;
 
 export function SettingsPopup({
   view,
+  players,
   send,
   onEdited,
 }: {
   view: View;
+  /** How many write names. */
+  players: number;
   send: Send;
   onEdited: (edited: boolean) => void;
 }) {
   const { busy, done, rejection, run } = useAction(send);
   return (
-    <Popup label={text.settings.title} title={text.settings.title}>
+    <Popup label={text.settings.title} title={text.settings.title} width={52}>
       <Fields>
         <SettingsForm
+          large
+          describe={({ maxPrompts }) =>
+            players > 0
+              ? text.settings.inBowl(players, players * maxPrompts)
+              : null
+          }
           // Start over from the stored values when they change.
           key={JSON.stringify(view.settings)}
           initial={view.settings}

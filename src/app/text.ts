@@ -99,9 +99,17 @@ export const text = {
     join: "Join room",
     checking: "Checking…",
     comingSoon: "Coming soon",
-    setup: "Set up game",
     close: "Close",
     open: "Open a room",
+  },
+
+  /** About a game, before anyone opens a room for it. */
+  preview: {
+    write: "Write famous names",
+    writeHint: "Keep them secret!",
+    playHint: "Two teams take turns",
+    needs: "4+ players · A phone each · A computer or TV for scores",
+    zoom: "The photo zooms out step by step. Guess early to score more!",
   },
 
   newRoom: {
@@ -150,6 +158,8 @@ export const text = {
       turnSeconds: "Seconds per turn",
     },
     save: "Save settings",
+    inBowl: (players: number, names: number) =>
+      `${count(players, "player")}, up to ${count(names, "name")} in the bowl`,
     saved: "Saved.",
     unsaved: "The new settings are not saved yet",
   },

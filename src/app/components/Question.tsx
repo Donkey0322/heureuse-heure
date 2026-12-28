@@ -12,6 +12,9 @@ export const Question = styled.div`
     line-height: 1.35;
     text-wrap: balance;
   }
+  @media (max-height: 26rem) {
+    gap: 0.75rem;
+  }
   @media (min-width: 60rem) and (min-height: 35rem) {
     gap: 1.4rem;
     && p {

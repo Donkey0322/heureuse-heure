@@ -353,53 +353,6 @@ export const Lobby = styled.main`
       transform: scale(1.04) rotate(8deg);
     }
   }
-  dialog {
-    color: inherit;
-    background: #fff8e9;
-    width: min(93%, 27rem);
-    border: var(--edge);
-    border-radius: 1.8rem;
-    box-shadow: 0 8px var(--ink);
-    padding: 1.5rem;
-    text-align: center;
-  }
-  dialog::backdrop {
-    background: #32172e77;
-    backdrop-filter: blur(5px);
-  }
-  dialog[open] {
-    animation: pop 0.32s ease-out;
-  }
-  @keyframes pop {
-    from {
-      opacity: 0;
-      transform: translateY(20px) scale(0.86);
-    }
-    65% {
-      transform: scale(1.03);
-    }
-  }
-  .close {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    width: 2.2rem;
-    height: 2.2rem;
-  }
-  .scene {
-    background: url(/scenes.webp) 100% 0/300% 200%;
-    width: 10rem;
-    aspect-ratio: 1;
-    margin: auto;
-  }
-  dialog h2 {
-    font-size: 2rem;
-    margin: 0.35rem 0;
-  }
-  dialog p {
-    line-height: 1.45;
-    margin: 0.5rem 0 1.2rem;
-  }
   @media (max-width: 900px) {
     .pal {
       width: 9rem;
