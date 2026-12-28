@@ -79,7 +79,7 @@ The website runs on Vercel and the API on Render.
 2. Review Staging.
 3. Run [Prepare release](https://github.com/Donkey0322/heureuse-heure/actions/workflows/release.yml) on `main`, and merge the PR it opens into `production`.
 
-Staging is online. The live site is not set up yet, so step 3 comes later. [Deployment](docs/DEPLOYMENT.md) explains the setup, releases and what to do when something goes wrong.
+The [live site](https://heureuse.donkeylee.com) and [Staging](https://staging.heureuse.donkeylee.com) are online. [Deployment](docs/DEPLOYMENT.md) explains the setup, releases and what to do when something goes wrong.
 
 ## Documents
 

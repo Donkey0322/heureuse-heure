@@ -3,7 +3,7 @@
 **Repository** [`heureuse-heure`](https://github.com/Donkey0322/heureuse-heure)  
 **Location** `docs/PROJECT_CONTEXT.md`  
 **Project type** Browser-based party game platform for live events\
-**Status** Fishbowl can be played from start to finish and survives the loss of one of two servers (F0–F3). Staging is online, the live site is not  
+**Status** Fishbowl can be played from start to finish and survives the loss of one of two servers (F0–F3). Staging and the live site are online  
 **Updated** 2026-12-27
 
 > This document covers the catalog and shared rooms. [Picture Quiz](REALTIME_GAME_SPEC.md) and [Fishbowl](FISHBOWL_SPEC.md) define each game's rules and acceptance tests. Fishbowl is implemented. Picture Quiz is proposed.
@@ -45,7 +45,7 @@ The following observations describe the working tree on 2026-12-27, after M0, th
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. [tsx](https://tsx.is) resolves its `@/` paths. Section 5 describes the directories.
 - All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
-- Picture Quiz, a pack editor and the live site are planned work. Recovery and load were measured on one computer only.
+- Picture Quiz and a pack editor are planned work. Recovery and load were measured on one computer only.
 
 ## 2. Two connected product workflows
 

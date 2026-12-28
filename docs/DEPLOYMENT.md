@@ -10,7 +10,7 @@ Releases follow the same order as the [portfolio](https://github.com/Donkey0322/
 | Render settings   | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
 | Monthly cost      | $0                                           | About $6, or $13 for events                        |
 
-Each side has its own database. Staging has been online since 2026-12-27. The live website and API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+Each side has its own database. Staging has been online since 2026-12-27 and the live site since 2026-12-28. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
 ## Release
 
@@ -41,7 +41,7 @@ Keep this order. The version on `main` before Fishbowl bundles every local photo
 1. Merge `fishbowl` into `main` and push it.
 2. Create the branch `production` from that `main` and push it.
 3. In **Settings > Actions > General**, turn on **Allow GitHub Actions to create and approve pull requests**.
-4. Protect `production`: require a pull request and block force pushes. Leave direct pushes to `main` possible, because the release workflow commits the version there.
+4. In **Settings > Rules > Rulesets**, block deletion and force pushes on `main` and `production`. On `production`, also require a pull request and allow only merge commits. Do not require the Verify check there, because it does not run on release PRs. Leave direct pushes to `main` possible, because the release workflow commits the version there.
 5. Do not push to the old branch `donkey` after connecting Vercel. It still contains the version with the photos.
 
 ### 2. Staging API
@@ -74,7 +74,7 @@ pnpm check:deployment https://staging.heureuse.donkeylee.com https://api.staging
 
 This opens a room, joins it, measures commands and tries to evade the limit on wrong PINs. Afterwards your network cannot join rooms for a minute. During that minute, join a room from a phone on mobile data. That must still work. See [Client addresses](#client-addresses) if either part fails.
 
-Staging is enough for playtests. Stop here until you want a live site.
+Staging is enough for playtests. The next step is only needed for a live site.
 
 ### 5. Live site
 
@@ -82,7 +82,8 @@ The database costs money from this step on. Render should show a total of $6.30 
 
 1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
 2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.
-3. Follow [Release](#release) to ship 1.0.0.
+3. If Vercel shows **Invalid Configuration** for `heureuse.donkeylee.com`, create the CNAME record it asks for, with the name `heureuse`.
+4. Follow [Release](#release) to ship 1.0.0. Publish release fails if the API or its certificate is not ready within 25 minutes. Rerun it then.
 
 ## Variables
 
@@ -127,8 +128,11 @@ Checked on 2026-12-27 on the hosted services:
 - Vercel deploys `main` to the staging website. In Chrome, a host and four simulated players played a round there, fixed a score, left and returned, and closed the room.
 - Commands took about 250 ms from the development computer.
 
+Checked on 2026-12-28 on the hosted services:
+
+- Prepare release and Publish release shipped 1.0.0, and Publish release opened a room on the live site.
+
 Not checked yet:
 
-- The Prepare release and Publish release workflows on GitHub.
 - That guests on different networks have separate limits.
 - Waking a sleeping server, response times on mobile networks and real phones.
