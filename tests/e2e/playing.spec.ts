@@ -2,7 +2,15 @@ import { expect, test } from "@playwright/test";
 
 import type { Page } from "@playwright/test";
 
-import { button, guess, prepare, score, secret, start } from "./helpers.ts";
+import {
+  button,
+  guess,
+  lockTeams,
+  prepare,
+  score,
+  secret,
+  start,
+} from "./helpers.ts";
 
 test("a whole game with a skip, a mistake and a second match", async ({
   page: host,
@@ -115,7 +123,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await button(host, "Play again").click();
   await expect(host.getByText("4 joined")).toBeVisible();
   await expect(an.getByText("you are in")).toBeVisible();
-  await button(host, "Lock teams").click();
+  await lockTeams(host);
   await expect(an.getByText("0 sent · up to 5")).toBeVisible();
 });
 

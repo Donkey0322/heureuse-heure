@@ -8,19 +8,11 @@ import { Card, Friends } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
+import { Screen, Tools } from "./HostScreen.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";
-
-/** Fills the screen, so that the host's tools stay at its lower edge. */
-const Screen = styled.div`
-  display: flex;
-  flex-direction: column;
-  @media (min-width: 75rem) {
-    min-height: calc(100svh - clamp(1rem, 3vh, 3rem) - 1.5rem);
-  }
-`;
 
 /** The friends look over the card from behind. */
 const Peeking = styled(Friends)`
@@ -106,22 +98,6 @@ const Tips = styled.ul`
     stroke-width: 5;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-`;
-
-const Tools = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem 0.8rem;
-  margin-top: auto;
-  padding-top: 1.2rem;
-  text-align: center;
-  > span {
-    color: #76596e;
-    font-size: 1rem;
-    font-weight: 600;
   }
 `;
 

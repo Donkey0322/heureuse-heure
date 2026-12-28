@@ -144,6 +144,17 @@ const Options = styled(Card)`
   }
 `;
 
+const Equipment = styled.div`
+  border-top: 2px dashed #e2d4cc;
+  padding: 1rem 0;
+  text-align: center;
+  font-size: 1rem;
+  @media (max-width: 59rem) {
+    font-size: 0.88rem;
+    padding: 0.65rem 0;
+  }
+`;
+
 const LastRoom = styled(Button)`
   width: 100%;
   display: flex;
@@ -258,12 +269,18 @@ export function NewRoom({ gameId }: { gameId: string }) {
           <Options>
             <h2>{text.settings.title}</h2>
             <SettingsForm
-              setup
-              submitLabel={text.newRoom.open}
+              submitLabel={
+                <>
+                  {text.newRoom.open}
+                  <span aria-hidden="true">　→</span>
+                </>
+              }
               busyLabel={text.newRoom.opening}
               busy={busy}
               onSubmit={(settings) => void create(settings)}
-            />
+            >
+              <Equipment>{text.newRoom.equipment}</Equipment>
+            </SettingsForm>
             {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
           </Options>
         </div>

@@ -5,26 +5,21 @@ import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 
-import {
-  MIN_TEAM_SIZE,
-  promptsNeeded,
-  TEAM_COUNT,
-} from "@/modules/games/fishbowl/limits.ts";
+import { promptsNeeded } from "@/modules/games/fishbowl/limits.ts";
 
+import { Popup } from "@/app/components/Popup.tsx";
 import {
   Button,
   Card,
-  PlainButton,
   RejectionNotice,
   StatusNotice,
 } from "@/app/components/ui.tsx";
-import { readTeams, saveTeams } from "@/app/lib/session.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { guestsOf, nicknameOf } from "./participants.ts";
+import { nicknameOf } from "./participants.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
-import { placeGuests, switchTeam, teamFills } from "./teams.ts";
+import { teamFills } from "./teams.ts";
 
 const Teams = styled.div`
   display: grid;
@@ -37,16 +32,6 @@ const Teams = styled.div`
   }
   section:last-child h3 {
     background: ${teamFills[1]};
-  }
-  button {
-    min-height: max(44px, 2rem);
-    padding: 0.1rem;
-  }
-  section:first-child button {
-    background: #ffdeec;
-  }
-  section:last-child button {
-    background: #d8fff0;
   }
   h3 {
     text-align: center;
@@ -77,86 +62,6 @@ type StepProps = {
   /** The settings form holds changes that the server has not seen. */
   unsaved: boolean;
 };
-
-const UnsavedNotice = () => (
-  <StatusNotice>{text.settings.unsaved}</StatusNotice>
-);
-
-export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
-  const { roomId, view } = snapshot;
-  const guests = guestsOf(snapshot);
-  const [arranged, setArranged] = useState(() => readTeams(roomId));
-  const { busy, done, rejection, run } = useAction(send);
-  const teams = placeGuests(
-    arranged,
-    guests.map(({ id }) => id)
-  );
-  const enough = teams.every((team) => team.length >= MIN_TEAM_SIZE);
-
-  const move = (id: string) => {
-    const next = switchTeam(teams, id);
-    setArranged(next);
-    saveTeams(roomId, next);
-  };
-
-  return (
-    <Card>
-      <h2>{text.lobby.joined(guests.length)}</h2>
-      {guests.length === 0 ? (
-        <p>{text.lobby.nobody(MIN_TEAM_SIZE * TEAM_COUNT)}</p>
-      ) : (
-        <>
-          <div>{text.lobby.howToSwitch}</div>
-          <Teams>
-            {teams.map((team, index) => (
-              <section
-                key={text.teamNames[index]}
-                aria-label={text.teamNames[index]}
-              >
-                <h3>
-                  {text.teamNames[index]} ({team.length})
-                </h3>
-                <ul>
-                  {team.map((id) => (
-                    <li key={id}>
-                      <PlainButton
-                        type="button"
-                        disabled={busy || done}
-                        onClick={() => move(id)}
-                      >
-                        {nicknameOf(snapshot, id)}
-                      </PlainButton>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </Teams>
-        </>
-      )}
-      {!enough && guests.length > 0 && (
-        <p>{text.lobby.teamTooSmall(MIN_TEAM_SIZE)}</p>
-      )}
-      {unsaved && <UnsavedNotice />}
-      <Button
-        disabled={!enough || unsaved || busy || done}
-        onClick={() =>
-          void run({
-            type: "fishbowl.lockRoster",
-            expectedVersion: view.version,
-            teams,
-          })
-        }
-      >
-        {busy ? text.confirming : text.lobby.start}
-      </Button>
-      <p>
-        <small>{text.lobby.startHint}</small>
-      </p>
-      <RejectionNotice rejection={rejection} />
-    </Card>
-  );
-}
 
 export function CollectingCard({ snapshot, send, unsaved }: StepProps) {
   const { view } = snapshot;
@@ -196,7 +101,7 @@ export function CollectingCard({ snapshot, send, unsaved }: StepProps) {
       ) : (
         <StatusNotice>{text.collecting.notEnough(needed)}</StatusNotice>
       )}
-      {unsaved && <UnsavedNotice />}
+      {unsaved && <StatusNotice>{text.settings.unsaved}</StatusNotice>}
       <Button
         disabled={!enough || unsaved || busy || done}
         onClick={() =>
@@ -256,7 +161,14 @@ function SavedToast() {
   return visible ? <Toast role="status">{text.settings.saved}</Toast> : null;
 }
 
-export function SettingsCard({
+const Fields = styled.div`
+  text-align: left;
+  button[type="submit"] {
+    width: 100%;
+  }
+`;
+
+export function SettingsPopup({
   view,
   send,
   onEdited,
@@ -267,25 +179,27 @@ export function SettingsCard({
 }) {
   const { busy, done, rejection, run } = useAction(send);
   return (
-    <Card>
-      <SettingsForm
-        // Start over from the stored values when they change.
-        key={JSON.stringify(view.settings)}
-        initial={view.settings}
-        submitLabel={text.settings.save}
-        busyLabel={text.confirming}
-        busy={busy}
-        onEdited={onEdited}
-        onSubmit={(settings) =>
-          void run({
-            type: "fishbowl.configure",
-            expectedVersion: view.version,
-            settings,
-          })
-        }
-      />
+    <Popup label={text.settings.title} title={text.settings.title}>
+      <Fields>
+        <SettingsForm
+          // Start over from the stored values when they change.
+          key={JSON.stringify(view.settings)}
+          initial={view.settings}
+          submitLabel={text.settings.save}
+          busyLabel={text.confirming}
+          busy={busy}
+          onEdited={onEdited}
+          onSubmit={(settings) =>
+            void run({
+              type: "fishbowl.configure",
+              expectedVersion: view.version,
+              settings,
+            })
+          }
+        />
+      </Fields>
       {done && <SavedToast />}
       <RejectionNotice rejection={rejection} />
-    </Card>
+    </Popup>
   );
 }

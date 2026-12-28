@@ -12,7 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 1 : 3,
   use: {
-    baseURL: `http://localhost:${WEB_PORT}`,
+    // On plain localhost, a warning covers the QR code.
+    baseURL: `http://play.localhost:${WEB_PORT}`,
     channel: "chrome",
     locale: "en-US",
     trace: "retain-on-failure",

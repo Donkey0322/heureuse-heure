@@ -87,7 +87,6 @@ export const text = {
     description:
       "Write down famous names in secret. Guess the same names in three rounds!",
     equipment: "One phone each · A computer or TV for scores",
-    names: "Names per person",
     nameStep: "1 name",
     timeStep: "5 seconds",
     decrease: (unit: string) => `Remove ${unit}`,
@@ -114,11 +113,9 @@ export const text = {
   host: {
     noRoom: "This device has no open room.",
     notYours: "Only the browser that opened this room can manage it.",
-    projectable:
-      "Everyone may see this screen, so you can put it on a TV. Join with your phone to play too.",
     scan: "Scan to join",
     qrCode: (pin: string) => `QR code to join room ${pin}`,
-    orEnter: "or enter this room code on the home page",
+    orGoTo: "or go to",
     localhostWarning:
       "You opened this page as localhost, so phones cannot follow the code. Use this computer's network address instead.",
   },
@@ -126,7 +123,7 @@ export const text = {
   settings: {
     title: "Game settings",
     fields: {
-      maxPrompts: "Names per person, at most",
+      maxPrompts: "Names per person",
       turnSeconds: "Seconds per turn",
     },
     save: "Save settings",
@@ -155,14 +152,18 @@ export const text = {
   ],
 
   lobby: {
-    title: "Waiting for players",
+    title: "Join the game!",
+    ready: "Ready to play!",
     joined: (n: number) => `${n} joined`,
-    nobody: (minimum: number) =>
-      `Nobody has joined yet. You need at least ${minimum} players.`,
-    howToSwitch: "Tap a name to switch teams.",
+    wanted: (n: number) => `${n} more to start`,
+    howToSwitch: "Tap a name to switch teams",
     teamTooSmall: (minimum: number) =>
-      `Each team needs at least ${minimum} players.`,
-    start: "Lock teams and collect names",
+      `Each team needs at least ${minimum} players`,
+    start: "Start",
+    startWith: (n: number) => `Start with ${n} players`,
+    everyoneIn: "Is everyone in?",
+    wait: "Wait for more",
+    lock: "Lock teams",
     startHint:
       "Teams cannot change after this. Anyone who joins later watches this game.",
     waiting: "Waiting for the host",

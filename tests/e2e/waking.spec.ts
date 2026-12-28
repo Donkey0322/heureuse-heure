@@ -42,7 +42,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(tidying(page)).toBeVisible();
     wake();
     await expect(
-      page.getByRole("heading", { name: "Waiting for players" })
+      page.getByRole("heading", { name: "Join the game!" })
     ).toBeVisible();
     await expect(tidying(page)).toBeHidden();
   });

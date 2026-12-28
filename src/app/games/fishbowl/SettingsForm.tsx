@@ -2,11 +2,11 @@ import { useState } from "react";
 import styled from "styled-components";
 
 import type { Settings } from "@/modules/games/fishbowl/commands.ts";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import { settingsLimits } from "@/modules/games/fishbowl/limits.ts";
 
-import { Button, Field } from "@/app/components/ui.tsx";
+import { Button } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 // Both labels size the same grid cell so the fields stay put during a save.
@@ -82,17 +82,6 @@ const Counter = styled.div`
   }
 `;
 
-const Equipment = styled.div`
-  border-top: 2px dashed #e2d4cc;
-  padding: 1rem 0;
-  text-align: center;
-  font-size: 1rem;
-  @media (max-width: 59rem) {
-    font-size: 0.88rem;
-    padding: 0.65rem 0;
-  }
-`;
-
 const fields = ["maxPrompts", "turnSeconds"] as const;
 
 const defaults: Settings = {
@@ -108,24 +97,25 @@ const toSettings = (values: Values): Settings => ({
 });
 
 type Props = {
-  setup?: boolean;
   initial?: Settings;
-  submitLabel: string;
+  submitLabel: ReactNode;
   busyLabel: string;
   busy: boolean;
   onSubmit: (settings: Settings) => void;
   /** Reports whether the form differs from the stored settings. */
   onEdited?: (edited: boolean) => void;
+  /** Between the fields and the button. */
+  children?: ReactNode;
 };
 
 export function SettingsForm({
-  setup = false,
   initial = defaults,
   submitLabel,
   busyLabel,
   busy,
   onSubmit,
   onEdited,
+  children,
 }: Props) {
   // Text rather than numbers, so that a field can be empty while typing.
   const [values, setValues] = useState<Values>({
@@ -161,68 +151,46 @@ export function SettingsForm({
             onChange={(event) => change(name, event.target.value)}
           />
         );
-        if (setup) {
-          const label =
-            name === "maxPrompts"
-              ? text.newRoom.names
-              : text.settings.fields[name];
-          const step = name === "maxPrompts" ? 1 : 5;
-          const unit =
-            name === "maxPrompts"
-              ? text.newRoom.nameStep
-              : text.newRoom.timeStep;
-          const value = Number(values[name]);
-          const adjust = (delta: number) => {
-            const next = Math.min(
-              max,
-              Math.max(min, Math.round(value) + delta)
-            );
-            change(name, String(next));
-          };
-          return (
-            <Counter key={name}>
-              <label htmlFor={name}>
-                {label}
-                <small>
-                  {min}–{max}
-                </small>
-              </label>
-              <Button
-                type="button"
-                aria-label={text.newRoom.decrease(unit)}
-                disabled={busy || value <= min}
-                onClick={() => adjust(-step)}
-              >
-                −
-              </Button>
-              {input}
-              <Button
-                type="button"
-                aria-label={text.newRoom.increase(unit)}
-                disabled={busy || value >= max}
-                onClick={() => adjust(step)}
-              >
-                +
-              </Button>
-            </Counter>
-          );
-        }
+        const label = text.settings.fields[name];
+        const step = name === "maxPrompts" ? 1 : 5;
+        const unit =
+          name === "maxPrompts" ? text.newRoom.nameStep : text.newRoom.timeStep;
+        const value = Number(values[name]);
+        const adjust = (delta: number) => {
+          const next = Math.min(max, Math.max(min, Math.round(value) + delta));
+          change(name, String(next));
+        };
         return (
-          <Field key={name}>
-            {text.settings.fields[name]}
+          <Counter key={name}>
+            <label htmlFor={name}>
+              {label}
+              <small>
+                {min}–{max}
+              </small>
+            </label>
+            <Button
+              type="button"
+              aria-label={text.newRoom.decrease(unit)}
+              disabled={busy || value <= min}
+              onClick={() => adjust(-step)}
+            >
+              −
+            </Button>
             {input}
-            <small>
-              {min}–{max}
-            </small>
-          </Field>
+            <Button
+              type="button"
+              aria-label={text.newRoom.increase(unit)}
+              disabled={busy || value >= max}
+              onClick={() => adjust(step)}
+            >
+              +
+            </Button>
+          </Counter>
         );
       })}
-      {setup && <Equipment>{text.newRoom.equipment}</Equipment>}
+      {children}
       <SubmitButton type="submit" disabled={busy}>
-        <span>
-          {submitLabel}
-          {setup && <span aria-hidden="true">　→</span>}
-        </span>
+        <span>{submitLabel}</span>
         <span>{busyLabel}</span>
       </SubmitButton>
     </form>

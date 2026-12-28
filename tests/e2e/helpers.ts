@@ -13,7 +13,7 @@ export async function openRoom(
   }
   await page.getByRole("button", { name: "Open room" }).click();
   await expect(
-    page.getByRole("heading", { name: "Waiting for players" })
+    page.getByRole("heading", { name: "Join the game!" })
   ).toBeVisible();
 }
 
@@ -29,10 +29,9 @@ export async function enterNickname(page: Page, nickname: string) {
   await expect(page.getByText("you are in")).toBeVisible();
 }
 
-/** The path that the QR code and the link under it lead to. */
+/** The path that the QR code leads to, from the PIN beside it. */
 export async function roomPath(host: Page) {
-  const link = await host.getByText(/\/r\/\d{6}$/).textContent();
-  return new URL(link!).pathname;
+  return `/r/${await host.getByText(/^\d{6}$/).textContent()}`;
 }
 
 export async function joinAll(
@@ -64,6 +63,12 @@ export const score = (page: Page, team: "A" | "B") =>
   page.getByRole("region", { name: `Score: Team ${team}` }).getByRole("status");
 export const secret = (phone: Page) => phone.getByLabel("Name to describe");
 
+/** The host confirms, because nobody can join a team after this. */
+export async function lockTeams(host: Page) {
+  await button(host, "Start with").click();
+  await button(host, "Lock teams").click();
+}
+
 /** Brings a host and four phones to the point where the first turn can begin. */
 export async function prepare(
   host: Page,
@@ -74,7 +79,7 @@ export async function prepare(
   await openRoom(host, { "Seconds per turn": seconds });
   const names = ["安", "寶", "彩", "丁"];
   const phones = await joinAll(browser, await roomPath(host), names);
-  await button(host, "Lock teams").click();
+  await lockTeams(host);
   await Promise.all(
     phones.map((phone, index) => submitName(phone, 1, prompts[index]!))
   );

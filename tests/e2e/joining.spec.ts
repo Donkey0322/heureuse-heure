@@ -49,7 +49,7 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await expect(host.getByRole("listitem")).toHaveText(["小明", "小華"]);
 
   // The host changes a setting while everyone watches.
-  await host.getByText("Game settings").click();
+  await host.getByRole("button", { name: "Game settings" }).click();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
@@ -204,9 +204,9 @@ test("a short network loss covers nothing, and a long one loses nothing", async 
   page: host,
 }) => {
   await openRoom(host);
-  const room = host.getByRole("heading", { name: "Waiting for players" });
+  const room = host.getByRole("heading", { name: "Join the game!" });
   const picture = host.getByRole("heading", { name: "Connection lost" });
-  await host.getByText("Game settings").click();
+  await host.getByRole("button", { name: "Game settings" }).click();
   await host.getByLabel("Names per person").fill("3");
 
   await host.context().setOffline(true);
@@ -286,7 +286,9 @@ test("one browser hosts several rooms, each at its own address", async ({
     [other, second],
   ] as const) {
     await page.reload();
-    await expect(page.getByText(path.replace("/host/", "/r/"))).toBeVisible();
+    await expect(
+      page.getByText(path.replace("/host/", ""), { exact: true })
+    ).toBeVisible();
   }
   await host.goto("/host");
   await expect(host).toHaveURL(second);
@@ -365,6 +367,19 @@ test("the last room banner returns the host to the same room", async ({
   await banner.click();
   await expect(page).toHaveURL(room);
   await expect(
-    page.getByRole("heading", { name: "Waiting for players" })
+    page.getByRole("heading", { name: "Join the game!" })
   ).toBeVisible();
+});
+
+test("a warning about localhost does not push the start button away", async ({
+  page: host,
+  baseURL,
+}) => {
+  await host.goto(baseURL!.replace("play.", ""));
+  await host.getByRole("button", { name: "Open a room" }).click();
+  await host.getByRole("button", { name: "Open room" }).click();
+  await expect(host.getByRole("alert")).toContainText("as localhost");
+  await expect(
+    host.getByRole("button", { name: "Start", exact: true })
+  ).toBeInViewport({ ratio: 1 });
 });

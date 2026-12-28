@@ -7,6 +7,12 @@ import { text } from "@/app/text.ts";
 
 import { Button } from "./ui.tsx";
 
+const Main = styled(Button)`
+  padding: 0.55rem 2.2rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+`;
+
 const Trigger = styled(Button)`
   min-height: max(44px, 2.4rem);
   padding: 0.35rem 1rem;
@@ -84,20 +90,31 @@ type Props = {
   /** On the button that opens it. */
   label: string;
   title: string;
+  /** Opening it is the next step for most, not an extra. */
+  main?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 };
 
 /** A button that opens a dialog. A form with method="dialog" closes it. */
-export function Popup({ label, title, children }: Props) {
+export function Popup({
+  label,
+  title,
+  main = false,
+  disabled = false,
+  children,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const Opener = main ? Main : Trigger;
   return (
     <>
-      <Trigger
+      <Opener
+        disabled={disabled}
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
         {label}
-      </Trigger>
+      </Opener>
       <Dialog
         ref={dialog}
         aria-label={title}

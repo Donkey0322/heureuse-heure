@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
   button,
   joinAll,
+  lockTeams,
   openPhone,
   openRoom,
   roomPath,
@@ -26,13 +27,17 @@ test("four guests form teams and write names", async ({
 
   await expect(team(host, "Team A")).toHaveText(["安", "彩"]);
   await button(host, "彩").click();
-  const start = button(host, "Lock teams and collect names");
+  const start = button(host, "Start");
   await expect(start).toBeDisabled();
   await button(host, "寶").click();
   await host.reload();
   await expect(team(host, "Team A")).toHaveText(["安", "寶"]);
   await expect(team(host, "Team B")).toHaveText(["丁", "彩"]);
+  // Starting asks first, and those who are late can still get in.
   await start.click();
+  await button(host, "Wait for more").click();
+  await expect(start).toHaveText("Start with 4 players");
+  await lockTeams(host);
 
   await expect(an.getByText("Team A · with 寶")).toBeVisible();
   await expect(cai.getByText("Team B · with 丁")).toBeVisible();
@@ -83,7 +88,7 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await openRoom(host, { "Names per person": "2" });
   const phones = await joinAll(browser, await roomPath(host), names);
   const an = phones[0]!;
-  await button(host, "Lock teams").click();
+  await lockTeams(host);
 
   // Only the next empty slot is offered.
   await expect(an.getByLabel("Name 1")).toBeVisible();
@@ -91,7 +96,7 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await submit(an, 1, "大雄");
   await an.getByLabel("Name 2").fill("胖虎");
 
-  await host.getByText("Game settings").click();
+  await button(host, "Game settings").click();
   await host.getByLabel("Names per person").fill("3");
   await button(host, "Save settings").click();
   await expect(an.getByText("up to 3")).toBeVisible();
