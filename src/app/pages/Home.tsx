@@ -4,7 +4,7 @@ import { catalog } from "../../constants/catalog.ts";
 import { Button, Card, ErrorNotice, Field, Friends, Page, Title } from "../components/ui.tsx";
 import { Corner } from "../components/RoomMenu.tsx";
 import { errorCodeOf, findRoom, wakeServer } from "../lib/api.ts";
-import { navigate } from "../lib/router.ts";
+import { enterRoom, navigate } from "../lib/router.ts";
 import { readGuest, readLatestGuest, readLatestHost } from "../lib/session.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
 import { text } from "../text.ts";
@@ -150,7 +150,7 @@ function ReturnToRoom() {
   if (!pin) return null;
   return (
     <Return>
-      <Button onClick={() => navigate(`/${hosted ? "host" : "r"}/${pin}`)}>
+      <Button onClick={() => enterRoom(`/${hosted ? "host" : "r"}/${pin}`)}>
         {text.home.returnTo(pin)}
       </Button>
     </Return>
@@ -169,7 +169,8 @@ export function Home() {
     setError(null);
     try {
       // Someone who is in already may return, even to a full room.
-      if (!readGuest(pin)?.joined) await findRoom(pin);
+      if (readGuest(pin)?.joined) return enterRoom(`/r/${pin}`);
+      await findRoom(pin);
       navigate(`/r/${pin}`);
     } catch (caught) {
       setError(errorCodeOf(caught));

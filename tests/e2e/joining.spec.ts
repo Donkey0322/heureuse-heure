@@ -166,7 +166,7 @@ test("a room that closes meanwhile does not cost the nickname", async ({
   await host.getByText("Menu").click();
   await host.getByRole("button", { name: "Close the room" }).click();
   await host.getByRole("button", { name: "Yes, close it" }).click();
-  await expect(host.getByRole("alert")).toContainText("This room has closed.");
+  await expect(host.getByLabel("Room code")).toBeVisible();
 
   await guest.getByRole("button", { name: "Join" }).click();
   await expect(guest.getByRole("alert")).toContainText("Room not found");
@@ -200,6 +200,39 @@ test("a short network loss covers nothing, and a long one loses nothing", async 
   await expect(room).toBeVisible({ timeout: 15_000 });
   await expect(picture).toBeHidden();
   await expect(host.getByLabel("Names per person")).toHaveValue("3");
+});
+
+test("someone can leave a room that never connects", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const guest = await openPhone(browser);
+  await guest.clock.install();
+  let silent = false;
+  await guest.routeWebSocket(/socket\.io/, (socket) => {
+    if (!silent) socket.connectToServer();
+  });
+  await guest.goto(path);
+  await enterNickname(guest, "小明");
+  const home = guest.getByRole("button", { name: "Back to home" });
+  await home.click();
+  silent = true;
+
+  // First behind the curtain, then on the page of a link.
+  for (const enter of [
+    () => guest.getByRole("button", { name: "Return to room" }).click(),
+    () => guest.goto(path),
+  ]) {
+    await enter();
+    await expect(guest.getByText("Connecting…")).toBeVisible();
+    await expect(home).toBeHidden();
+    await guest.clock.fastForward(10_000);
+    await home.click();
+    await expect(guest.getByLabel("Room code")).toBeVisible();
+    await expect(guest).toHaveURL("/");
+  }
 });
 
 test("one browser hosts several rooms, each at its own address", async ({

@@ -15,7 +15,7 @@ import {
 import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "../lib/api.ts";
 import { behindCurtain } from "../lib/curtain.ts";
-import { navigate } from "../lib/router.ts";
+import { enterRoom } from "../lib/router.ts";
 import { readLatestHost, saveHost, tokenForNewRoom } from "../lib/session.ts";
 import { text } from "../text.ts";
 
@@ -35,7 +35,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
         saveHost(room.pin, { token });
         return room.pin;
       });
-      navigate(`/host/${pin}`);
+      enterRoom(`/host/${pin}`);
     } catch (caught) {
       setError(errorCodeOf(caught));
       setBusy(false);
@@ -55,7 +55,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
       {latest && (
         <p>
           {text.newRoom.existing(latest)}{" "}
-          <Button onClick={() => navigate(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
+          <Button onClick={() => enterRoom(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
         </p>
       )}
       <Columns>

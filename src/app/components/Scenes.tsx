@@ -6,14 +6,20 @@ import {
   useSyncExternalStore,
 } from "react";
 import styled, { keyframes } from "styled-components";
-import { holdCurtain, readCurtain, SWEEP_MS, watchCurtain } from "../lib/curtain.ts";
+import {
+  holdCurtain,
+  leaveCurtain,
+  readCurtain,
+  SWEEP_MS,
+  watchCurtain,
+} from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import { text } from "../text.ts";
 import { look } from "./look.ts";
 import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
 
 const positions = {
-  trophy: "0 0", star: "50% 0", loading: "100% 0",
+  trophy: "0 0", star: "50% 0",
   lost: "0 100%", waiting: "50% 100%", offline: "100% 100%",
 };
 
@@ -63,32 +69,69 @@ const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 
 /** A connection usually takes less than this. */
 const QUICK_MS = 500;
+/** After this, someone may prefer to leave. */
+const STUCK_MS = 10_000;
+
+/** Becomes true when the component has been on screen this long. */
+function useLate(ms: number) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), ms);
+    return () => clearTimeout(timer);
+  }, [ms]);
+  return late;
+}
+
+/** The way out when a room does not connect. */
+function LateHomeButton() {
+  if (!useLate(STUCK_MS)) return null;
+  return (
+    <Button
+      onClick={() => {
+        leaveCurtain();
+        navigate("/");
+      }}
+    >
+      {text.backHome}
+    </Button>
+  );
+}
 
 const Loading = styled(Center)`
   animation: ${appear} .2s ease-out;
 `;
 
-export function Connection({ offline = false }: { offline?: boolean }) {
-  const [slow, setSlow] = useState(false);
-  useLayoutEffect(() => {
-    if (offline) return;
-    const timer = setTimeout(() => setSlow(true), QUICK_MS);
-    const release = holdCurtain();
-    return () => {
-      clearTimeout(timer);
-      release();
-    };
-  }, [offline]);
-  if (!offline && !slow) return null;
+const useCurtain = () =>
+  useSyncExternalStore(watchCurtain, readCurtain, readCurtain);
+
+/** Shown until a room answers for the first time. */
+export function Connecting() {
+  const slow = useLate(QUICK_MS);
+  // A closed curtain says the same already.
+  const uncovered = useCurtain() === "open";
+  useLayoutEffect(holdCurtain, []);
   return (
-    <Loading role="status">
-      <Art $scene={offline ? "offline" : "loading"} />
-      <Title>{offline ? text.disconnected : text.connecting}</Title>
-      {offline && text.reconnecting}
-      <Dots aria-hidden="true"><i /><i /><i /></Dots>
-    </Loading>
+    <>
+      {slow && uncovered && (
+        <Loading>
+          <Art $scene="star" />
+          <Title role="status">{text.connecting}</Title>
+          <Dots aria-hidden="true"><i /><i /><i /></Dots>
+          <LateHomeButton />
+        </Loading>
+      )}
+    </>
   );
 }
+
+const Disconnected = () => (
+  <Loading role="status">
+    <Art $scene="offline" />
+    <Title>{text.disconnected}</Title>
+    {text.reconnecting}
+    <Dots aria-hidden="true"><i /><i /><i /></Dots>
+  </Loading>
+);
 
 const sweepIn = keyframes`from { transform: translate(105%, 10%) rotate(-12deg); }`;
 const sweepOut = keyframes`to { transform: translate(-105%, -10%) rotate(-12deg); }`;
@@ -126,20 +169,25 @@ const Wait = styled.div`
     white-space: nowrap;
     animation: ${appear} .3s ease-out 1.4s both;
   }
+  p { font-weight: 700; }
+  button { margin-top: 1.4rem; }
+  /* Leaves room for the words on a phone held sideways. */
+  @media (max-height: 30rem) { translate: 0 -4.5rem; }
 `;
 
 /** Covers one page while it changes into the next. */
 export function Curtain() {
-  const curtain = useSyncExternalStore(watchCurtain, readCurtain, readCurtain);
+  const curtain = useCurtain();
   if (curtain === "open") return null;
   return (
     <Cover $opening={curtain === "opening"}>
       <div>
         <Wait>
           <Art $scene="star" />
-          <div role="status">
-            <Title as="p">{text.connecting}</Title>
+          <div>
+            <Title as="p" role="status">{text.connecting}</Title>
             <Dots aria-hidden="true"><i /><i /><i /></Dots>
+            <LateHomeButton />
           </div>
         </Wait>
       </div>
@@ -167,6 +215,8 @@ const OfflineBadge = styled.div`
 
 /** Changing between Wi-Fi and mobile data usually takes less than this. */
 const PATIENCE_MS = 3000;
+/** Long enough to be read, even when the connection returns at once. */
+const READABLE_MS = 1000;
 
 type RoomConnectionProps = {
   online: boolean;
@@ -177,20 +227,21 @@ type RoomConnectionProps = {
 
 /** Covers a room only when its connection stays away between turns. */
 export function RoomConnection({ online, playing, children }: RoomConnectionProps) {
-  const [lost, setLost] = useState(false);
+  const [lostAt, setLostAt] = useState<number | null>(null);
+  const lost = lostAt !== null && !playing;
   useEffect(() => {
-    if (online || playing) return;
-    const timer = setTimeout(() => setLost(true), PATIENCE_MS);
-    return () => {
-      clearTimeout(timer);
-      setLost(false);
-    };
-  }, [online, playing]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (online && lostAt !== null) {
+      timer = setTimeout(() => setLostAt(null), lostAt + READABLE_MS - Date.now());
+    } else if (!online && !playing && lostAt === null) {
+      timer = setTimeout(() => setLostAt(Date.now()), PATIENCE_MS);
+    }
+    return () => clearTimeout(timer);
+  }, [online, playing, lostAt]);
   return (
     <>
-      {!online && (lost
-        ? <Connection offline />
-        : <OfflineBadge role="status">{text.offline}</OfflineBadge>)}
+      {lost && <Disconnected />}
+      {!lost && !online && <OfflineBadge role="status">{text.offline}</OfflineBadge>}
       {/* Hidden rather than removed, so that unsent text survives. */}
       <div hidden={lost}>{children}</div>
     </>

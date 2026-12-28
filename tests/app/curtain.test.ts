@@ -48,6 +48,22 @@ it("opens again after a failure", async () => {
   expect(readCurtain()).toBe("open");
 });
 
+it("lets someone leave, whatever the unfinished work does later", async () => {
+  const { behindCurtain, leaveCurtain, readCurtain } = await load();
+  let answer = () => {};
+  const work = new Promise<void>((resolve) => (answer = resolve));
+  const left = expect(behindCurtain(() => work)).rejects.toThrow("Left");
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(readCurtain()).toBe("closed");
+  leaveCurtain();
+  await left;
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(readCurtain()).toBe("open");
+  answer();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(readCurtain()).toBe("open");
+});
+
 it("does not move for people who asked for less motion", async () => {
   reduceMotion(true);
   const { behindCurtain, readCurtain } = await load();

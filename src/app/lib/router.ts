@@ -4,15 +4,18 @@ import { behindCurtain } from "./curtain.ts";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
-/** Goes to another page behind the curtain. */
+/** Changes the page at once. Only waiting for the server takes a curtain. */
 export function navigate(path: string) {
-  void behindCurtain(() => undefined).then(() => {
-    // Pressing Enter twice asks for the same page twice.
-    if (path === window.location.pathname) return;
-    window.history.pushState(null, "", path);
-    window.scrollTo(0, 0);
-    notify();
-  });
+  // Pressing Enter twice asks for the same page twice.
+  if (path === window.location.pathname) return;
+  window.history.pushState(null, "", path);
+  window.scrollTo(0, 0);
+  notify();
+}
+
+/** Goes to a room, behind the curtain because it has to connect first. */
+export function enterRoom(path: string) {
+  void behindCurtain(() => undefined).then(() => navigate(path));
 }
 
 /** Changes the address at once and keeps the old one out of the history. */

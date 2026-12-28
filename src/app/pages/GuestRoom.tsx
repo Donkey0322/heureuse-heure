@@ -1,4 +1,4 @@
-import { Connection, Problem, Puppy, RoomConnection } from "../components/Scenes.tsx";
+import { Connecting, Problem, Puppy, RoomConnection } from "../components/Scenes.tsx";
 import styled from "styled-components";
 import { type FormEvent, useEffect, useState } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
@@ -10,7 +10,7 @@ import { HomeButton } from "../components/RoomMenu.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, findRoom, joinRoom } from "../lib/api.ts";
 import { behindCurtain } from "../lib/curtain.ts";
-import { navigate } from "../lib/router.ts";
+import { enterRoom, navigate } from "../lib/router.ts";
 import {
   clearGuest,
   type GuestSession,
@@ -58,7 +58,7 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
     setBusy(true);
     setError(null);
     if (pin !== original && readGuest(pin)?.joined) {
-      navigate(`/r/${pin}`);
+      enterRoom(`/r/${pin}`);
       return;
     }
     // Reuse the token of an attempt whose answer was lost.
@@ -72,7 +72,7 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
         saveGuest(pin, joined);
       });
       if (pin === original) onJoined(joined);
-      else navigate(`/r/${pin}`);
+      else enterRoom(`/r/${pin}`);
     } catch (caught) {
       const code = errorCodeOf(caught);
       // The token belongs to an older room that had the same PIN.
@@ -154,7 +154,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
   if (!snapshot) {
     return (
       <Page>
-        <Connection />
+        <Connecting />
       </Page>
     );
   }

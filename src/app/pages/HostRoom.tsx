@@ -1,4 +1,4 @@
-import { Connection, Problem, RoomConnection } from "../components/Scenes.tsx";
+import { Connecting, Problem, RoomConnection } from "../components/Scenes.tsx";
 import { useEffect, useState } from "react";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import { JoinCard } from "../components/JoinCard.tsx";
@@ -33,7 +33,7 @@ function Room({ pin, token }: { pin: string; token: string }) {
     return (
       <Page>
         <LargeText />
-        <Connection />
+        <Connecting />
       </Page>
     );
   }

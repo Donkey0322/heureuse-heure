@@ -2,6 +2,7 @@ import { useState } from "react";
 import styled from "styled-components";
 import type { ErrorCode } from "../../types/protocol.ts";
 import { closeRoom, errorCodeOf } from "../lib/api.ts";
+import { behindCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import { clearHost } from "../lib/session.ts";
 import { text } from "../text.ts";
@@ -70,7 +71,9 @@ export function HostMenu({ pin, token }: { pin: string; token: string }) {
     setBusy(true);
     setError(null);
     try {
-      await closeRoom({ token });
+      // Cover the page first, or it shows a closed room for a moment.
+      await behindCurtain(() => undefined);
+      await behindCurtain(() => closeRoom({ token }));
       clearHost(pin);
       goHome();
     } catch (caught) {

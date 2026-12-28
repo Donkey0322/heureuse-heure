@@ -12,6 +12,8 @@ let holds = 0;
 let closedAt = 0;
 let closing = Promise.resolve();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** Ways to give up the work that is still running behind the curtain. */
+const pending = new Set<(reason: Error) => void>();
 const listeners = new Set<() => void>();
 
 export const readCurtain = () => curtain;
@@ -72,10 +74,19 @@ export function holdCurtain() {
 export async function behindCurtain<T>(work: () => Promise<T> | T): Promise<T> {
   const release = holdCurtain();
   const covered = close();
+  let giveUp: (reason: Error) => void = () => {};
+  const left = new Promise<never>((_, reject) => (giveUp = reject));
+  pending.add(giveUp);
   try {
-    return await work();
+    return await Promise.race([work(), left]);
   } finally {
+    pending.delete(giveUp);
     await covered;
     release();
   }
+}
+
+/** Fails all work behind the curtain, so that it cannot change the page later. */
+export function leaveCurtain() {
+  pending.forEach((giveUp) => giveUp(new Error("Left while waiting")));
 }
