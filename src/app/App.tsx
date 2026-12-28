@@ -19,6 +19,7 @@ export default function App() {
       "/tidying-up.webp",
       "/swimming-fish.webp",
       "/rule-icons.webp",
+      "/team-icons.webp",
     ]) {
       new Image().src = picture;
     }

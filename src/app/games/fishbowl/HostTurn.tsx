@@ -14,7 +14,8 @@ import { Bowl, FULL } from "./NameBowl.tsx";
 import { nicknameOf } from "./participants.ts";
 import { Clock, RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
-import { teamColors, teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamColors, teamFills } from "./teams.ts";
 import { urgentColor, useSecondsLeft, wayOf } from "./useSecondsLeft.ts";
 
 const Who = styled.p`
@@ -225,7 +226,7 @@ export function HostTurn({ snapshot, turn, serverNow }: Props) {
         <Peeking>
           <MainCard>
             <h2 style={{ background: teamFills[turn.team] }}>
-              <span aria-hidden="true">{teamIcons[turn.team]}</span>{" "}
+              <TeamIcon team={turn.team} />{" "}
               {text.play.shout(text.teamNames[turn.team]!)}
             </h2>
             <Who

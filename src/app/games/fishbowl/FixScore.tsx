@@ -13,7 +13,8 @@ import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
 import { Sticker } from "./Sticker.tsx";
-import { teamFills, teamIcons, teamTints } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills, teamTints } from "./teams.ts";
 
 const Name = styled(PlainButton)`
   display: flex;
@@ -132,7 +133,7 @@ export function FixScore({ turnId, team, guesses, finished, send }: Props) {
       title={text.result.fixTitle}
       width={54}
       color={teamFills[team]!}
-      icon={teamIcons[team]!}
+      icon={<TeamIcon team={team} />}
       sticker={
         <Points key={points}>
           <strong>{points}</strong> <small>{text.result.points(points)}</small>

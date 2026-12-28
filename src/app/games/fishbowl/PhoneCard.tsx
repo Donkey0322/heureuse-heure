@@ -10,7 +10,8 @@ import { text } from "@/app/text.ts";
 import { bounce } from "./bounce.ts";
 import { Crown } from "./Crown.tsx";
 import { sideways, Top } from "./PhoneTurn.tsx";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 
 /** The parts of a phone's page that says one thing at a glance. */
 
@@ -232,9 +233,6 @@ const Crowned = styled(Crown)`
     left: 0.3rem;
     width: 2.5rem;
   }
-  path {
-    fill: #ffd235;
-  }
 `;
 
 const Rounds = styled.div`
@@ -336,7 +334,7 @@ export function ScoreBar({ snapshot: { me, view }, winners }: ScoreBarProps) {
         >
           {winners?.includes(team) && <Crowned />}
           <Badge aria-hidden="true" style={{ background: teamFills[team] }}>
-            {teamIcons[team]}
+            <TeamIcon team={team} />
           </Badge>
           <div>
             {text.teamNames[team]}

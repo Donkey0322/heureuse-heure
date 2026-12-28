@@ -19,7 +19,8 @@ import { HostReady } from "./HostReady.tsx";
 import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundOver } from "./RoundOver.tsx";
-import { teamFills, teamIcons, teamTints } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills, teamTints } from "./teams.ts";
 
 const Again = styled(Button)`
   min-height: 3.6rem;
@@ -55,7 +56,7 @@ function ReplaceClueGiver({
       title={text.play.replaceTitle}
       width={48}
       color={teamFills[next.team]!}
-      icon={teamIcons[next.team]!}
+      icon={<TeamIcon team={next.team} />}
     >
       <Question>
         <p>{text.play.replaceHint(absent)}</p>

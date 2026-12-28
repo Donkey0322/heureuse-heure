@@ -17,7 +17,8 @@ import { text } from "@/app/text.ts";
 import { Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { NameBowl } from "./NameBowl.tsx";
 import { nicknameOf } from "./participants.ts";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 
 const OnPhone = styled.p`
   && {
@@ -194,7 +195,7 @@ export function HostCollecting({ snapshot, send, unsaved, settings }: Props) {
             $layout={layout}
           >
             <h2>
-              <span aria-hidden="true">{teamIcons[index]}</span>
+              <TeamIcon team={index} />
               {text.teamNames[index]}
             </h2>
             <ul>

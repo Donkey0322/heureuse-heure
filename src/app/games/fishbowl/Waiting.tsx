@@ -23,7 +23,8 @@ import {
   ScoreBar,
 } from "./PhoneCard.tsx";
 import { Countdown, sideways } from "./PhoneTurn.tsx";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 import { useSecondsLeft } from "./useSecondsLeft.ts";
 
 /** The phone of everyone who is not giving clues at the moment. */
@@ -115,7 +116,7 @@ function LastTurn({ turn, round }: { turn: TurnView | null; round: number }) {
         <strong>{text.result.roundOver(turn.round + 1)}</strong>
       )}
       <span>
-        <span aria-hidden="true">{teamIcons[turn.team]}</span>{" "}
+        <TeamIcon team={turn.team} />{" "}
         {text.result.earned(text.teamNames[turn.team]!, turn.points)}
       </span>
     </News>

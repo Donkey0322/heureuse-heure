@@ -14,7 +14,8 @@ import { nicknameOf } from "./participants.ts";
 import { Picture, TipPicture } from "./RulePicture.tsx";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
-import { teamColors, teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamColors, teamFills } from "./teams.ts";
 
 const Next = styled(MainCard)`
   animation: ${bounce} 0.5s ease-out;
@@ -73,7 +74,7 @@ export function HostReady({ snapshot, next, children }: Props) {
         <Peeking>
           <Next key={next.performerId}>
             <h2 style={{ background: teamFills[next.team] }}>
-              <span aria-hidden="true">{teamIcons[next.team]}</span>{" "}
+              <TeamIcon team={next.team} />{" "}
               {text.play.youGuess(text.teamNames[next.team]!)}
             </h2>
             <Name

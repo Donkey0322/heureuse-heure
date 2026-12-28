@@ -17,13 +17,8 @@ import { text } from "@/app/text.ts";
 
 import { Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
-import {
-  placeGuests,
-  switchTeam,
-  teamFills,
-  teamIcons,
-  teamTints,
-} from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { placeGuests, switchTeam, teamFills, teamTints } from "./teams.ts";
 
 const Cards = styled.div`
   display: grid;
@@ -179,7 +174,7 @@ export function HostLobby({
             $layout={layout}
           >
             <h2>
-              <span aria-hidden="true">{teamIcons[index]}</span>
+              <TeamIcon team={index} />
               {text.teamNames[index]}
               <small>{team.length}</small>
             </h2>
@@ -229,8 +224,7 @@ export function HostLobby({
                     style={{ background: teamTints[index] }}
                   >
                     <h3>
-                      <span aria-hidden="true">{teamIcons[index]}</span>{" "}
-                      {text.teamNames[index]}
+                      <TeamIcon team={index} /> {text.teamNames[index]}
                     </h3>
                     <Names $count={largest}>
                       {team.map((id) => (

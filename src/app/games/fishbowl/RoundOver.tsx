@@ -8,7 +8,8 @@ import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
 import { Score, Team } from "./TeamBoard.tsx";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 
 /** Long enough to enjoy, and over before the next player is ready. */
 const SHOW_MS = 4000;
@@ -184,8 +185,7 @@ export function RoundOver({ view, round, onDone }: Props) {
           $playing={false}
         >
           <h2>
-            <span aria-hidden="true">{teamIcons[team]}</span>{" "}
-            {text.teamNames[team]}
+            <TeamIcon team={team} /> {text.teamNames[team]}
           </h2>
           <Score role="status">
             {risen ? <Rise>{total}</Rise> : total - points}

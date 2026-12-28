@@ -62,6 +62,10 @@ const artwork = new Map([
     "8a5f4f236b40131e3ad84d669431008c5a80e0afdb5742273cb89ff090317cda",
   ],
   [
+    "team-icons.webp",
+    "60ea30186064c73f010f0a2c6ae556711a87f065ac3fb6f7951f4fa3c3674468",
+  ],
+  [
     "swimming-fish.webp",
     "8b5e50c0e136f89aa1e37bc3cf1ddc91177912ec598db299e6a1bf6a438cb731",
   ],

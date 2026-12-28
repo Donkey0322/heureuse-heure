@@ -9,9 +9,6 @@ export const teamTints = teamFills.map(
   (color) => `color-mix(in srgb, ${color} 38%, white)`
 );
 
-/** Beside the color, for people who cannot tell the colors apart. */
-export const teamIcons = ["★", "☁"] as const;
-
 /** Keeps everyone where they are, and adds newcomers to the smaller team. */
 export function placeGuests(
   teams: readonly string[][],

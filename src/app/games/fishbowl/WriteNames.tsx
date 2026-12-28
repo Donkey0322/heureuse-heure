@@ -17,7 +17,8 @@ import { nicknameOf } from "./participants.ts";
 import { Facts, Frame, Inside, Role, Scene } from "./PhoneCard.tsx";
 import { sideways } from "./PhoneTurn.tsx";
 import { Sticker } from "./Sticker.tsx";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 
 /** The phone of a player while everyone fills the bowl. */
 
@@ -311,8 +312,7 @@ export function WriteNames({ snapshot, send }: Props) {
         fill={teamFills[team]}
         title={
           <>
-            <span aria-hidden="true">{teamIcons[team]}</span>{" "}
-            {text.teamNames[team]}{" "}
+            <TeamIcon team={team} /> {text.teamNames[team]}{" "}
             <Teammates>· {text.collecting.teammates(teammates)}</Teammates>
           </>
         }

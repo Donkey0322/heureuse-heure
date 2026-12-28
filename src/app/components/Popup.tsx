@@ -139,7 +139,7 @@ type Props = {
   /** Behind the title. */
   color?: string;
   /** Before the title. */
-  icon?: string;
+  icon?: ReactNode;
   /** Stands out over a corner. */
   sticker?: ReactNode;
   /** For something to type in. */
@@ -203,8 +203,7 @@ export function Popup({
         <Frame>
           <h2 style={{ background: color }}>
             <span>
-              {icon && <span aria-hidden="true">{icon} </span>}
-              {title}
+              {icon} {title}
             </span>
           </h2>
           <Inside>

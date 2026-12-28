@@ -4,7 +4,7 @@ import type { Rejected } from "@/types/protocol.ts";
 
 import { text } from "@/app/text.ts";
 
-import { burst } from "./burst.ts";
+import { Stamp } from "./Stamp.tsx";
 
 const nudge = keyframes`
   25%, 75% { transform: translateX(-4px); }
@@ -20,7 +20,7 @@ const oneLine = css`
     column-gap: 0.6rem;
     padding-block: 0.4rem 0.45rem;
   }
-  && svg {
+  && ${Stamp} {
     width: 2.6rem;
   }
 `;
@@ -44,12 +44,11 @@ const Slip = styled.div<{ $large: boolean; $flat: boolean }>`
   /* Makes up for the sticker, which hangs over the side. */
   translate: 0.45rem;
   animation: ${nudge} 0.32s ease-out;
-  && svg {
+  && ${Stamp} {
     position: absolute;
     top: 50%;
     left: -1.15rem;
     width: 3.1rem;
-    height: auto;
     translate: 0 -50%;
     rotate: -10deg;
   }
@@ -69,7 +68,7 @@ const Slip = styled.div<{ $large: boolean; $flat: boolean }>`
       @media (min-width: 60rem) and (min-height: 35rem) {
         padding: 0.7rem 1.8rem 0.75rem 3.2rem;
         font-size: 1.3rem;
-        && svg {
+        && ${Stamp} {
           left: -1.5rem;
           width: 4.2rem;
         }
@@ -86,8 +85,6 @@ const Slip = styled.div<{ $large: boolean; $flat: boolean }>`
       }
     `}
 `;
-
-const star = burst(12);
 
 type Props = {
   /** What went wrong. */
@@ -109,21 +106,7 @@ export const ErrorNotice = ({
   className,
 }: Props) => (
   <Slip role="alert" $large={large} $flat={flat} className={className}>
-    <svg aria-hidden="true" viewBox="-64 -64 128 128">
-      <polygon
-        points={star}
-        fill="#d3265f"
-        stroke="var(--ink)"
-        strokeWidth={7}
-        strokeLinejoin="round"
-      />
-      <path
-        d="M0-28V6M0 27v.5"
-        stroke="#fff"
-        strokeWidth={14}
-        strokeLinecap="round"
-      />
-    </svg>
+    <Stamp $picture="alert" />
     <strong>{title}</strong> <span>{hint}</span>
   </Slip>
 );

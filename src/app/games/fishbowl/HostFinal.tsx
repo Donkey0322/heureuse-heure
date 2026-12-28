@@ -12,7 +12,8 @@ import { Crown } from "./Crown.tsx";
 import { Heading, Screen } from "./HostScreen.tsx";
 import { nicknameOf, winnersOf } from "./participants.ts";
 import { Rays } from "./RoundOver.tsx";
-import { teamFills, teamIcons } from "./teams.ts";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills } from "./teams.ts";
 
 /** The end of a match on the big screen: a stage for the winners. */
 
@@ -143,9 +144,6 @@ const Prize = styled(Crown)`
     rotate: 26deg;
     animation-delay: 0.95s;
   }
-  path {
-    fill: #ffd235;
-  }
 `;
 
 const Members = styled.ul<{ $small: boolean }>`
@@ -274,8 +272,7 @@ export function HostFinal({ snapshot, playAgain, fixScore }: Props) {
           const best = ranks?.[team] === 1;
           const name = (
             <h2 style={best ? undefined : { background: teamFills[team] }}>
-              <span aria-hidden="true">{teamIcons[team]}</span>{" "}
-              {text.teamNames[team]}
+              <TeamIcon team={team} /> {text.teamNames[team]}
             </h2>
           );
           const points = (
