@@ -84,7 +84,14 @@ export const text = {
   },
 
   newRoom: {
-    equipment: "You need",
+    description:
+      "Write down famous names in secret. Guess the same names in three rounds!",
+    equipment: "One phone each · A computer or TV for scores",
+    names: "Names per person",
+    nameStep: "1 name",
+    timeStep: "5 seconds",
+    decrease: (unit: string) => `Remove ${unit}`,
+    increase: (unit: string) => `Add ${unit}`,
     existing: (pin: string) => `Last room · ${pin}`,
     returnToRoom: "Return",
     opening: "Opening…",

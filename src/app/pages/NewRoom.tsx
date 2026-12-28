@@ -10,9 +10,7 @@ import { Problem } from "@/app/components/Scenes.tsx";
 import {
   Button,
   Card,
-  Columns,
   ErrorNotice,
-  LargeText,
   Page,
   Title,
 } from "@/app/components/ui.tsx";
@@ -27,6 +25,123 @@ import {
 } from "@/app/lib/session.ts";
 import { text } from "@/app/text.ts";
 
+const Layout = styled.div`
+  display: grid;
+  align-items: center;
+  gap: 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 61.25rem;
+  min-height: calc(100svh - max(1rem, 3vh) - 1.5rem);
+  margin: auto;
+  @media (max-width: 75rem) {
+    min-height: calc(100svh - 6rem);
+  }
+  @media (max-width: 59rem) {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 1.25rem;
+    max-width: 29rem;
+    font-size: 1rem;
+  }
+`;
+
+const Intro = styled(Card)`
+  overflow: hidden;
+  padding: 0 0 1.5rem;
+  text-align: center;
+  border-radius: 1.8rem;
+  &::before {
+    content: "";
+    display: block;
+    aspect-ratio: 2;
+    background: url(/covers.webp) center top / 100% auto no-repeat;
+    border-bottom: var(--edge);
+    margin-bottom: 0.5rem;
+  }
+  h1 {
+    font-size: 3.5rem;
+    letter-spacing: -0.03em;
+  }
+  p {
+    padding: 0 1rem;
+  }
+  strong {
+    font-weight: 600;
+  }
+  @media (max-width: 59rem) {
+    padding-bottom: 0.9rem;
+    &::before {
+      aspect-ratio: 2.28;
+      margin-bottom: 0.25rem;
+    }
+    h1 {
+      font-size: 2.25rem;
+    }
+  }
+`;
+
+const Rounds = styled.ol`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  font-weight: 600;
+  li {
+    display: flex;
+    align-items: center;
+  }
+  li + li::before {
+    content: "→";
+    margin: 0 0.4rem;
+  }
+  span {
+    padding: 0.5rem 0.75rem;
+    background: #ffd1dc;
+    border-radius: 0.75rem;
+  }
+  li:nth-child(2) span {
+    background: var(--lilac);
+  }
+  li:last-child span {
+    background: var(--mint);
+  }
+  @media (max-width: 59rem) {
+    font-size: clamp(0.78rem, 3.6vw, 0.95rem);
+    margin-top: 0.85rem;
+    li + li::before {
+      margin: 0 0.2rem;
+    }
+    span {
+      padding: 0.45rem 2vw;
+    }
+  }
+`;
+
+const Options = styled(Card)`
+  padding: 1.75rem;
+  border-radius: 1.8rem;
+  h2 {
+    font-size: 2.1rem;
+  }
+  button[type="submit"] {
+    width: 100%;
+    font-size: 1.5rem;
+    padding: 0.8rem;
+  }
+  @media (max-width: 59rem) {
+    padding: 1rem;
+    h2 {
+      font-size: 1.55rem;
+    }
+    button[type="submit"] {
+      font-size: 1.3rem;
+      padding: 0.55rem;
+    }
+  }
+`;
+
 const LastRoom = styled(Button)`
   width: 100%;
   display: flex;
@@ -34,8 +149,13 @@ const LastRoom = styled(Button)`
   gap: 0.55rem;
   padding: 0.35rem 0.8rem;
   background: var(--lilac);
-  font-size: 1rem;
+  margin-bottom: 1.4rem;
+  font-size: 1.22rem;
   text-align: left;
+  @media (max-width: 59rem) {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
   font-weight: 600;
   &::before {
     content: "";
@@ -78,38 +198,48 @@ export function NewRoom({ gameId }: { gameId: string }) {
     }
   };
 
-  if (!game) return <Problem message={text.error("GAME_UNAVAILABLE")} />;
+  if (!game?.available)
+    return <Problem message={text.error("GAME_UNAVAILABLE")} />;
 
   return (
-    <Page>
-      <LargeText />
-      <Title>{game.title}</Title>
-      <p>{game.description}</p>
-      <p style={{ textAlign: "center" }}>
-        {text.newRoom.equipment}: {game.equipment}
-      </p>
-      {latest && (
-        <LastRoom
-          disabled={busy}
-          aria-label={text.home.returnTo(latest)}
-          onClick={() => enterRoom(`/host/${latest}`)}
-        >
-          {text.newRoom.existing(latest)}
-          <span>{text.newRoom.returnToRoom} →</span>
-        </LastRoom>
-      )}
-      <Columns>
-        <Card>
-          <h2>{text.settings.title}</h2>
-          <SettingsForm
-            submitLabel={text.newRoom.open}
-            busyLabel={text.newRoom.opening}
-            busy={busy}
-            onSubmit={(settings) => void create(settings)}
-          />
-          {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
-        </Card>
-      </Columns>
+    <Page wide>
+      <Layout>
+        <Intro>
+          <Title>{game.title}</Title>
+          <strong>{game.players}</strong>
+          <p>{text.newRoom.description}</p>
+          <Rounds>
+            {text.rounds.map(({ name }) => (
+              <li key={name}>
+                <span>{name}</span>
+              </li>
+            ))}
+          </Rounds>
+        </Intro>
+        <div>
+          {latest && (
+            <LastRoom
+              disabled={busy}
+              aria-label={text.home.returnTo(latest)}
+              onClick={() => enterRoom(`/host/${latest}`)}
+            >
+              {text.newRoom.existing(latest)}
+              <span>{text.newRoom.returnToRoom} →</span>
+            </LastRoom>
+          )}
+          <Options>
+            <h2>{text.settings.title}</h2>
+            <SettingsForm
+              setup
+              submitLabel={text.newRoom.open}
+              busyLabel={text.newRoom.opening}
+              busy={busy}
+              onSubmit={(settings) => void create(settings)}
+            />
+            {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+          </Options>
+        </div>
+      </Layout>
     </Page>
   );
 }
