@@ -42,7 +42,6 @@ Keep this order. The version on `main` before Fishbowl bundles every local photo
 2. Create the branch `production` from that `main` and push it.
 3. In **Settings > Actions > General**, turn on **Allow GitHub Actions to create and approve pull requests**.
 4. In **Settings > Rules > Rulesets**, block deletion and force pushes on `main` and `production`. On `production`, also require a pull request and allow only merge commits. Do not require the Verify check there, because it does not run on release PRs. Leave direct pushes to `main` possible, because the release workflow commits the version there.
-5. Do not push to the old branch `donkey` after connecting Vercel. It still contains the version with the photos.
 
 ### 2. Staging API
 
