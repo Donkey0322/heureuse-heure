@@ -217,19 +217,24 @@ export const text = {
 
   play: {
     round: (n: number, total: number) => `Round ${n} of ${total}`,
-    left: (left: number, total: number) => `${left} of ${total} names left`,
     secondsLeft: "Seconds left",
     timeUp: "Time is up!",
     score: "Score",
     you: "you",
-    byRound: (scores: number[]) => `By round: ${scores.join(" + ")}`,
     givesClues: "gives the clues",
-    guessing: (team: string) => `${team} is guessing`,
-    yourTeamGuesses: "Your team is guessing. Shout your answers!",
+    yourTeam: "your team",
+    takeTurns: "Your team takes turns giving clues",
+    shoutNow: "Shout your guesses!",
+    quiet: "Shh…",
     otherTeamGuesses: (team: string) =>
       `${team} is guessing. Do not help them!`,
-    noPhone: "You do not need your phone now.",
+    youAreNext: "You give clues next!",
+    getReady: "Get ready to guess!",
+    waitingForClues: (name: string) =>
+      `${name} gives the clues. Waiting for the clock…`,
     watching: "You are watching this game. You can play in the next one.",
+    youWatch: "You are watching",
+    nextGame: "You can play in the next game",
     nextTeam: (team: string) => `${team} is next`,
     waitingForStart: (name: string) =>
       `${name} starts the clock on their phone.`,
@@ -242,8 +247,8 @@ export const text = {
     replaceTitle: "Who gives the clues instead?",
 
     yourTurn: "Your turn to give clues",
-    howToStart:
-      "Hide your screen from the others. You see one name at a time, and the clock starts at once.",
+    yourTurnNow: (name: string) => `Your turn, ${name}!`,
+    howToStart: "Hide your screen from the others. The clock starts at once.",
     start: "Start the clock",
     guessed: "Guessed",
     skip: "Skip for now",

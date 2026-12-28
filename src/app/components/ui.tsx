@@ -102,7 +102,7 @@ export const LargeText = createGlobalStyle`
   html { font-size: clamp(16px, min(1.4vw, 2.25vh), 48px); }
 `;
 
-const Navigation = styled.nav`
+const Navigation = styled.nav<{ $beside: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -118,6 +118,14 @@ const Navigation = styled.nav`
     display: block;
     width: max(44px, 2.8rem);
   }
+  ${({ $beside }) =>
+    $beside &&
+    `
+    position: absolute;
+    inset: calc(clamp(1rem, 3vh, 3rem) - 0.5rem) 4vw auto;
+    z-index: 6;
+    margin: 0;
+  `}
   @media (min-width: 75rem) {
     position: absolute;
     inset: 1rem 2vw auto;
@@ -136,6 +144,8 @@ type PageProps = {
   action?: ReactNode;
   /** Leaves out the way home and the action. */
   bare?: boolean;
+  /** Puts the way home beside a short heading, also where space is scarce. */
+  beside?: boolean;
 };
 
 export const Page = ({
@@ -143,10 +153,11 @@ export const Page = ({
   wide = false,
   action,
   bare = false,
+  beside = false,
 }: PageProps) => (
   <Background>
     {!bare && (
-      <Navigation>
+      <Navigation $beside={beside}>
         <a
           href="/"
           aria-label={text.backHome}

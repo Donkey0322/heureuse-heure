@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { GuestSession } from "@/app/lib/session.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
@@ -23,6 +23,12 @@ function Room({ pin, session, onLeave }: RoomProps) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(
     session.token
   );
+  useEffect(() => {
+    // A turn starts at once, with no time left to load its pictures.
+    for (const picture of ["/cheer.webp", "/swimming-fish.webp"]) {
+      new Image().src = picture;
+    }
+  }, []);
 
   if (closed) {
     return (
@@ -47,16 +53,15 @@ function Room({ pin, session, onLeave }: RoomProps) {
     );
   }
 
+  const { phase, secret } = snapshot.view;
   return (
     <Page
-      wide={snapshot.view.phase === "FINISHED" || snapshot.view.secret !== null}
+      wide={phase !== "LOBBY" && phase !== "COLLECTING"}
+      beside={phase === "WAITING" || phase === "ACTIVE"}
       // Keep the way home from a clue giver's hurried thumb.
-      bare={snapshot.view.secret !== null}
+      bare={secret !== null}
     >
-      <RoomConnection
-        online={online}
-        playing={snapshot.view.phase === "ACTIVE"}
-      >
+      <RoomConnection online={online} playing={phase === "ACTIVE"}>
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
       </RoomConnection>
     </Page>

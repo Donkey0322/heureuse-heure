@@ -7,13 +7,12 @@ import { Art } from "@/app/components/Scenes.tsx";
 import { Card, Columns, StatusNotice, Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
-import { GiveClues, StartTurn } from "./ClueGiver.tsx";
+import { GiveClues } from "./ClueGiver.tsx";
 import { FinalResult } from "./FinalResult.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
-import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
-import { TeamBoard } from "./TeamBoard.tsx";
 import { teamFills, teamIcons } from "./teams.ts";
+import { Waiting } from "./Waiting.tsx";
 
 const Standby = styled.header`
   display: flex;
@@ -38,17 +37,6 @@ const Standby = styled.header`
   }
   @media (max-width: 38rem) {
     flex-direction: column;
-  }
-`;
-
-const LookUp = styled.div`
-  text-align: center;
-  font-size: 1.4rem;
-  font-weight: 700;
-  img {
-    display: block;
-    height: 13svh;
-    margin: 0.5rem auto;
   }
 `;
 
@@ -190,11 +178,8 @@ function Collecting({ snapshot, send }: StepProps) {
 }
 
 function Playing({ snapshot, send, serverNow }: Props) {
-  const { me, view } = snapshot;
-  const { next, secret, turn } = view;
-  const watching = !view.teams.flat().includes(me.id);
-
-  if (turn && secret && view.phase === "ACTIVE") {
+  const { phase, secret, turn } = snapshot.view;
+  if (turn && secret && phase === "ACTIVE") {
     return (
       <GiveClues
         key={turn.id}
@@ -205,32 +190,7 @@ function Playing({ snapshot, send, serverNow }: Props) {
       />
     );
   }
-  return (
-    <>
-      <RoundHeading snapshot={snapshot} />
-      {view.phase === "ACTIVE" && !watching && (
-        <LookUp>
-          <img src="/cheer.webp" alt="" />
-          {text.play.noPhone}
-        </LookUp>
-      )}
-      {watching && <StatusNotice>{text.play.watching}</StatusNotice>}
-      <div style={{ marginTop: "1rem" }}>
-        {next?.performerId === me.id ? (
-          <>
-            <TurnResult snapshot={snapshot} />
-            <StartTurn key={view.version} version={view.version} send={send} />
-          </>
-        ) : (
-          <Stage snapshot={snapshot} serverNow={serverNow} />
-        )}
-      </div>
-      {turn?.performerId === me.id && next && (
-        <p style={{ textAlign: "center" }}>{text.result.askHost}</p>
-      )}
-      <TeamBoard snapshot={snapshot} />
-    </>
-  );
+  return <Waiting snapshot={snapshot} send={send} serverNow={serverNow} />;
 }
 
 export function GuestView({ snapshot, send, serverNow }: Props) {

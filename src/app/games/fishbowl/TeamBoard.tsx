@@ -187,15 +187,6 @@ export const Team = styled.section<{ $color: string; $playing: boolean }>`
   }
 `;
 
-/** One line, however many points there are, so that both cards line up. */
-const ByRound = styled.small<{ $characters: number }>`
-  display: block;
-  margin: 0 -0.5rem;
-  color: #63475d;
-  white-space: nowrap;
-  font-size: min(0.83rem, calc(205cqw / ${({ $characters }) => $characters}));
-`;
-
 export const Score = styled.div`
   white-space: nowrap;
   font-size: min(49cqw, var(--score-size, 6rem));
@@ -259,41 +250,23 @@ const RoundTable = ({ view, team }: { view: View; team: number }) => (
 
 type Props = {
   snapshot: Snapshot;
-  /** On the big screen. They name the clue giver, so no list has to. */
+  /** On the big screen, for as long as the match goes on. */
   children?: ReactNode;
 };
 
-/** Both teams with their members and points, around the children if any. */
+/** Both teams with their points, around the children if any. */
 export function TeamBoard({ snapshot, children }: Props) {
   const { me, view } = snapshot;
-  const current = view.next ?? (view.phase === "ACTIVE" ? view.turn : null);
-  const byRound = view.teams.map((_, team) =>
-    text.play.byRound(view.roundScores.map((scores) => scores[team]!))
-  );
+  const current = view.phase === "ACTIVE" ? view.turn : null;
   const final = view.phase === "FINISHED";
-  const Layout = final ? FinalBoard : children ? WideBoard : Board;
+  const Layout = final ? FinalBoard : WideBoard;
   return (
     <Layout>
       {final && <Art $scene="trophy" />}
       {children && <div>{children}</div>}
       {view.teams.map((members, team) => {
-        const roster = (
-          <ul>
-            {members.map((id) => (
-              <li key={id}>
-                {current?.performerId === id ? (
-                  <strong>▸ {nicknameOf(snapshot, id)}</strong>
-                ) : (
-                  <span>{nicknameOf(snapshot, id)}</span>
-                )}
-                {id === me.id && <span>({text.play.you})</span>}
-              </li>
-            ))}
-          </ul>
-        );
-        // Between turns, the big screen has a card for the next player.
-        const playing = current?.team === team && !(children && view.next);
-        const earned = children && playing ? view.turn!.points : 0;
+        const playing = current?.team === team;
+        const earned = playing ? current.points : 0;
         return (
           <Team
             key={text.teamNames[team]}
@@ -320,9 +293,7 @@ export function TeamBoard({ snapshot, children }: Props) {
             </h2>
             <Score
               role="status"
-              style={
-                children && playing ? { color: teamColors[team] } : undefined
-              }
+              style={playing ? { color: teamColors[team] } : undefined}
             >
               {view.scores[team]}
             </Score>
@@ -334,22 +305,21 @@ export function TeamBoard({ snapshot, children }: Props) {
                   </span>
                 ))}
               </Breakdown>
-            ) : children ? (
-              <RoundTable view={view} team={team} />
             ) : (
-              <ByRound
-                $characters={Math.max(...byRound.map((line) => line.length))}
-              >
-                {byRound[team]}
-              </ByRound>
+              <RoundTable view={view} team={team} />
             )}
-            {final ? (
+            {final && (
               <details>
                 <summary>{text.result.roster}</summary>
-                {roster}
+                <ul>
+                  {members.map((id) => (
+                    <li key={id}>
+                      <span>{nicknameOf(snapshot, id)}</span>
+                      {id === me.id && <span>({text.play.you})</span>}
+                    </li>
+                  ))}
+                </ul>
               </details>
-            ) : (
-              !children && roster
             )}
           </Team>
         );

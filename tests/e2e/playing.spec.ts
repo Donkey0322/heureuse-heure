@@ -39,8 +39,10 @@ test("a whole game with a skip, a mistake and a second match", async ({
   const first = await start(an);
   await expect(home(an)).toBeHidden();
   await expect(home(cai)).toBeVisible();
-  await expect(cai.getByText("Your team is guessing")).toBeVisible();
+  await expect(cai.getByText("Shout your guesses!")).toBeVisible();
   await expect(bao.getByText("Team A is guessing. Do not help")).toBeVisible();
+  await expect(bao.getByText("You give clues next!")).toBeVisible();
+  await expect(ding.getByText("You give clues next!")).toBeHidden();
   await expect(host.getByRole("timer")).toBeVisible();
   await button(an, "Skip").click();
   await expect(secret(an)).not.toHaveText(first);
@@ -67,7 +69,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 is over")).toBeVisible();
     // The shared screen celebrates first.
-    await expect(page.getByText("Round 2 of 3")).toBeVisible({
+    await expect(page.getByRole("heading", { name: "One word" })).toBeVisible({
       timeout: 10_000,
     });
     await expect(score(page, "A")).toHaveText("4");
@@ -81,7 +83,9 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await button(host, `${first} counts`).click();
   await button(host, "Done").click();
   for (const page of [host, an, bao]) {
-    await expect(page.getByText("Round 1 of 3")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Describe it" })
+    ).toBeVisible();
     await expect(page.getByText("Round 1 is over")).toBeHidden();
     await expect(score(page, "A")).toHaveText("3");
   }
@@ -125,6 +129,25 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(an.getByText("you are in")).toBeVisible();
   await lockTeams(host);
   await expect(an.getByText("0 sent · up to 5")).toBeVisible();
+});
+
+test("nobody has to scroll while waiting", async ({ page: host, browser }) => {
+  const { an, bao, cai, ding } = await prepare(host, browser, "60");
+  const fits = async () => {
+    for (const phone of [bao, cai, ding]) {
+      const inside = await phone.evaluate(
+        "document.documentElement.scrollHeight <= window.innerHeight"
+      );
+      expect(inside).toBe(true);
+    }
+  };
+  await expect(cai.getByText("Get ready to guess!")).toBeVisible();
+  await expect(button(an, "Start the clock")).toBeInViewport({ ratio: 1 });
+  await fits();
+  await start(an);
+  await expect(bao.getByText("You give clues next!")).toBeVisible();
+  await expect(cai.getByText("Shout your guesses!")).toBeVisible();
+  await fits();
 });
 
 test("a long word shrinks instead of being split", async ({

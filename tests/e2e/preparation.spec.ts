@@ -83,10 +83,13 @@ test("four guests form teams and write names", async ({
   await expect(start).toHaveText("Start with 5 names");
   await startGame(host);
   for (const phone of [...phones, late]) {
-    await expect(phone.getByText("Round 1 of 3")).toBeVisible();
+    await expect(
+      phone.getByRole("heading", { name: "Describe it" })
+    ).toBeVisible();
   }
   await expect(button(an, "Start the clock")).toBeVisible();
-  await expect(bao.getByText("Team A is next")).toBeVisible();
+  await expect(bao.getByText("Get ready to guess!")).toBeVisible();
+  await expect(cai.getByText("Team A is next")).toBeVisible();
 });
 
 test("a higher maximum opens more slots without losing a draft", async ({

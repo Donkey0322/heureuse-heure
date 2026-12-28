@@ -26,6 +26,7 @@ import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
 const positions = {
   trophy: "0 0",
   star: "50% 0",
+  bowl: "100% 0",
   lost: "0 100%",
   waiting: "50% 100%",
   offline: "100% 100%",
@@ -386,6 +387,13 @@ const OfflineBadge = styled.div`
   }
   @media (min-width: 75rem) {
     left: calc(2vw + max(44px, 2.8rem) + 0.6rem);
+  }
+  /* A phone on its side has the round there, and room only at the bottom. */
+  @media (orientation: landscape) and (max-height: 34rem) {
+    top: auto;
+    bottom: 0.1rem;
+    left: 50%;
+    transform: translateX(-50%);
   }
 `;
 

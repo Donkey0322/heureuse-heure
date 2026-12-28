@@ -5,15 +5,14 @@ import type { TurnView } from "@/modules/games/fishbowl/view.ts";
 
 import { ROUND_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
-import { Card, Title } from "@/app/components/ui.tsx";
+import { Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
-import { nicknameOf } from "./participants.ts";
 import { teamColors } from "./teams.ts";
-import { LAST_SECONDS, urgentColor, useSecondsLeft } from "./useSecondsLeft.ts";
+import { LAST_SECONDS, urgentColor } from "./useSecondsLeft.ts";
 
-/** What every screen in the room may show while a match is being played. */
+/** What the big screen shows in every part of a match. */
 
 const Heading = styled.header`
   text-align: center;
@@ -68,13 +67,6 @@ const Digits = styled.div<{ $color?: string }>`
   line-height: 1.1;
 `;
 
-const RoundBanner = styled.div`
-  background: var(--lemon);
-  border-radius: 1rem;
-  padding: 0.35rem;
-  animation: ${bounce} 0.6s ease-out;
-`;
-
 export const Clock = ({ seconds }: { seconds: number }) => (
   <Digits
     data-last={seconds <= LAST_SECONDS}
@@ -85,26 +77,6 @@ export const Clock = ({ seconds }: { seconds: number }) => (
     <span key={seconds}>{seconds}</span>
   </Digits>
 );
-
-const Center = styled(Card)`
-  container-type: inline-size;
-  text-align: center;
-
-  & + & {
-    margin-top: 1rem;
-  }
-
-  p {
-    margin: 0.25rem 0;
-  }
-`;
-
-const Large = styled.p`
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-`;
 
 /** What the last turn earned, in one line. */
 function LastTurn({ turn }: { turn: TurnView }) {
@@ -137,85 +109,5 @@ export function RoundHeading({
         {ready ? view.turn && <LastTurn turn={view.turn} /> : round.rule}
       </div>
     </Heading>
-  );
-}
-
-type Props = { snapshot: Snapshot; serverNow: () => number };
-
-function Countdown({ snapshot, serverNow, turn }: Props & { turn: TurnView }) {
-  const { me, view } = snapshot;
-  const seconds = useSecondsLeft(turn, serverNow);
-  const team = view.teams.findIndex((ids) => ids.includes(me.id));
-  const teamName = text.teamNames[turn.team]!;
-  return (
-    <Center>
-      <Large>
-        <span style={{ color: teamColors[turn.team] }}>
-          {nicknameOf(snapshot, turn.performerId)}
-        </span>{" "}
-        {text.play.givesClues}
-      </Large>
-      <Clock seconds={seconds} />
-      <p>
-        {seconds === 0
-          ? text.play.timeUp
-          : team === -1
-            ? text.play.guessing(teamName)
-            : team === turn.team
-              ? text.play.yourTeamGuesses
-              : text.play.otherTeamGuesses(teamName)}
-      </p>
-      <p>{text.play.left(view.prompts.left, view.prompts.total)}</p>
-    </Center>
-  );
-}
-
-/** What the turn that just ended earned. */
-export function TurnResult({ snapshot: { view } }: { snapshot: Snapshot }) {
-  const { turn } = view;
-  if (!turn) return null;
-  // Taking back a mistaken tap may have put a name into the bowl again.
-  const roundOver = view.round > turn.round;
-  return (
-    <Center>
-      {roundOver && (
-        <RoundBanner>
-          <Large>{text.result.roundOver(turn.round + 1)}</Large>
-        </RoundBanner>
-      )}
-      <Large style={{ color: teamColors[turn.team] }}>
-        {text.result.earned(text.teamNames[turn.team]!, turn.points)}
-      </Large>
-      {roundOver && <p>{text.result.empty}</p>}
-      {turn.closeReason === "deadline" && <p>{text.result.deadline}</p>}
-    </Center>
-  );
-}
-
-/** The turn in progress, or the last result and who is next. */
-export function Stage({ snapshot, serverNow }: Props) {
-  const { turn, next } = snapshot.view;
-  if (!next) {
-    return (
-      turn && (
-        <Countdown
-          key={turn.id}
-          snapshot={snapshot}
-          serverNow={serverNow}
-          turn={turn}
-        />
-      )
-    );
-  }
-  const name = nicknameOf(snapshot, next.performerId);
-  return (
-    <>
-      <TurnResult snapshot={snapshot} />
-      <Center>
-        <p>{text.play.nextTeam(text.teamNames[next.team]!)}</p>
-        <Large style={{ color: teamColors[next.team] }}>{name}</Large>
-        <p>{text.play.waitingForStart(name)}</p>
-      </Center>
-    </>
   );
 }
