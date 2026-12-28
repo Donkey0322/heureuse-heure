@@ -2,6 +2,8 @@ import styled from "styled-components";
 
 import type { ReactNode } from "react";
 
+import { burst } from "@/app/components/burst.ts";
+
 import { bounce } from "./bounce.ts";
 
 const Star = styled.div`
@@ -23,11 +25,7 @@ const Star = styled.div`
   }
 `;
 
-const burst = Array.from({ length: 36 }, (_, index) => {
-  const angle = (index * Math.PI) / 18;
-  const reach = index % 2 ? 50 : 60;
-  return `${reach * Math.cos(angle)},${reach * Math.sin(angle)}`;
-}).join(" ");
+const star = burst(18);
 
 type StickerProps = { className?: string; children: ReactNode };
 
@@ -36,7 +34,7 @@ export const Sticker = ({ className, children }: StickerProps) => (
   <Star className={className}>
     <svg aria-hidden="true" viewBox="-64 -64 128 128">
       <polygon
-        points={burst}
+        points={star}
         fill="var(--lemon)"
         stroke="currentColor"
         strokeWidth={5}

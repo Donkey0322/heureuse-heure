@@ -3,7 +3,7 @@ import styled from "styled-components";
 
 import { text } from "@/app/text.ts";
 
-import { Card, ErrorNotice } from "./ui.tsx";
+import { Card } from "./ui.tsx";
 
 const Invitation = styled(Card)`
   container-type: inline-size;
@@ -22,9 +22,7 @@ const Invitation = styled(Card)`
   }
 `;
 
-/** A warning covers the code, so that it does not make the card taller. */
 const Code = styled.div`
-  position: relative;
   width: min(100%, 20.5rem);
   margin: auto;
   svg {
@@ -32,11 +30,29 @@ const Code = styled.div`
     width: 100%;
     height: auto;
   }
-  [role="alert"] {
-    position: absolute;
-    inset: 50% 1rem auto;
-    margin: 0;
-    translate: 0 -50%;
+`;
+
+/** Instead of a code that would lead every phone to itself. */
+const NoCode = styled(Code)`
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+  img {
+    width: 10rem;
+    max-width: 60%;
+  }
+  strong {
+    margin: 0.6rem 0 0.4rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
   }
 `;
 
@@ -67,28 +83,38 @@ const Pin = styled.div`
 /** Tells people in the room how to join. */
 export function JoinCard({ pin }: { pin: string }) {
   const { host, hostname, origin } = window.location;
+  const unreachable = ["localhost", "127.0.0.1"].includes(hostname);
   return (
     <Invitation>
       <h2>{text.host.scan}</h2>
-      <Code>
-        <QRCodeSVG
-          value={`${origin}/r/${pin}`}
-          size={512}
-          marginSize={2}
-          fgColor="#401e36"
-          bgColor="#fffdf6"
-          title={text.host.qrCode(pin)}
-        />
-        {["localhost", "127.0.0.1"].includes(hostname) && (
-          <ErrorNotice>{text.host.localhostWarning}</ErrorNotice>
-        )}
-      </Code>
-      <Address>
-        {text.host.orGoTo}{" "}
-        <strong style={{ fontSize: `min(1.55rem, ${150 / host.length}cqw)` }}>
-          {host}
-        </strong>
-      </Address>
+      {unreachable ? (
+        <NoCode role="alert">
+          <img src="/puzzled.webp" alt="" />
+          <strong>{text.host.localhost}</strong>
+          {text.host.localhostHint}
+        </NoCode>
+      ) : (
+        <>
+          <Code>
+            <QRCodeSVG
+              value={`${origin}/r/${pin}`}
+              size={512}
+              marginSize={2}
+              fgColor="#401e36"
+              bgColor="#fffdf6"
+              title={text.host.qrCode(pin)}
+            />
+          </Code>
+          <Address>
+            {text.host.orGoTo}{" "}
+            <strong
+              style={{ fontSize: `min(1.55rem, ${150 / host.length}cqw)` }}
+            >
+              {host}
+            </strong>
+          </Address>
+        </>
+      )}
       <Pin>
         {Array.from(pin, (digit, index) => (
           <span key={index}>{digit}</span>

@@ -9,9 +9,10 @@ import { navigate } from "@/app/lib/router.ts";
 import { clearHost } from "@/app/lib/session.ts";
 import { text } from "@/app/text.ts";
 
+import { ErrorNotice } from "./ErrorNotice.tsx";
 import { Popup } from "./Popup.tsx";
 import { Answers, Question } from "./Question.tsx";
-import { Button, ErrorNotice } from "./ui.tsx";
+import { Button } from "./ui.tsx";
 
 const Trigger = styled(Button)`
   background: #fffdf6;
@@ -68,8 +69,8 @@ export function CloseRoom({ pin, token }: { pin: string; token: string }) {
           </Button>
           <Danger onClick={() => void close()}>{text.menu.confirmed}</Danger>
         </Answers>
-        {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
       </Question>
+      {error && <ErrorNotice large {...text.error(error)} />}
     </Popup>
   );
 }

@@ -7,37 +7,102 @@ import type { ErrorCode, ErrorDetails } from "@/types/protocol.ts";
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-type Message = string | ((details: ErrorDetails) => string);
+/** What went wrong, and what to do now. */
+type Message = { title: string; hint: string };
 
-const errors: Partial<Record<ErrorCode, Message>> = {
-  DUPLICATE_PROMPT: "Someone already wrote this name. Try another one.",
-  FORBIDDEN: "You are not allowed to do that.",
-  GAME_UNAVAILABLE: "This game does not exist or is not ready yet.",
-  INSUFFICIENT_PROMPTS: ({ needed, available }) =>
-    `Not enough names: ${needed} needed, ${available} so far.`,
-  INVALID_COMMAND: "Something in that is not valid. Check it and try again.",
+const errors: Partial<
+  Record<ErrorCode, Message | ((details: ErrorDetails) => Message)>
+> = {
+  DUPLICATE_PROMPT: {
+    title: "Someone already wrote this",
+    hint: "Try another name",
+  },
+  FORBIDDEN: {
+    title: "You are not allowed to do that",
+    hint: "Reload the page and check",
+  },
+  GAME_UNAVAILABLE: {
+    title: "This game is not ready yet",
+    hint: "Pick another one for now",
+  },
+  INSUFFICIENT_PROMPTS: ({ needed, available }) => ({
+    title: "Not enough names yet",
+    hint: `${needed} needed, ${available} so far`,
+  }),
+  INVALID_COMMAND: {
+    title: "Something in that is not valid",
+    hint: "Check it and try again",
+  },
   INVALID_SETTINGS: ({ minimumMaxPrompts }) =>
     minimumMaxPrompts
-      ? `Someone already sent ${count(Number(minimumMaxPrompts), "name")}, so the maximum cannot be lower than that.`
-      : "A setting is out of range. Change it and try again.",
-  INVALID_TEAMS: ({ minimumTeamSize }) =>
-    `Check the teams. Each one needs at least ${minimumTeamSize ?? 2} players.`,
-  QUOTA_EXCEEDED: ({ maxPrompts }) =>
-    `You can send at most ${count(Number(maxPrompts), "name")}.`,
-  RATE_LIMITED: "Too many attempts. Wait a minute and try again.",
-  ROOM_EXPIRED: "This room has closed.",
-  ROOM_FULL: "This room is full.",
-  ROOM_NOT_FOUND: "There is no such room. Check the room code.",
-  SKIP_UNAVAILABLE: "You cannot skip now. Guess the skipped name first.",
-  STALE_MATCH: "The game has changed. This screen will update by itself.",
-  STALE_PROMPT: "The name just changed. Check the new one.",
-  STALE_REVISION:
-    "This name was changed somewhere else. Check it and try again.",
-  STALE_VERSION: "Something just changed. Check the screen and try again.",
-  TURN_CLOSED: "Time ran out before this arrived.",
-  UNAUTHENTICATED: "This device is not in the room. Please join again.",
-  UNAVAILABLE: "Could not reach the server. Try again in a moment.",
-  WRONG_PHASE: "The game has moved on, so this can no longer be done.",
+      ? {
+          title: `Someone already sent ${count(Number(minimumMaxPrompts), "name")}`,
+          hint: `Choose ${minimumMaxPrompts} or more`,
+        }
+      : {
+          title: "A setting is out of range",
+          hint: "Change it and try again",
+        },
+  INVALID_TEAMS: ({ minimumTeamSize }) => ({
+    title: "Check the teams",
+    hint: `Each one needs at least ${minimumTeamSize ?? 2} players`,
+  }),
+  QUOTA_EXCEEDED: ({ maxPrompts }) => ({
+    title: "You have sent enough names",
+    hint: `Everyone can send up to ${maxPrompts}`,
+  }),
+  RATE_LIMITED: {
+    title: "Too many attempts",
+    hint: "Wait a minute and try again",
+  },
+  ROOM_EXPIRED: {
+    title: "This room has closed",
+    hint: "Ask the host for a new code",
+  },
+  ROOM_FULL: {
+    title: "This room is full",
+    hint: "You can still watch the big screen",
+  },
+  ROOM_NOT_FOUND: {
+    title: "There is no such room",
+    hint: "Check the room code",
+  },
+  SKIP_UNAVAILABLE: {
+    title: "You cannot skip now",
+    hint: "Guess the skipped name first",
+  },
+  STALE_MATCH: {
+    title: "The game has changed",
+    hint: "This screen updates by itself",
+  },
+  STALE_PROMPT: {
+    title: "The name just changed",
+    hint: "Check the new one",
+  },
+  STALE_REVISION: {
+    title: "This name was changed elsewhere",
+    hint: "Check it and try again",
+  },
+  STALE_VERSION: {
+    title: "Something just changed",
+    hint: "Check the screen and try again",
+  },
+  TURN_CLOSED: {
+    title: "Time ran out",
+    hint: "This came too late to count",
+  },
+  UNAUTHENTICATED: {
+    title: "This device is not in the room",
+    hint: "Join again to play",
+  },
+  UNAVAILABLE: {
+    title: "Could not reach the server",
+    hint: "Try again in a moment",
+  },
+  WRONG_PHASE: {
+    title: "The game has moved on",
+    hint: "Too late for that now",
+  },
 };
 
 export const text = {
@@ -87,9 +152,12 @@ export const text = {
     newRoom: "Open a new room",
   },
 
-  error(code: ErrorCode, details: ErrorDetails = {}) {
-    const message = errors[code] ?? "Something went wrong. Please try again.";
-    return typeof message === "string" ? message : message(details);
+  error(code: ErrorCode, details: ErrorDetails = {}): Message {
+    const message = errors[code] ?? {
+      title: "Something went wrong",
+      hint: "Please try again",
+    };
+    return typeof message === "function" ? message(details) : message;
   },
 
   home: {
@@ -147,8 +215,8 @@ export const text = {
     scan: "Scan to join",
     qrCode: (pin: string) => `QR code to join room ${pin}`,
     orGoTo: "or go to",
-    localhostWarning:
-      "You opened this page as localhost, so phones cannot follow the code. Use this computer's network address instead.",
+    localhost: "Phones cannot open localhost",
+    localhostHint: "Open this page at your computer’s network address",
   },
 
   settings: {
@@ -243,8 +311,10 @@ export const text = {
     /** Below the number of the name. */
     ofMaximum: (maximum: number) => `of ${maximum}`,
     example: "e.g. Yoda",
-    tooLong: (maximum: number, length: number) =>
-      `Too long: at most ${maximum} characters, this has ${length}.`,
+    tooLong: (maximum: number, length: number): Message => ({
+      title: "This name is too long",
+      hint: `At most ${maximum} characters, this has ${length}`,
+    }),
     drop: "Drop it in the bowl",
     changeName: "Change name",
     change: "Change it",

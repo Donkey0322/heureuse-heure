@@ -4,8 +4,8 @@ import styled, { keyframes } from "styled-components";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
-import { RejectionNotice } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 

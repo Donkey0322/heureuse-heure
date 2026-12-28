@@ -472,7 +472,7 @@ test("a warning about localhost does not push the start button away", async ({
   await host.goto(baseURL!.replace("play.", ""));
   await host.getByRole("button", { name: "Open a room" }).click();
   await host.getByRole("button", { name: "Open room" }).click();
-  await expect(host.getByRole("alert")).toContainText("as localhost");
+  await expect(host.getByRole("alert")).toContainText("cannot open localhost");
   await expect(
     host.getByRole("button", { name: "Start", exact: true })
   ).toBeInViewport({ ratio: 1 });

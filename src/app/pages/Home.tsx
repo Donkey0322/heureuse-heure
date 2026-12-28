@@ -7,8 +7,9 @@ import type { FormEvent } from "react";
 
 import { catalog } from "@/constants/catalog.ts";
 
+import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
 import { RoomCode } from "@/app/components/RoomCode.tsx";
-import { Arrow, ErrorNotice } from "@/app/components/ui.tsx";
+import { Arrow } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom } from "@/app/lib/api.ts";
 import { behindCurtainIfAsleep, LeftError } from "@/app/lib/curtain.ts";
 import { enterRoom, navigate } from "@/app/lib/router.ts";
@@ -225,7 +226,7 @@ export function Home() {
         </div>
         {error && (
           <div className="error">
-            <ErrorNotice>{text.error(error)}</ErrorNotice>
+            <ErrorNotice flat {...text.error(error)} />
           </div>
         )}
         <ReturnToRoom />

@@ -7,9 +7,10 @@ import type { ReactNode } from "react";
 
 import { MIN_TEAM_SIZE, TEAM_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
 import { Answers, Names, Question, Tag } from "@/app/components/Question.tsx";
-import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { readTeams, saveTeams } from "@/app/lib/session.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";

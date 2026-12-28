@@ -578,11 +578,12 @@ export const Lobby = styled.main`
     background: var(--lilac);
   }
   .error {
-    max-width: 90%;
+    width: 100%;
+    max-width: 40rem;
     margin: -1rem auto 0.8rem;
   }
-  .error p {
-    margin: 0;
+  .error > * {
+    margin: 0 auto;
   }
   @media (max-width: 56rem) {
     .return {

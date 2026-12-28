@@ -1,11 +1,14 @@
+import { useState } from "react";
 import styled from "styled-components";
 
 import type { Send } from "@/app/lib/useAction.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
+import type { Rejected } from "@/types/protocol.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
 import { Answers, Names, Question } from "@/app/components/Question.tsx";
-import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
@@ -81,7 +84,7 @@ function Guess({
 }: Pick<Props, "turnId" | "team" | "send"> & {
   guess: Props["guesses"][number];
 }) {
-  const { busy, rejection, run } = useAction(send);
+  const { busy, run } = useAction(send);
   return (
     <li>
       <Name
@@ -105,7 +108,6 @@ function Guess({
         )}
         {guess.text}
       </Name>
-      <RejectionNotice rejection={rejection} />
     </li>
   );
 }
@@ -115,7 +117,15 @@ function Guess({
  * because the others can see this screen and a name may still be in play.
  */
 export function FixScore({ turnId, team, guesses, finished, send }: Props) {
+  const [rejection, setRejection] = useState<Rejected | null>(null);
   const points = guesses.filter(({ counted }) => counted).length;
+  // Told below the names, as a notice among them would push them around.
+  const recount: Send = async (command) => {
+    setRejection(null);
+    const result = await send(command);
+    if (result?.status === "rejected") setRejection(result);
+    return result;
+  };
   return (
     <Popup
       label={text.result.fix}
@@ -144,7 +154,7 @@ export function FixScore({ turnId, team, guesses, finished, send }: Props) {
               turnId={turnId}
               team={team}
               guess={guess}
-              send={send}
+              send={recount}
             />
           ))}
         </Names>
@@ -152,6 +162,7 @@ export function FixScore({ turnId, team, guesses, finished, send }: Props) {
           <Button type="submit">{text.result.fixDone}</Button>
         </Answers>
       </Question>
+      <RejectionNotice rejection={rejection} />
     </Popup>
   );
 }

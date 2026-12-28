@@ -70,7 +70,7 @@ test("four guests form teams and write names", async ({
   await expectToFit(an);
   await submit(bao, 1, "哆啦a夢");
   await expect(bao.getByRole("alert")).toHaveText(
-    "Someone already wrote this name. Try another one."
+    "Someone already wrote this Try another name"
   );
   await bao.getByLabel("Name 1").fill("皮卡丘");
   await expect(bao.getByRole("alert")).toBeHidden();
@@ -145,7 +145,7 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await host.getByLabel("Names per person").fill("1");
   await button(host, "Save settings").click();
   await expect(host.getByRole("alert")).toHaveText(
-    "Someone already sent 2 names, so the maximum cannot be lower than that."
+    "Someone already sent 2 names Choose 2 or more"
   );
   // Closing the settings without saving keeps the game from starting.
   await host.keyboard.press("Escape");
@@ -158,7 +158,7 @@ test("a higher maximum opens more slots without losing a draft", async ({
 
   await button(an, "大雄").click();
   await an.getByLabel("Name 1").fill("字".repeat(41));
-  await expect(an.getByRole("alert")).toContainText("at most 40 characters");
+  await expect(an.getByRole("alert")).toContainText("At most 40 characters");
   await expect(button(an, "Change it")).toBeDisabled();
   // Closing the dialog leaves the name as it was.
   await button(an, "Close").click();

@@ -1,6 +1,5 @@
-import styled, { createGlobalStyle, keyframes } from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 
-import type { Rejected } from "@/types/protocol.ts";
 import type { ReactNode } from "react";
 
 import { navigate } from "@/app/lib/router.ts";
@@ -296,45 +295,3 @@ export const Field = styled.label`
     font-weight: 400;
   }
 `;
-
-const nudge = keyframes`
-  25%, 75% { transform: translateX(-3px); }
-  50% { transform: translateX(3px); }
-`;
-
-const Notice = styled.p`
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid #ad1d53;
-  border-radius: 0.5rem;
-  background: #ffe2ea;
-  text-align: left;
-  animation: ${nudge} 0.28s ease-out;
-  &::before {
-    content: "!" / "";
-    text-align: center;
-    font-weight: 700;
-    color: white;
-    background: #ad1d53;
-    border-radius: 50%;
-    border: var(--edge);
-    flex: 0 0 1.55em;
-    line-height: 1.55;
-  }
-`;
-
-export const ErrorNotice = ({ children }: { children: ReactNode }) => (
-  <Notice role="alert">{children}</Notice>
-);
-
-/** Explains why the server refused a command. Renders nothing without one. */
-export const RejectionNotice = ({
-  rejection,
-}: {
-  rejection: Rejected | null;
-}) =>
-  rejection && (
-    <ErrorNotice>{text.error(rejection.code, rejection.details)}</ErrorNotice>
-  );

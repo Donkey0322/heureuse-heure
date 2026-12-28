@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 import type { useAction } from "@/app/lib/useAction.ts";
 import type { ReactNode, Ref } from "react";
@@ -7,6 +7,7 @@ import type { ReactNode, Ref } from "react";
 import { MAX_PROMPT_CHARACTERS } from "@/modules/games/fishbowl/limits.ts";
 import { countCharacters, tidySpaces, widthOf } from "@/utils/text.ts";
 
+import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
 import { Button } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
@@ -117,27 +118,10 @@ function sizeOf(name: string) {
   return one >= ONE_LINE ? one : Math.max(1, Math.min(ONE_LINE, 26 / width));
 }
 
-const shake = keyframes`
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
-`;
-
-const Problem = styled.div`
-  margin: -0.3rem 0 0.9rem;
-  padding: 0.4rem 0.7rem;
-  border: 3px solid;
-  border-radius: 0.9rem;
-  background: #fffdf6;
-  color: #a40d40;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-wrap: balance;
-  animation: ${shake} 0.35s ease-out;
+const Problem = styled(ErrorNotice)`
+  margin: -0.2rem auto 1rem;
   @media ${sideways} {
-    margin: -0.2rem 0 0.6rem;
-    font-size: 0.95rem;
-    text-wrap: wrap;
+    margin: -0.3rem auto 0.5rem;
   }
 `;
 
@@ -229,7 +213,7 @@ export function NameForm({
         </Line>
         {sticker}
       </Paper>
-      {problem && <Problem role="alert">{problem}</Problem>}
+      {problem && <Problem {...problem} />}
       <Submit type="submit" disabled={!ready}>
         {waiting ? text.collecting.sending : label}
       </Submit>

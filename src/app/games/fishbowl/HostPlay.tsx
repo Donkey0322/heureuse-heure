@@ -5,14 +5,10 @@ import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 
+import { ErrorNotice, RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
 import { Names, Question } from "@/app/components/Question.tsx";
-import {
-  Button,
-  ErrorNotice,
-  PlainButton,
-  RejectionNotice,
-} from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { errorCodeOf } from "@/app/lib/api.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
@@ -109,7 +105,7 @@ function PlayAgain({ playAgain }: { playAgain: () => Promise<unknown> }) {
       <Again disabled={busy} onClick={() => void start()}>
         {busy ? text.result.starting : text.result.again}
       </Again>
-      {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+      {error && <ErrorNotice large {...text.error(error)} />}
     </>
   );
 }

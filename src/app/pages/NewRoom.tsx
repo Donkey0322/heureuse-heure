@@ -7,13 +7,8 @@ import type { ErrorCode } from "@/types/protocol.ts";
 
 import { catalog } from "@/constants/catalog.ts";
 
-import {
-  Button,
-  Card,
-  ErrorNotice,
-  Page,
-  Title,
-} from "@/app/components/ui.tsx";
+import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
+import { Button, Card, Page, Title } from "@/app/components/ui.tsx";
 import { GameNotReady } from "@/app/components/WrongPlace.tsx";
 import { SettingsForm } from "@/app/games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "@/app/lib/api.ts";
@@ -280,7 +275,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
             >
               <Equipment>{text.newRoom.equipment}</Equipment>
             </SettingsForm>
-            {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+            {error && <ErrorNotice {...text.error(error)} />}
           </Options>
         </div>
       </Layout>

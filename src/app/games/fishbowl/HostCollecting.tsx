@@ -7,9 +7,10 @@ import type { ReactNode } from "react";
 import { promptsNeeded } from "@/modules/games/fishbowl/limits.ts";
 import { widthOf } from "@/utils/text.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
 import { Answers, Names, Question, Tag } from "@/app/components/Question.tsx";
-import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 

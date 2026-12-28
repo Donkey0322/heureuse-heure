@@ -8,9 +8,10 @@ import type { FormEvent } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "@/constants/room.ts";
 import { tidySpaces } from "@/utils/text.ts";
 
+import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
 import { RoomCode } from "@/app/components/RoomCode.tsx";
 import { NameCard, Television } from "@/app/components/Television.tsx";
-import { Arrow, Button, ErrorNotice, Page } from "@/app/components/ui.tsx";
+import { Arrow, Button, Page } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom, joinRoom } from "@/app/lib/api.ts";
 import { behindCurtain, behindCurtainIfAsleep } from "@/app/lib/curtain.ts";
 import { enterRoom } from "@/app/lib/router.ts";
@@ -219,7 +220,7 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
             <p>{text.join.purpose}</p>
           </div>
         )}
-        {error && !notFound && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+        {error && !notFound && <ErrorNotice {...text.error(error)} />}
         <form ref={form} onSubmit={(event) => void join(event)}>
           {editing && (
             <RoomCode

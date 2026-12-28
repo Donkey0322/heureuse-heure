@@ -4,8 +4,9 @@ import styled, { keyframes } from "styled-components";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { TurnView, View } from "@/modules/games/fishbowl/view.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
-import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
@@ -30,6 +31,13 @@ const Play = styled.section`
     gap: 0.6rem 1.75rem;
     max-width: 56rem;
     min-height: 15rem;
+  }
+  /* A notice lies over the lower edge of the paper, and the name moves up. */
+  &:has([role="alert"]) ${() => Slip} {
+    padding-bottom: 3.4rem;
+    @media ${sideways} {
+      padding-bottom: 2.6rem;
+    }
   }
 `;
 
@@ -208,12 +216,34 @@ function NameCard({ name }: { name: string }) {
 
 /** Keeps the place of the second button, so that the first never moves. */
 const Actions = styled.div`
+  position: relative;
   display: grid;
   grid-template-rows: auto 3.4rem;
   gap: 0.75rem;
   @media ${sideways} {
     grid-template-rows: minmax(0, 1fr) 3.4rem;
     margin: 0.6rem 0;
+  }
+`;
+
+/** Moves no button while someone is about to tap it. */
+const OverPaper = styled.div`
+  position: absolute;
+  bottom: calc(100% + 1.2rem);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  > * {
+    margin-top: 0;
+  }
+  @media ${sideways} {
+    right: calc(100% + 2.2rem);
+    bottom: 0.4rem;
+    left: auto;
+    width: max-content;
+    > * {
+      max-width: none;
+    }
   }
 `;
 
@@ -331,7 +361,9 @@ function PromptActions({
           <span>{text.play.goBack(other.text)}</span>
         </SecondButton>
       )}
-      <RejectionNotice rejection={rejection} />
+      <OverPaper>
+        <RejectionNotice rejection={rejection} />
+      </OverPaper>
     </Actions>
   );
 }
