@@ -27,6 +27,8 @@ export type HttpOptions = {
    * Clients must be unable to set it, or they can evade the rate limits.
    */
   clientIpHeader?: string | undefined;
+  /** Rooms that one address may open per minute. */
+  roomsPerMinute?: number | undefined;
   /** Commit that this server runs, to tell when a deployment is live. */
   commit?: string | undefined;
   /** Called after a request changed a room. */
@@ -71,9 +73,20 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 export function createHttpHandler(
   database: Database,
   bus: Bus,
-  { clientOrigins = [], clientIpHeader, commit, onChange }: HttpOptions
+  {
+    clientOrigins = [],
+    clientIpHeader,
+    roomsPerMinute = 20,
+    commit,
+    onChange,
+  }: HttpOptions
 ): RequestListener {
-  const roomsCreated = createRateLimit("rooms", 20, MINUTE, bus.counters);
+  const roomsCreated = createRateLimit(
+    "rooms",
+    roomsPerMinute,
+    MINUTE,
+    bus.counters
+  );
   // Guests at an event often share one address, so only wrong PINs count.
   const wrongPins = createRateLimit("pins", 60, MINUTE, bus.counters);
 

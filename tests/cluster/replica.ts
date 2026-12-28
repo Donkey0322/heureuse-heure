@@ -60,7 +60,7 @@ prototype.query = function (this: object, ...args: unknown[]) {
   });
 };
 
-const { DATABASE_URL, REDIS_URL } = process.env;
+const { DATABASE_URL, REDIS_URL, ROOMS_PER_MINUTE } = process.env;
 const database = createDatabase(DATABASE_URL!, async (client) => {
   const { rows } = await client.query<{ ms: number }>(
     "SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::float8 AS ms"
@@ -71,6 +71,7 @@ const server = await startServer(database, {
   port: 0,
   redisUrl: REDIS_URL,
   clientIpHeader: "x-forwarded-for",
+  roomsPerMinute: ROOMS_PER_MINUTE ? Number(ROOMS_PER_MINUTE) : undefined,
 });
 // Do not outlive the test that started this process.
 process.on("disconnect", () => process.exit());
