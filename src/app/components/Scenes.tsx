@@ -144,8 +144,8 @@ const Cover = styled.div<{ $opening: boolean }>`
   overflow: hidden;
   > div {
     position: absolute;
-    inset: -30% -24%;
-    border-radius: 42%;
+    /* Leave room for the angled wave edges on wide and tall screens. */
+    inset: min(-30%, -11vw) min(-24%, -14vh);
     display: grid;
     place-items: center;
     background: url(/sweep.svg) center / 100% 100%;

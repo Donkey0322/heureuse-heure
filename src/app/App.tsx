@@ -9,8 +9,8 @@ import { NewRoom } from "./pages/NewRoom.tsx";
 export default function App() {
   const path = usePath();
   useEffect(() => {
-    // The first curtain would close before its picture could load.
-    new Image().src = "/scenes.webp";
+    // The first curtain would close before its pictures could load.
+    for (const picture of ["/scenes.webp", "/sweep.svg"]) new Image().src = picture;
   }, []);
   return (
     <>
