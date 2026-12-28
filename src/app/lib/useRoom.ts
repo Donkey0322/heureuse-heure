@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { io } from "socket.io-client";
 import type { CommandResult, ErrorCode } from "../../types/protocol.ts";
 import type { RoomSnapshot } from "../../types/room.ts";
-import { API_URL } from "./api.ts";
 import { deliver, type RoomSocket } from "./deliver.ts";
+import { API_URL, serverAnswered } from "./server.ts";
 import { newRequestId } from "./session.ts";
 
 const RETRY_MS = 2000;
@@ -45,6 +45,7 @@ export function useRoom<View>(token: string) {
 
     socket.on("connect", () => (firstOfConnection = true));
     socket.on("snapshot", (next) => {
+      serverAnswered();
       // Travel time only makes the server look earlier than it is, so the
       // largest difference on a connection is the most accurate.
       const offset = next.serverTimeMs - Date.now();

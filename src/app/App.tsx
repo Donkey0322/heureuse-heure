@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Curtain, Problem } from "./components/Scenes.tsx";
 import { usePath } from "./lib/router.ts";
+import { wakeServer } from "./lib/server.ts";
 import { GuestRoom } from "./pages/GuestRoom.tsx";
 import { Home } from "./pages/Home.tsx";
 import { HostRoom, LatestHostRoom } from "./pages/HostRoom.tsx";
@@ -10,8 +11,12 @@ export default function App() {
   const path = usePath();
   useEffect(() => {
     // The first curtain would close before its pictures could load.
-    for (const picture of ["/scenes.webp", "/sweep.svg"]) new Image().src = picture;
+    for (const picture of ["/scenes.webp", "/sweep.svg", "/tidying-up.webp"]) {
+      new Image().src = picture;
+    }
   }, []);
+  // Whatever the page needs next, the server has a head start.
+  useEffect(() => void wakeServer(), [path]);
   return (
     <>
       <Route path={path} />

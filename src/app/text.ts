@@ -44,6 +44,12 @@ export const text = {
   brand: "Heureuse Heure",
   confirming: "Saving…",
   connecting: "Connecting…",
+  waking: {
+    title: "Tidying up…",
+    hint: "Getting the game room ready.",
+    soon: "This can take about a minute.",
+    late: "Almost there…",
+  },
   backHome: "Back to home",
 
   menu: {

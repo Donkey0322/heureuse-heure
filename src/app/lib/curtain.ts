@@ -1,3 +1,5 @@
+import { readAsleepSince, watchAsleep } from "./server.ts";
+
 /** How long the curtain moves, each way. */
 export const SWEEP_MS = 400;
 /** Long enough to be seen as a picture, however fast the next page is ready. */
@@ -17,15 +19,19 @@ const pending = new Set<(reason: Error) => void>();
 const listeners = new Set<() => void>();
 
 export const readCurtain = () => curtain;
+/** True while work runs behind the curtain, even if it does not move. */
+export const readWaiting = () => pending.size > 0;
 
 export function watchCurtain(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
+const notify = () => listeners.forEach((listener) => listener());
+
 function change(next: Curtain) {
   curtain = next;
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
 function close(): Promise<void> {
@@ -77,16 +83,40 @@ export async function behindCurtain<T>(work: () => Promise<T> | T): Promise<T> {
   let giveUp: (reason: Error) => void = () => {};
   const left = new Promise<never>((_, reject) => (giveUp = reject));
   pending.add(giveUp);
+  notify();
   try {
     return await Promise.race([work(), left]);
   } finally {
     pending.delete(giveUp);
+    notify();
     await covered;
     release();
   }
 }
 
+/** Closes the curtain only if the work has to wait for a sleeping server. */
+export async function behindCurtainIfAsleep<T>(work: () => Promise<T>): Promise<T> {
+  const result = work();
+  let unwatch = () => {};
+  const asleep = new Promise<void>((resolve) => {
+    const check = () => {
+      if (readAsleepSince() !== null) resolve();
+    };
+    unwatch = watchAsleep(check);
+    check();
+  });
+  try {
+    await Promise.race([result, asleep]);
+  } finally {
+    unwatch();
+  }
+  return readAsleepSince() === null ? result : behindCurtain(() => result);
+}
+
+/** Someone chose not to wait any longer. */
+export class LeftError extends Error {}
+
 /** Fails all work behind the curtain, so that it cannot change the page later. */
 export function leaveCurtain() {
-  pending.forEach((giveUp) => giveUp(new Error("Left while waiting")));
+  pending.forEach((giveUp) => giveUp(new LeftError("Left while waiting")));
 }

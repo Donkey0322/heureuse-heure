@@ -1,9 +1,10 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
 import { Button, Card, ErrorNotice, Field, Friends, Page, Title } from "../components/ui.tsx";
 import { Corner } from "../components/RoomMenu.tsx";
-import { errorCodeOf, findRoom, wakeServer } from "../lib/api.ts";
+import { errorCodeOf, findRoom } from "../lib/api.ts";
+import { behindCurtainIfAsleep, LeftError } from "../lib/curtain.ts";
 import { enterRoom, navigate } from "../lib/router.ts";
 import { readGuest, readLatestGuest, readLatestHost } from "../lib/session.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
@@ -161,7 +162,6 @@ export function Home() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
-  useEffect(() => void wakeServer(), []);
 
   const join = async (event: FormEvent) => {
     event.preventDefault();
@@ -170,10 +170,10 @@ export function Home() {
     try {
       // Someone who is in already may return, even to a full room.
       if (readGuest(pin)?.joined) return enterRoom(`/r/${pin}`);
-      await findRoom(pin);
+      await behindCurtainIfAsleep(() => findRoom(pin));
       navigate(`/r/${pin}`);
     } catch (caught) {
-      setError(errorCodeOf(caught));
+      if (!(caught instanceof LeftError)) setError(errorCodeOf(caught));
       setBusy(false);
     }
   };

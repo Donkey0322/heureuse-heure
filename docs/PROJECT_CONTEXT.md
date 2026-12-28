@@ -115,7 +115,7 @@ Vercel serves the static web client. Socket.IO, turn deadlines and the outbox wo
 
 Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
 
-- A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
+- A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. Meanwhile the website shows a waiting screen to anyone who opens or joins a room. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
 - Measure round trips from Taiwanese mobile networks after the first deployment. Sockets use only the WebSocket transport, so the load balancer need not keep a client on one replica.
 - Releases follow the same order as the owner's portfolio: `main` deploys to staging, and merging a release PR into `production` goes live. [Deployment](DEPLOYMENT.md) lists the steps, the settings and what is still unverified.

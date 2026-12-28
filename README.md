@@ -6,7 +6,7 @@
 
 Party games for people in the same room. The host opens a room on a computer or TV, and guests join on their phones with a QR code or a six-digit room code. Nobody installs an app or makes an account.
 
-**Try it:** [staging.heureuse.donkeylee.com](https://staging.heureuse.donkeylee.com) is the test version. The first visit after a quiet period can take about a minute, because the free server has to wake up.
+**Try it:** [staging.heureuse.donkeylee.com](https://staging.heureuse.donkeylee.com) is the test version. The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
 
 ## Games
 

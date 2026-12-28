@@ -9,7 +9,7 @@ import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
 import { HomeButton } from "../components/RoomMenu.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, findRoom, joinRoom } from "../lib/api.ts";
-import { behindCurtain } from "../lib/curtain.ts";
+import { behindCurtain, behindCurtainIfAsleep } from "../lib/curtain.ts";
 import { enterRoom, navigate } from "../lib/router.ts";
 import {
   clearGuest,
@@ -45,10 +45,8 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
   // A link can be old, so check it before anyone types a nickname.
   useEffect(() => {
     let left = false;
-    findRoom(original).catch((caught: unknown) => {
-      const code = errorCodeOf(caught);
-      // Joining reports any other problem, if it still exists by then.
-      if (!left && (code === "ROOM_NOT_FOUND" || code === "ROOM_FULL")) refuse(code);
+    behindCurtainIfAsleep(() => findRoom(original)).catch((caught: unknown) => {
+      if (!left) refuse(errorCodeOf(caught));
     });
     return () => void (left = true);
   }, [original]);
