@@ -75,10 +75,19 @@ const Pagination = styled.div`
   justify-content: center;
   margin-top: .8rem;
   gap: 1rem;
-  button { padding: 0 1rem; font-size: 1.6rem; }
+  button { padding: 0 1.1rem; }
+  svg { display: block; height: 1.1rem; }
 `;
 
 const pageSize = 12;
+
+/** Drawn, because the arrows in a font do not sit in the middle of a line. */
+const Arrow = ({ path }: { path: string }) => (
+  <svg aria-hidden="true" viewBox="0 0 12 18" fill="none" stroke="currentColor"
+    strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+    <path d={path} />
+  </svg>
+);
 
 function Bowl({ names }: { names: string[] }) {
   const [start, setStart] = useState(0);
@@ -95,13 +104,13 @@ function Bowl({ names }: { names: string[] }) {
             aria-label={text.result.previousPage}
             disabled={start === 0}
             onClick={() => setStart(start - pageSize)}
-          >‹</Button>
+          ><Arrow path="M9 3 3 9l6 6" /></Button>
           <strong aria-live="polite">{text.result.range(start + 1, end, names.length)}</strong>
           <Button
             aria-label={text.result.nextPage}
             disabled={end === names.length}
             onClick={() => setStart(end)}
-          >›</Button>
+          ><Arrow path="m3 3 6 6-6 6" /></Button>
         </Pagination>
       )}
     </Card>
