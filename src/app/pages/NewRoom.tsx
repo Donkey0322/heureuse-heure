@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 
+import type { Show } from "@/app/lib/useIntro.ts";
 import type { Settings } from "@/modules/games/fishbowl/commands.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 
@@ -23,6 +24,7 @@ import {
   saveHost,
   tokenForNewRoom,
 } from "@/app/lib/session.ts";
+import { useIntro } from "@/app/lib/useIntro.ts";
 import { text } from "@/app/text.ts";
 
 const Layout = styled.div`
@@ -175,10 +177,36 @@ const LastRoom = styled(Button)`
   }
 `;
 
+/** The cards jump in one after the other, and then the rounds in their order. */
+function intro(root: HTMLElement, show: Show) {
+  const [about, setup] = root.children;
+  const cards = [about!, ...setup!.children];
+  cards.forEach((card, i) => {
+    const tilt = i === 0 ? -1 : 1;
+    show(
+      card,
+      60 + i * 110,
+      525,
+      `translateY(4rem) rotate(${tilt * 5}deg) scale(.89)`,
+      `translateY(-5px) rotate(${tilt * -0.65}deg)`
+    );
+  });
+  root.querySelectorAll("li").forEach((round, i) => {
+    show(
+      round,
+      400 + i * 100,
+      380,
+      "translateY(60%) scale(.4)",
+      "translateY(-8%) scale(1.1)"
+    );
+  });
+}
+
 export function NewRoom({ gameId }: { gameId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [latest] = useState(readLatestHost);
+  const introProps = useIntro(intro);
   const game = catalog.find(({ id }) => id === gameId);
 
   const create = async (settings: Settings) => {
@@ -203,7 +231,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
 
   return (
     <Page wide>
-      <Layout>
+      <Layout {...introProps}>
         <Intro>
           <Title>{game.title}</Title>
           <strong>{game.players}</strong>

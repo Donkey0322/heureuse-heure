@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import type { Show } from "@/app/lib/useIntro.ts";
 import type { Game } from "@/constants/catalog.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 import type { FormEvent } from "react";
@@ -15,6 +16,7 @@ import {
   readLatestGuest,
   readLatestHost,
 } from "@/app/lib/session.ts";
+import { useIntro } from "@/app/lib/useIntro.ts";
 import { text } from "@/app/text.ts";
 
 import { Lobby, ScreenSize } from "./Home.styles.ts";
@@ -210,36 +212,7 @@ function RoomCode({
   );
 }
 
-// Shorten the intro on return visits until the page reloads.
-let visited = false;
-
-function intro(root: HTMLElement, fast: boolean) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
-  const animations: Animation[] = [];
-  function show(
-    target: Element | null,
-    delay: number,
-    duration: number,
-    from: string,
-    peak: string
-  ) {
-    if (!target) return;
-    animations.push(
-      target.animate(
-        [
-          { opacity: 0, transform: from },
-          { opacity: 1, transform: peak, offset: 0.72 },
-          { opacity: 1, transform: "none" },
-        ],
-        {
-          duration: fast ? 360 : duration,
-          delay: fast ? 0 : delay,
-          easing: "cubic-bezier(.22,.72,.38,1)",
-          fill: "backwards",
-        }
-      )
-    );
-  }
+function intro(root: HTMLElement, show: Show) {
   show(root.querySelector(".sky"), 0, 580, "scale(1.65)", "scale(.98)");
   show(
     root.querySelector(".logo"),
@@ -279,7 +252,6 @@ function intro(root: HTMLElement, fast: boolean) {
       `translateY(-5px) rotate(${tilt * -0.65}deg)`
     );
   });
-  return animations;
 }
 
 /** The way back for someone who left a room that is still open. */
@@ -318,32 +290,10 @@ export function Home() {
     }
   };
 
-  const animations = useRef<Animation[]>([]);
-  const mount = useCallback((element: HTMLElement | null) => {
-    if (element) {
-      animations.current = intro(element, visited);
-      visited = true;
-    }
-  }, []);
-  function finishIntro() {
-    for (const animation of animations.current) animation.cancel();
-    animations.current = [];
-  }
+  const introProps = useIntro(intro);
 
   return (
-    <Lobby
-      ref={mount}
-      onPointerDownCapture={(event) => {
-        // Keep the click on the same button as the cards settle into place.
-        if (
-          event.target instanceof Element &&
-          animations.current.some((a) => a.playState === "running")
-        ) {
-          event.target.closest("button")?.setPointerCapture(event.pointerId);
-        }
-      }}
-      onFocusCapture={finishIntro}
-    >
+    <Lobby {...introProps}>
       <ScreenSize />
       <Sky />
       <h1 className="logo">
