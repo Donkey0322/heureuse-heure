@@ -1,12 +1,12 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 1.0, rules version 2, 2026-12-27\
-**Status** Implemented and tested locally, including recovery across two replicas. Rules chosen by the owner, except those marked as defaults in Section 7. Not yet played by real people.
+**Version** 1.0, rules version 4, 2026-12-27\
+**Status** Implemented, playable on [Staging](https://staging.heureuse.donkeylee.com) and tested, including recovery across two local replicas. Rules chosen by the owner, except those marked as defaults in Section 7. Not yet played by real people.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
-> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `d05fab2`.
+> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `d05fab2`. Version 3 lets a clue giver skip again after guessing the name they owe. Version 4 leaves corrections of the score to the host.
 
 ## 1. Player experience
 
@@ -90,9 +90,9 @@ A stored match can only be read by the rules version that wrote it. When a relea
 | Milestone | Status |
 |---|---|
 | F0 — Catalog and routing | Done |
-| F1 — Team preparation | Done, for rules version 2 |
-| F2 — Live turns | Done, for rules version 2 |
-| F3 — Recovery and isolation | Done, for rules version 2 |
+| F1 — Team preparation | Done |
+| F2 — Live turns | Done |
+| F3 — Recovery and isolation | Done |
 | F4 — Same-room game switch | After Picture Quiz is playable: switch between the two games with the same PIN, and verify separate scores. |
 
 **Evidence** — Observed on 2026-12-27 on one Apple M3 computer with Chrome, PostgreSQL 17 and Redis 7 in Docker. Phones were emulated. No real phone has been tested.
@@ -117,6 +117,8 @@ pnpm test:load   # kills one of two servers under 1,000 simulated devices
 | Losing each server in turn | A turn continues in the browser, see [failover.spec.ts](../tests/e2e/failover.spec.ts). |
 | Redis is unreachable | Play continues by polling PostgreSQL. |
 | Old rules | A room stored by an earlier rules version is closed and does not disturb the others. |
+
+The tests above pass with rules version 4. The two checks below were made with version 2 and not repeated.
 
 Five deliberate faults were introduced in a disposable copy, such as showing the name to the whole team or keeping it on screen after the deadline. The tests caught all of them.
 

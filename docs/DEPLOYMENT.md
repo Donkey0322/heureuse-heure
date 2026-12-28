@@ -10,7 +10,7 @@ Releases follow the same order as the [portfolio](https://github.com/Donkey0322/
 | Render settings | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
 | Monthly cost | $0 | About $6, or $13 for events |
 
-Each side has its own database. The staging API runs since 2026-12-27. The websites and the live API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+Each side has its own database. Staging has been online since 2026-12-27. The live website and API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
 ## Release
 
@@ -119,10 +119,11 @@ Checked on 2026-12-27 on the hosted services:
 - The Verify workflow passed on GitHub.
 - Render built and started the staging API from its Blueprint. A room opened, a guest joined and live updates arrived.
 - Forged addresses did not evade the limit on wrong PINs.
+- Vercel deploys `main` to the staging website. In Chrome, a host and four simulated players played a round there, fixed a score, left and returned, and closed the room.
+- Commands took about 250 ms from the development computer.
 
 Not checked yet:
 
 - The Prepare release and Publish release workflows on GitHub.
-- The website on Vercel.
 - That guests on different networks have separate limits.
-- Waking a sleeping server, response times from Taiwan and real phones.
+- Waking a sleeping server, response times on mobile networks and real phones.
