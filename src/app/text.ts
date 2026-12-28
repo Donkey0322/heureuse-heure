@@ -137,9 +137,21 @@ export const text = {
 
   teamNames: ["Team A", "Team B"],
   rounds: [
-    { name: "Describe it", rule: "Say anything, except the name itself." },
-    { name: "One word", rule: "Say one word only. Same names as before." },
-    { name: "Act it out", rule: "No words, no sounds. Same names as before." },
+    {
+      name: "Describe it",
+      rule: "Say anything, except the name itself.",
+      tips: ["Say anything", "Not the name"],
+    },
+    {
+      name: "One word",
+      rule: "Say one word only. Same names as before.",
+      tips: ["One word only", "Same names"],
+    },
+    {
+      name: "Act it out",
+      rule: "No words, no sounds. Same names as before.",
+      tips: ["No words", "No sounds"],
+    },
   ],
 
   lobby: {
@@ -212,8 +224,11 @@ export const text = {
     nextTeam: (team: string) => `${team} is next`,
     waitingForStart: (name: string) =>
       `${name} starts the clock on their phone.`,
+    youGuess: (team: string) => `${team}, you guess!`,
+    startOnPhone: "Start the clock on your phone",
+    forHost: "For the host",
     replace: (name: string) => `${name} is away?`,
-    replaceHint: "Someone else gives the clues:",
+    replaceTitle: "Who gives the clues instead?",
 
     yourTurn: "Your turn to give clues",
     howToStart:
@@ -232,7 +247,13 @@ export const text = {
     deadline: "Time ran out.",
     empty: "The bowl is empty!",
     roundOver: (n: number) => `Round ${n} is over`,
+    backInBowl: (n: number) =>
+      n === 1
+        ? "The name goes back into the bowl"
+        : `All ${n} names go back into the bowl`,
     fix: "Fix the score",
+    fixTitle: "Which names count?",
+    fixDone: "Done",
     fixHint:
       "Tap a name that should not count. It goes back into the bowl. You can change it until the next turn starts.",
     fixFinalHint:

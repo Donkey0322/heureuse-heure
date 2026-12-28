@@ -1,6 +1,7 @@
 import styled, { keyframes } from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
 import type { ReactNode } from "react";
 
 import { Art } from "@/app/components/Scenes.tsx";
@@ -136,9 +137,19 @@ const WideBoard = styled(Board)`
   }
 `;
 
+/** While the next clue giver gets ready, the points step aside. */
+const ReadyBoard = styled(WideBoard)`
+  @media (min-width: 56rem) {
+    --score-size: 5.4rem;
+    margin-top: 4.8rem;
+    gap: 1.5rem;
+    grid-template-columns: 1fr 3.1fr 1fr;
+  }
+`;
+
 const corner = "1.3rem";
 
-const Team = styled.section<{ $color: string; $playing: boolean }>`
+export const Team = styled.section<{ $color: string; $playing: boolean }>`
   --team: ${({ $color }) => $color};
   padding: 0.75rem;
   text-align: center;
@@ -190,7 +201,7 @@ const ByRound = styled.small<{ $characters: number }>`
   font-size: min(0.83rem, calc(205cqw / ${({ $characters }) => $characters}));
 `;
 
-const Score = styled.div`
+export const Score = styled.div`
   white-space: nowrap;
   font-size: min(49cqw, var(--score-size, 6rem));
   font-weight: 700;
@@ -198,17 +209,68 @@ const Score = styled.div`
   line-height: 1.1;
 `;
 
-type Props = { snapshot: Snapshot; children?: ReactNode };
+const Rounds = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin: 0.4rem 0 0.2rem;
+  font-size: min(1.25rem, 13cqw);
+  font-weight: 700;
+  line-height: 1.3;
+  small {
+    display: block;
+    color: #76596e;
+    font-size: 0.72em;
+    font-weight: 600;
+  }
+  b {
+    display: block;
+    padding: 0.1em 0;
+    border: 2px solid transparent;
+    border-radius: 0.6rem;
+    background: #f7efdf;
+  }
+  [aria-current] b {
+    background: none;
+    border-color: #baa7a3;
+  }
+`;
+
+/** What one team earned in each round, for a screen seen from afar. */
+const RoundTable = ({ view, team }: { view: View; team: number }) => (
+  <Rounds>
+    {view.roundScores.map((scores, round) => (
+      <div key={round} aria-current={round === view.round || undefined}>
+        <small>{text.result.roundLabel(round + 1)}</small>
+        {/* Nobody has points in a round that has yet to be played. */}
+        <b>{scores.some((points) => points > 0) ? scores[team] : "–"}</b>
+      </div>
+    ))}
+  </Rounds>
+);
+
+type Props = {
+  snapshot: Snapshot;
+  children?: ReactNode;
+  /** Between turns. The children name the next player, so no list has to. */
+  ready?: boolean;
+};
 
 /** Both teams with their members and points, around the children if any. */
-export function TeamBoard({ snapshot, children }: Props) {
+export function TeamBoard({ snapshot, children, ready = false }: Props) {
   const { me, view } = snapshot;
   const current = view.next ?? (view.phase === "ACTIVE" ? view.turn : null);
   const byRound = view.teams.map((_, team) =>
     text.play.byRound(view.roundScores.map((scores) => scores[team]!))
   );
   const final = view.phase === "FINISHED";
-  const Layout = final ? FinalBoard : children ? WideBoard : Board;
+  const Layout = final
+    ? FinalBoard
+    : ready
+      ? ReadyBoard
+      : children
+        ? WideBoard
+        : Board;
   return (
     <Layout>
       {final && <Art $scene="trophy" />}
@@ -233,7 +295,7 @@ export function TeamBoard({ snapshot, children }: Props) {
             key={text.teamNames[team]}
             aria-label={`${text.play.score}: ${text.teamNames[team]}`}
             $color={teamFills[team]!}
-            $playing={current?.team === team}
+            $playing={!ready && current?.team === team}
           >
             {final && view.ranks?.[team] === 1 && (
               <Crown aria-hidden="true" viewBox="0 0 60 42">
@@ -259,6 +321,8 @@ export function TeamBoard({ snapshot, children }: Props) {
                   </span>
                 ))}
               </Breakdown>
+            ) : children ? (
+              <RoundTable view={view} team={team} />
             ) : (
               <ByRound
                 $characters={Math.max(...byRound.map((line) => line.length))}
@@ -272,7 +336,7 @@ export function TeamBoard({ snapshot, children }: Props) {
                 {roster}
               </details>
             ) : (
-              roster
+              !ready && roster
             )}
           </Team>
         );

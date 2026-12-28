@@ -1,33 +1,26 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { TurnView } from "@/modules/games/fishbowl/view.ts";
-import type { ReactNode } from "react";
 
 import { ROUND_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
 import { Card, Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
+import { bounce } from "./bounce.ts";
 import { nicknameOf } from "./participants.ts";
 import { teamColors } from "./teams.ts";
 import { useSecondsLeft } from "./useSecondsLeft.ts";
 
 /** What every screen in the room may show while a match is being played. */
 
-const bounce = keyframes`
-  0% { transform: scale(.65, 1.32) rotate(-9deg); }
-  28% { transform: scale(1.18, .83) rotate(5deg); }
-  62% { transform: scale(.94, 1.1); }
-  100% { transform: scale(1); }
-`;
-
-const Heading = styled.header`
+const Heading = styled.header<{ $ready: boolean }>`
   text-align: center;
   position: relative;
   @media (min-width: 56rem) {
     &::before {
-      content: "";
+      content: ${({ $ready }) => ($ready ? "none" : '""')};
       position: absolute;
       left: 9%;
       top: 8%;
@@ -163,13 +156,36 @@ const Large = styled.p`
   overflow-wrap: anywhere;
 `;
 
-export function RoundHeading({ snapshot: { view } }: { snapshot: Snapshot }) {
+/** What the last turn earned, in one line. */
+function LastTurn({ turn }: { turn: TurnView }) {
+  return (
+    <>
+      <strong style={{ color: teamColors[turn.team] }}>
+        {text.result.earned(text.teamNames[turn.team]!, turn.points)}
+      </strong>
+      {turn.closeReason === "deadline" && <> · {text.result.deadline}</>}
+    </>
+  );
+}
+
+type HeadingProps = {
+  snapshot: Snapshot;
+  /** The rule is shown elsewhere, so the last result takes its place. */
+  ready?: boolean;
+};
+
+export function RoundHeading({
+  snapshot: { view },
+  ready = false,
+}: HeadingProps) {
   const round = text.rounds[view.round]!;
   return (
-    <Heading>
+    <Heading $ready={ready}>
       <div>{text.play.round(view.round + 1, ROUND_COUNT)}</div>
       <Title>{round.name}</Title>
-      <div>{round.rule}</div>
+      <div>
+        {ready ? view.turn && <LastTurn turn={view.turn} /> : round.rule}
+      </div>
     </Heading>
   );
 }
@@ -227,11 +243,7 @@ export function TurnResult({ snapshot: { view } }: { snapshot: Snapshot }) {
 }
 
 /** The turn in progress, or the last result and who is next. */
-export function Stage({
-  snapshot,
-  serverNow,
-  children,
-}: Props & { children?: ReactNode }) {
+export function Stage({ snapshot, serverNow }: Props) {
   const { turn, next } = snapshot.view;
   if (!next) {
     return (
@@ -253,7 +265,6 @@ export function Stage({
         <p>{text.play.nextTeam(text.teamNames[next.team]!)}</p>
         <Large style={{ color: teamColors[next.team] }}>{name}</Large>
         <p>{text.play.waitingForStart(name)}</p>
-        {children}
       </Center>
     </>
   );

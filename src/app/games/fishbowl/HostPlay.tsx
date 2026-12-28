@@ -1,9 +1,11 @@
 import { useState } from "react";
+import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 
+import { Popup } from "@/app/components/Popup.tsx";
 import {
   Button,
   ErrorNotice,
@@ -16,11 +18,18 @@ import { text } from "@/app/text.ts";
 
 import { FinalResult } from "./FinalResult.tsx";
 import { Choices, FixScore } from "./FixScore.tsx";
+import { HostReady } from "./HostReady.tsx";
 import { nicknameOf } from "./participants.ts";
+import { RoundOver } from "./RoundOver.tsx";
 import { RoundHeading, Stage } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 
-/** Folded away, because it is only needed when a clue giver is missing. */
+const AfterGame = styled.div`
+  margin-top: 1.25rem;
+  text-align: center;
+`;
+
+/** In a dialog, because it is only needed when a clue giver is missing. */
 function ReplaceClueGiver({
   snapshot,
   send,
@@ -32,11 +41,10 @@ function ReplaceClueGiver({
   const { busy, rejection, run } = useAction(send);
   if (!next) return null;
   return (
-    <details>
-      <summary>
-        {text.play.replace(nicknameOf(snapshot, next.performerId))}
-      </summary>
-      <p>{text.play.replaceHint}</p>
+    <Popup
+      label={text.play.replace(nicknameOf(snapshot, next.performerId))}
+      title={text.play.replaceTitle}
+    >
       <Choices>
         {teams[next.team]!.filter((id) => id !== next.performerId).map((id) => (
           <PlainButton
@@ -55,7 +63,7 @@ function ReplaceClueGiver({
         ))}
       </Choices>
       <RejectionNotice rejection={rejection} />
-    </details>
+    </Popup>
   );
 }
 
@@ -95,7 +103,11 @@ type Props = {
 
 /** The scoreboard for the whole room. The game itself runs on the phones. */
 export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
-  const { guesses, phase, turn, version } = snapshot.view;
+  const { guesses, next, phase, round, turn, version } = snapshot.view;
+  const over = next && turn && round > turn.round ? turn : null;
+  // After a reload, nobody needs to see the end of the round again.
+  const [celebrated, setCelebrated] = useState(over?.id);
+
   const fixScore = turn && guesses && guesses.length > 0 && (
     <FixScore
       key={turn.id}
@@ -111,19 +123,34 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
         <FinalResult snapshot={snapshot}>
           <PlayAgain playAgain={playAgain} />
         </FinalResult>
-        {fixScore}
+        <AfterGame>{fixScore}</AfterGame>
       </>
+    );
+  }
+  if (over && over.id !== celebrated) {
+    return (
+      <RoundOver
+        key={over.id}
+        view={snapshot.view}
+        round={over.round}
+        onDone={() => setCelebrated(over.id)}
+      />
+    );
+  }
+  if (next) {
+    return (
+      <HostReady snapshot={snapshot} next={next}>
+        <ReplaceClueGiver key={version} snapshot={snapshot} send={send} />
+        {fixScore}
+      </HostReady>
     );
   }
   return (
     <>
       <RoundHeading snapshot={snapshot} />
       <TeamBoard snapshot={snapshot}>
-        <Stage snapshot={snapshot} serverNow={serverNow}>
-          <ReplaceClueGiver key={version} snapshot={snapshot} send={send} />
-        </Stage>
+        <Stage snapshot={snapshot} serverNow={serverNow} />
       </TeamBoard>
-      {fixScore}
     </>
   );
 }

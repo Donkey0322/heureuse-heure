@@ -58,7 +58,10 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await guess(an);
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 is over")).toBeVisible();
-    await expect(page.getByText("Round 2 of 3")).toBeVisible();
+    // The shared screen celebrates first.
+    await expect(page.getByText("Round 2 of 3")).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(score(page, "A")).toHaveText("4");
   }
   await expectNoNames([host, bao, cai, ding]);
@@ -68,7 +71,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(host.getByText(first)).toBeHidden();
   await host.getByText("Fix the score").click();
   await button(host, `${first} counts`).click();
-  await host.getByText("Fix the score").click();
+  await button(host, "Done").click();
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 of 3")).toBeVisible();
     await expect(page.getByText("Round 1 is over")).toBeHidden();
@@ -80,7 +83,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(an.getByText("Tapped by mistake?")).toBeHidden();
 
   // Rounds 2 and 3 use the same names again.
-  await expect(host.getByText("Say one word only")).toBeVisible();
+  await expect(host.getByText("One word only")).toBeVisible();
   const owed = await start(cai);
   await button(cai, "Skip").click();
   await expect(secret(cai)).not.toHaveText(owed);
@@ -91,8 +94,12 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await button(cai, "Skip").click();
   await expect(button(cai, "Go back")).toBeVisible();
   for (let i = 0; i < 3; i++) await guess(cai);
-  await expect(host.getByText("No words, no sounds")).toBeVisible();
+  // Nobody has to wait for the celebration.
+  await expect(host.getByText("Round 2 is over")).toBeVisible();
   await start(ding);
+  await expect(host.getByRole("timer")).toBeVisible();
+  await expect(host.getByText("Round 2 is over")).toBeHidden();
+  await expect(host.getByText("No words, no sounds")).toBeVisible();
   for (let i = 0; i < 4; i++) await guess(ding);
 
   for (const page of [host, an, ding]) {
