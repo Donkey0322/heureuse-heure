@@ -1,6 +1,6 @@
 import { Connection, Problem, Puppy, RoomConnection } from "../components/Scenes.tsx";
 import styled from "styled-components";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
@@ -8,7 +8,7 @@ import { tidySpaces } from "../../utils/text.ts";
 import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
 import { HomeButton } from "../components/RoomMenu.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
-import { errorCodeOf, joinRoom } from "../lib/api.ts";
+import { errorCodeOf, findRoom, joinRoom } from "../lib/api.ts";
 import { behindCurtain } from "../lib/curtain.ts";
 import { navigate } from "../lib/router.ts";
 import {
@@ -37,6 +37,22 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
 
+  const refuse = (code: ErrorCode) => {
+    if (code === "ROOM_NOT_FOUND") setEditing(true);
+    setError(code);
+  };
+
+  // A link can be old, so check it before anyone types a nickname.
+  useEffect(() => {
+    let left = false;
+    findRoom(original).catch((caught: unknown) => {
+      const code = errorCodeOf(caught);
+      // Joining reports any other problem, if it still exists by then.
+      if (!left && (code === "ROOM_NOT_FOUND" || code === "ROOM_FULL")) refuse(code);
+    });
+    return () => void (left = true);
+  }, [original]);
+
   const join = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -61,8 +77,7 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
       const code = errorCodeOf(caught);
       // The token belongs to an older room that had the same PIN.
       if (code === "FORBIDDEN") clearGuest(pin);
-      if (code === "ROOM_NOT_FOUND") setEditing(true);
-      setError(code === "FORBIDDEN" ? "UNAUTHENTICATED" : code);
+      refuse(code === "FORBIDDEN" ? "UNAUTHENTICATED" : code);
       setBusy(false);
     }
   };

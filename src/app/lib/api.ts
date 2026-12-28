@@ -57,6 +57,10 @@ export async function createRoom(request: {
   return post<CreatedRoom>("/api/rooms", request);
 }
 
+/** Fails unless a new guest could join the room with this PIN. */
+export const findRoom = (pin: string) =>
+  post<{ pin: string }>("/api/rooms/find", { pin });
+
 export const joinRoom = (request: {
   pin: string;
   nickname: string;

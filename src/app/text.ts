@@ -72,6 +72,7 @@ export const text = {
     roomCodeHint: "6 digits",
     returnTo: (pin: string) => `Return to room ${pin}`,
     join: "Join room",
+    checking: "Checking…",
     comingSoon: "Coming soon",
     players: "Players",
     open: "Open a room",

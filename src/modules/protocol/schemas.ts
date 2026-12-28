@@ -50,8 +50,12 @@ export const displayRequest = z.strictObject({
   displayToken: sessionToken,
 });
 
+const pin = z.string().regex(/^\d{6}$/);
+
+export const findRoomRequest = z.strictObject({ pin });
+
 export const joinRoomRequest = z.strictObject({
-  pin: z.string().regex(/^\d{6}$/),
+  pin,
   nickname: typedLine(MAX_NICKNAME_CHARACTERS),
   token: sessionToken,
 });

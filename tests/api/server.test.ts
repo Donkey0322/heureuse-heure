@@ -234,6 +234,32 @@ it("limits wrong PINs per address but not guests sharing one", async () => {
   expect(new Set(guesses.map(({ status }) => status))).toEqual(new Set([404]));
   expect((await attempt(room.pin, "attacker")).status).toBe(429);
   expect((await attempt(room.pin, "party")).status).toBe(200);
+
+  // Finding a room must not give anyone more guesses.
+  const find = (pin: string, address: string) =>
+    post("/api/rooms/find", { pin }, address);
+  expect((await find(room.pin, "attacker")).status).toBe(429);
+  for (let n = 0; n < 60; n++) await find(wrongPin, "finder");
+  expect((await attempt(room.pin, "finder")).status).toBe(429);
+  expect((await find(room.pin, "party")).status).toBe(200);
+});
+
+it("tells whether a guest could join, and nothing else", async () => {
+  const { room, host } = await openRoom();
+  const find = () => post("/api/rooms/find", { pin: room.pin });
+  expect(await find()).toEqual({ status: 200, body: { pin: room.pin } });
+  await host.until((snapshot) => countGuests(snapshot) === 0);
+
+  await Promise.all(
+    Array.from({ length: 50 }, (_, n) =>
+      joinRoom(test.database, { pin: room.pin, nickname: `P${n}`, token: newToken() })
+    )
+  );
+  expect(await find()).toMatchObject({ status: 409, body: { code: "ROOM_FULL" } });
+
+  const { token } = host.socket.auth as { token: string };
+  await post("/api/rooms/close", { token });
+  expect(await find()).toMatchObject({ status: 404, body: { code: "ROOM_NOT_FOUND" } });
 });
 
 it("turns away unknown sessions and ended rooms", async () => {

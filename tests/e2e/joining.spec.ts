@@ -106,24 +106,71 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
   await expect(page.getByRole("alert")).toContainText("There is no such room");
 });
 
-test("a player can fix the code without losing their nickname", async ({ page: host, browser }) => {
+test("the home page checks the code before asking for a nickname", async ({
+  page: host,
+  browser,
+}) => {
   await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
   const guest = await openPhone(browser);
-  const link = await scanQrCode(host);
-  const pin = link.split("/").at(-1)!;
-  await guest.route("**/api/rooms/join", route => route.fulfill({
-    status: 404, json: { code: "ROOM_NOT_FOUND" },
-  }), { times: 1 });
+  await guest.goto("/");
+  const tryCode = async (code: string) => {
+    await guest.getByLabel("Room code").fill(code);
+    await guest.getByRole("button", { name: "Join room" }).click();
+  };
+
+  await tryCode(pin === "000000" ? "111111" : "000000");
+  await expect(guest.getByRole("alert")).toContainText("There is no such room");
+  await expect(guest).toHaveURL("/");
+
+  // A lost connection must not look like a wrong code.
+  await guest.route("**/api/rooms/find", (route) => route.abort(), { times: 1 });
+  await tryCode(pin);
+  await expect(guest.getByRole("alert")).toContainText("Could not reach the server");
+
+  await tryCode(pin);
+  await expect(guest).toHaveURL(path);
+  await enterNickname(guest, "小明");
+});
+
+test("an old link says so at once, and the code can be fixed there", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
+  const guest = await openPhone(browser);
   await guest.goto(pin === "000000" ? "/r/111111" : "/r/000000");
-  await guest.getByLabel("Your nickname").fill("Amy");
-  await guest.getByRole("button", { name: "Join" }).click();
   await expect(guest.getByRole("alert")).toContainText("Room not found");
   await guest.getByLabel("Room code").fill(pin);
-  await expect(guest.getByLabel("Your nickname")).toHaveValue("Amy");
+  await guest.getByLabel("Your nickname").fill("Amy");
   await guest.getByRole("button", { name: "Try again" }).click();
-  await expect(guest).toHaveURL(link);
+  await expect(guest).toHaveURL(path);
   await expect(guest.getByText("Waiting for the host")).toBeVisible();
   await expect(host.getByText("Amy")).toBeVisible();
+});
+
+test("a room that closes meanwhile does not cost the nickname", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const guest = await openPhone(browser);
+  const checked = guest.waitForResponse("**/api/rooms/find");
+  await guest.goto(await roomPath(host));
+  await checked;
+  await guest.getByLabel("Your nickname").fill("Amy");
+
+  await host.getByText("Menu").click();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Yes, close it" }).click();
+  await expect(host.getByRole("alert")).toContainText("This room has closed.");
+
+  await guest.getByRole("button", { name: "Join" }).click();
+  await expect(guest.getByRole("alert")).toContainText("Room not found");
+  await expect(guest.getByLabel("Your nickname")).toHaveValue("Amy");
 });
 
 test("unknown paths lead back home with reduced motion", async ({ page }) => {

@@ -5,6 +5,7 @@ import {
   createRoomRequest,
   closeRoomRequest,
   displayRequest,
+  findRoomRequest,
   joinRoomRequest,
   nextMatchRequest,
   sessionToken,
@@ -157,6 +158,41 @@ async function insertRoom(client: Client, now: number) {
   throw new Error("Could not find a free PIN");
 }
 
+async function lockRoomByPin(
+  database: Database,
+  client: Client,
+  pin: string,
+  lock: "SHARE" | "UPDATE"
+) {
+  const { rows } = await client.query<{ id: string; expires: number }>(
+    `SELECT id, (extract(epoch FROM expires_at) * 1000)::float8 AS expires
+     FROM room WHERE pin = $1 AND ended_at IS NULL FOR ${lock}`,
+    [pin]
+  );
+  const now = await database.clock(client);
+  if (!rows[0] || rows[0].expires <= now) throw new GameError("ROOM_NOT_FOUND");
+  return { roomId: rows[0].id, now };
+}
+
+async function requireSpace(client: Client, roomId: string) {
+  if ((await listPlayers(client, roomId)).length >= MAX_PLAYERS) {
+    throw new GameError("ROOM_FULL", { maxPlayers: MAX_PLAYERS });
+  }
+}
+
+/**
+ * Tells whether a new guest could join, before they choose a nickname. It says
+ * nothing else about the room, because anyone can try a PIN.
+ */
+export async function findRoom(database: Database, input: unknown) {
+  const { pin } = parse(findRoomRequest, input);
+  return transaction(database, async (client) => {
+    const { roomId } = await lockRoomByPin(database, client, pin, "SHARE");
+    await requireSpace(client, roomId);
+    return { pin };
+  });
+}
+
 /** Joins a room. Repeating the call with the same token returns the guest. */
 export async function joinRoom(
   database: Database,
@@ -166,16 +202,7 @@ export async function joinRoom(
   const tokenHash = hashToken(token);
 
   return transaction(database, async (client) => {
-    const room = await client.query<{ id: string; expires: number }>(
-      `SELECT id, (extract(epoch FROM expires_at) * 1000)::float8 AS expires
-       FROM room WHERE pin = $1 AND ended_at IS NULL FOR UPDATE`,
-      [pin]
-    );
-    const now = await database.clock(client);
-    if (!room.rows[0] || room.rows[0].expires <= now) {
-      throw new GameError("ROOM_NOT_FOUND");
-    }
-    const roomId = room.rows[0].id;
+    const { roomId, now } = await lockRoomByPin(database, client, pin, "UPDATE");
 
     const existing = await client.query<{ id: string; room_id: string }>(
       `SELECT id, room_id FROM participant
@@ -187,9 +214,7 @@ export async function joinRoom(
       return { roomId, participantId: existing.rows[0].id };
     }
 
-    if ((await listPlayers(client, roomId)).length >= MAX_PLAYERS) {
-      throw new GameError("ROOM_FULL", { maxPlayers: MAX_PLAYERS });
-    }
+    await requireSpace(client, roomId);
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO participant (room_id, role, nickname, token_hash, joined_at)
        VALUES ($1, 'player', $2, $3, to_timestamp($4 / 1000.0))

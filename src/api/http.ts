@@ -8,6 +8,7 @@ import {
   addDisplay,
   closeRoom,
   createRoom,
+  findRoom,
   joinRoom,
   startNextMatch,
 } from "./services/rooms.ts";
@@ -80,6 +81,23 @@ export function createHttpHandler(
     return reported?.trim() || request.socket.remoteAddress || "unknown";
   };
 
+  /** One limit for all requests with a PIN, or guessing would become easier. */
+  const tryPin = async <T>(
+    request: IncomingMessage,
+    enter: (database: Database, input: unknown) => Promise<T>
+  ): Promise<T> => {
+    const address = addressOf(request);
+    if (await wrongPins.exceeded(address)) throw new GameError("RATE_LIMITED");
+    try {
+      return await enter(database, await readJson(request));
+    } catch (error) {
+      if (error instanceof GameError && error.code === "ROOM_NOT_FOUND") {
+        await wrongPins.record(address);
+      }
+      throw error;
+    }
+  };
+
   const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> = {
     "GET /api/health": async () => {
       await database.pool.query("SELECT 1");
@@ -95,19 +113,12 @@ export function createHttpHandler(
       return room;
     },
 
+    "POST /api/rooms/find": (request) => tryPin(request, findRoom),
+
     "POST /api/rooms/join": async (request) => {
-      const address = addressOf(request);
-      if (await wrongPins.exceeded(address)) throw new GameError("RATE_LIMITED");
-      try {
-        const guest = await joinRoom(database, await readJson(request));
-        onChange();
-        return guest;
-      } catch (error) {
-        if (error instanceof GameError && error.code === "ROOM_NOT_FOUND") {
-          await wrongPins.record(address);
-        }
-        throw error;
-      }
+      const guest = await tryPin(request, joinRoom);
+      onChange();
+      return guest;
     },
 
     "POST /api/rooms/display": async (request) =>

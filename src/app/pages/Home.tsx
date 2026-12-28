@@ -1,11 +1,12 @@
 import { type FormEvent, useEffect, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
-import { Button, Card, Field, Friends, Page, Title } from "../components/ui.tsx";
+import { Button, Card, ErrorNotice, Field, Friends, Page, Title } from "../components/ui.tsx";
 import { Corner } from "../components/RoomMenu.tsx";
-import { wakeServer } from "../lib/api.ts";
+import { errorCodeOf, findRoom, wakeServer } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
-import { readLatestGuest, readLatestHost } from "../lib/session.ts";
+import { readGuest, readLatestGuest, readLatestHost } from "../lib/session.ts";
+import type { ErrorCode } from "../../types/protocol.ts";
 import { text } from "../text.ts";
 
 /** Grows with the screen, but never so much that the page has to scroll. */
@@ -52,12 +53,20 @@ const JoinForm = styled(Friends)`
     margin: 0;
   }
   input { margin: 0; text-align: center; letter-spacing: .1em; }
+  input[aria-invalid="true"] { border-color: #ad1d53; }
   button { background: var(--berry); }
   @media (max-width: 34rem) {
     label { font-size: .95rem; gap: .25rem; }
     input { padding: .25rem; letter-spacing: normal; }
     button { padding: .5rem; }
   }
+`;
+
+const Refused = styled.div`
+  width: fit-content;
+  max-width: 100%;
+  margin: -.5rem auto 1rem;
+  p { margin: 0; }
 `;
 
 const Games = styled.div`
@@ -150,18 +159,29 @@ function ReturnToRoom() {
 
 export function Home() {
   const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ErrorCode | null>(null);
   useEffect(() => void wakeServer(), []);
 
-  const join = (event: FormEvent) => {
+  const join = async (event: FormEvent) => {
     event.preventDefault();
-    navigate(`/r/${pin}`);
+    setBusy(true);
+    setError(null);
+    try {
+      // Someone who is in already may return, even to a full room.
+      if (!readGuest(pin)?.joined) await findRoom(pin);
+      navigate(`/r/${pin}`);
+    } catch (caught) {
+      setError(errorCodeOf(caught));
+      setBusy(false);
+    }
   };
 
   return (
     <Page wide>
       <ScreenSize />
       <Title><Logo src="/wordmark.webp" alt={text.brand} /></Title>
-      <JoinForm as="form" onSubmit={join}>
+      <JoinForm as="form" onSubmit={(event: FormEvent) => void join(event)}>
         <Field>
           {text.home.roomCode}
           <input
@@ -172,12 +192,20 @@ export function Home() {
             maxLength={6}
             title={text.home.roomCodeHint}
             placeholder={text.home.roomCodeHint}
+            readOnly={busy}
+            aria-invalid={error === "ROOM_NOT_FOUND"}
             value={pin}
-            onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) => {
+              setPin(event.target.value.replace(/\D/g, ""));
+              setError(null);
+            }}
           />
         </Field>
-        <Button type="submit">{text.home.join}</Button>
+        <Button type="submit" disabled={busy}>
+          {busy ? text.home.checking : text.home.join}
+        </Button>
       </JoinForm>
+      {error && <Refused><ErrorNotice>{text.error(error)}</ErrorNotice></Refused>}
       <ReturnToRoom />
       <Games>
         {catalog.map((game) => (
