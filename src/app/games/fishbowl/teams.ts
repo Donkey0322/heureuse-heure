@@ -4,6 +4,11 @@ export const teamColors = ["#a31e56", "#00675e"] as const;
 
 export const teamFills = ["var(--berry)", "var(--mint)"] as const;
 
+/** Behind something to read or to tap. */
+export const teamTints = teamFills.map(
+  (color) => `color-mix(in srgb, ${color} 38%, white)`
+);
+
 /** Beside the color, for people who cannot tell the colors apart. */
 export const teamIcons = ["★", "☁"] as const;
 

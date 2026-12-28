@@ -8,11 +8,12 @@ import { promptsNeeded } from "@/modules/games/fishbowl/limits.ts";
 import { widthOf } from "@/utils/text.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
+import { Answers, Names, Question, Tag } from "@/app/components/Question.tsx";
 import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { Answers, Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
+import { Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { NameBowl } from "./NameBowl.tsx";
 import { nicknameOf } from "./participants.ts";
 import { teamFills, teamIcons } from "./teams.ts";
@@ -134,6 +135,20 @@ const Slots = styled.div<{ $count: number; $height: string }>`
   }
 `;
 
+/** Those who have written nothing, like their places behind the dialog. */
+const Missing = styled.section`
+  padding: 0.6rem 0.9rem 0.9rem;
+  border: max(2px, 0.13rem) dashed #a08d98;
+  border-radius: 1.2rem;
+  background: #f7f1ea;
+  && p {
+    margin-bottom: 0.5rem;
+  }
+  li {
+    border: max(2px, 0.13rem) dashed #a08d98;
+  }
+`;
+
 type Props = {
   snapshot: Snapshot;
   send: Send;
@@ -248,29 +263,37 @@ export function HostCollecting({ snapshot, send, unsaved, settings }: Props) {
               enough ? text.collecting.startWith(total) : text.collecting.start
             }
             title={text.collecting.everyoneDone}
+            width={48}
           >
-            {missing.length > 0 && (
-              <p>
-                <strong>{text.collecting.without(missing.join(", "))}</strong>
-              </p>
-            )}
-            <p>{text.collecting.lockHint}</p>
-            <Answers>
-              <form method="dialog">
-                <PlainButton type="submit">{text.lobby.wait}</PlainButton>
-              </form>
-              <Button
-                disabled={!enough || busy || done}
-                onClick={() =>
-                  void run({
-                    type: "fishbowl.lockPool",
-                    expectedVersion: view.version,
-                  })
-                }
-              >
-                {busy ? text.confirming : text.collecting.lock}
-              </Button>
-            </Answers>
+            <Question>
+              {missing.length > 0 && (
+                <Missing>
+                  <p>{text.collecting.nothingFrom}</p>
+                  <Names $count={missing.length}>
+                    {missing.map((name) => (
+                      <Tag key={name}>{name}</Tag>
+                    ))}
+                  </Names>
+                </Missing>
+              )}
+              <p>{text.collecting.lockHint}</p>
+              <Answers>
+                <form method="dialog">
+                  <PlainButton type="submit">{text.lobby.wait}</PlainButton>
+                </form>
+                <Button
+                  disabled={!enough || busy || done}
+                  onClick={() =>
+                    void run({
+                      type: "fishbowl.lockPool",
+                      expectedVersion: view.version,
+                    })
+                  }
+                >
+                  {busy ? text.confirming : text.collecting.startWith(total)}
+                </Button>
+              </Answers>
+            </Question>
             <RejectionNotice rejection={rejection} />
           </Popup>
         </div>

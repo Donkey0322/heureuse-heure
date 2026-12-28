@@ -8,14 +8,21 @@ import type { ReactNode } from "react";
 import { MIN_TEAM_SIZE, TEAM_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
+import { Answers, Names, Question, Tag } from "@/app/components/Question.tsx";
 import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
 import { readTeams, saveTeams } from "@/app/lib/session.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { Answers, Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
+import { Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
-import { placeGuests, switchTeam, teamFills, teamIcons } from "./teams.ts";
+import {
+  placeGuests,
+  switchTeam,
+  teamFills,
+  teamIcons,
+  teamTints,
+} from "./teams.ts";
 
 const Cards = styled.div`
   display: grid;
@@ -95,6 +102,27 @@ const Mascot = styled.div<{ $team: number }>`
     center / 200% auto no-repeat;
   @media (max-width: 60rem) {
     display: none;
+  }
+`;
+
+/** Both teams in the dialog, which covers the cards. */
+const Sides = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  section {
+    padding: 0.5rem 0.6rem 0.9rem;
+    border: var(--edge);
+    border-radius: 1.2rem;
+  }
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+  }
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    h3 {
+      font-size: 1.5rem;
+    }
   }
 `;
 
@@ -190,25 +218,46 @@ export function HostLobby({
             disabled={!enough || unsaved}
             label={enough ? text.lobby.startWith(ids.length) : text.lobby.start}
             title={text.lobby.everyoneIn}
+            width={54}
           >
-            <p>{text.lobby.startHint}</p>
-            <Answers>
-              <form method="dialog">
-                <PlainButton type="submit">{text.lobby.wait}</PlainButton>
-              </form>
-              <Button
-                disabled={!enough || busy || done}
-                onClick={() =>
-                  void run({
-                    type: "fishbowl.lockRoster",
-                    expectedVersion: view.version,
-                    teams,
-                  })
-                }
-              >
-                {busy ? text.confirming : text.lobby.lock}
-              </Button>
-            </Answers>
+            <Question>
+              <Sides>
+                {teams.map((team, index) => (
+                  <section
+                    key={text.teamNames[index]}
+                    style={{ background: teamTints[index] }}
+                  >
+                    <h3>
+                      <span aria-hidden="true">{teamIcons[index]}</span>{" "}
+                      {text.teamNames[index]}
+                    </h3>
+                    <Names $count={largest}>
+                      {team.map((id) => (
+                        <Tag key={id}>{nicknameOf(snapshot, id)}</Tag>
+                      ))}
+                    </Names>
+                  </section>
+                ))}
+              </Sides>
+              <p>{text.lobby.startHint}</p>
+              <Answers>
+                <form method="dialog">
+                  <PlainButton type="submit">{text.lobby.wait}</PlainButton>
+                </form>
+                <Button
+                  disabled={!enough || busy || done}
+                  onClick={() =>
+                    void run({
+                      type: "fishbowl.lockRoster",
+                      expectedVersion: view.version,
+                      teams,
+                    })
+                  }
+                >
+                  {busy ? text.confirming : text.lobby.lock}
+                </Button>
+              </Answers>
+            </Question>
             <RejectionNotice rejection={rejection} />
           </Popup>
         </div>

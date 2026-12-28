@@ -90,7 +90,10 @@ export async function lockTeams(host: Page) {
 /** The host confirms, because the names cannot change after this. */
 export async function startGame(host: Page) {
   await button(host, "Start with").click();
-  await button(host, "Start the game").click();
+  await host
+    .getByRole("dialog")
+    .getByRole("button", { name: "Start with" })
+    .click();
 }
 
 /** Brings a host and four phones to the point where the first turn can begin. */

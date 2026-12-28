@@ -47,21 +47,6 @@ export const StepTools = styled(Tools)`
   }
 `;
 
-/** The ways out of a question, side by side. */
-export const Answers = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.9rem;
-  margin-top: 1.5rem;
-  button {
-    width: auto;
-    min-height: 3rem;
-    padding-inline: 1.4rem;
-    font-weight: 700;
-  }
-`;
-
 /** A team as a tall card, with its members in columns. */
 export const Squad = styled(Team)<{ $columns: number }>`
   position: relative;

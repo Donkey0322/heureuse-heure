@@ -38,6 +38,12 @@ test("four guests form teams and write names", async ({
   await expect(team(host, "Team B")).toHaveText(["丁", "彩"]);
   // Starting asks first, and those who are late can still get in.
   await start.click();
+  await expect(host.getByRole("dialog").getByRole("listitem")).toHaveText([
+    "安",
+    "寶",
+    "丁",
+    "彩",
+  ]);
   await button(host, "Wait for more").click();
   await expect(start).toHaveText("Start with 4 players");
   await lockTeams(host);
@@ -94,7 +100,7 @@ test("four guests form teams and write names", async ({
   }
   // Starting asks first, and shows who has yet to send something.
   await start.click();
-  await expect(host.getByText("Nothing yet from")).toBeHidden();
+  await expect(host.getByText("Nothing in the bowl yet from")).toBeHidden();
   await button(host, "Wait for more").click();
   await submit(ding, 2, "小叮噹");
   await expect(ding.getByRole("heading", { name: "All done!" })).toBeVisible();

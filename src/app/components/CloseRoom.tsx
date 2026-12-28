@@ -9,7 +9,9 @@ import { navigate } from "@/app/lib/router.ts";
 import { clearHost } from "@/app/lib/session.ts";
 import { text } from "@/app/text.ts";
 
-import { Button, ErrorNotice, PlainButton } from "./ui.tsx";
+import { Popup } from "./Popup.tsx";
+import { Answers, Question } from "./Question.tsx";
+import { Button, ErrorNotice } from "./ui.tsx";
 
 const Trigger = styled(Button)`
   background: #fffdf6;
@@ -22,25 +24,9 @@ const Trigger = styled(Button)`
   }
 `;
 
-const Confirm = styled.dialog`
-  width: min(19rem, 90vw);
-  color: var(--ink);
-  padding: 1.25rem;
-  background: #fffdf6;
-  border: var(--edge);
-  border-radius: 1.25rem;
-  box-shadow: var(--lift);
-  &::backdrop {
-    background: #401e3666;
-  }
-  button {
-    width: 100%;
-    margin-top: 0.8rem;
-  }
-`;
-
 const Danger = styled(Button)`
-  background: var(--berry);
+  background: #d3265f;
+  color: #fff;
 `;
 
 export function CloseRoom({ pin, token }: { pin: string; token: string }) {
@@ -49,9 +35,9 @@ export function CloseRoom({ pin, token }: { pin: string; token: string }) {
   const [error, setError] = useState<ErrorCode | null>(null);
 
   const close = async () => {
+    // It would stay above the curtain.
     dialog.current?.close();
     setBusy(true);
-    setError(null);
     try {
       // Cover the page first, or it shows a closed room for a moment.
       await behindCurtain(() => undefined);
@@ -66,25 +52,24 @@ export function CloseRoom({ pin, token }: { pin: string; token: string }) {
   };
 
   return (
-    <>
-      <Trigger
-        disabled={busy}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setError(null);
-          dialog.current?.showModal();
-        }}
-      >
-        {busy ? text.menu.closing : text.menu.close}
-      </Trigger>
-      <Confirm ref={dialog} aria-labelledby="close-title">
-        <strong id="close-title">{text.menu.confirm}</strong>
-        <PlainButton onClick={() => dialog.current?.close()}>
-          {text.menu.cancel}
-        </PlainButton>
-        <Danger onClick={() => void close()}>{text.menu.confirmed}</Danger>
+    <Popup
+      handle={dialog}
+      opener={Trigger}
+      onClose={() => setError(null)}
+      disabled={busy}
+      label={busy ? text.menu.closing : text.menu.close}
+      title={text.menu.confirm}
+    >
+      <Question>
+        <p>{text.menu.confirmHint}</p>
+        <Answers>
+          <Button onClick={() => dialog.current?.close()}>
+            {text.menu.cancel}
+          </Button>
+          <Danger onClick={() => void close()}>{text.menu.confirmed}</Danger>
+        </Answers>
         {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
-      </Confirm>
-    </>
+      </Question>
+    </Popup>
   );
 }

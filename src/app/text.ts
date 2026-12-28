@@ -54,8 +54,8 @@ export const text = {
 
   menu: {
     close: "Close the room",
-    confirm:
-      "Close the room? The game ends for everyone, and nobody can return.",
+    confirm: "Close the room?",
+    confirmHint: "The game ends for everyone, and nobody can return.",
     confirmed: "Yes, close it",
     closing: "Closing…",
     cancel: "Keep it open",
@@ -187,7 +187,7 @@ export const text = {
     wait: "Wait for more",
     lock: "Lock teams",
     startHint:
-      "Teams cannot change after this. Anyone who joins later watches this game.",
+      "Teams cannot change after this. Anyone who joins later watches.",
     /** Below their number. */
     haveJoined: "joined",
     youAreIn: "You are in!",
@@ -216,8 +216,7 @@ export const text = {
     start: "Start",
     startWith: (n: number) => `Start with ${count(n, "name")}`,
     everyoneDone: "Is everyone done?",
-    without: (names: string) => `Nothing yet from ${names}.`,
-    lock: "Start the game",
+    nothingFrom: "Nothing in the bowl yet from",
     lockHint: "Names and settings cannot change after this.",
     teammates: (names: string) => `with ${names}`,
     writeOne: "Write a name",
@@ -270,7 +269,8 @@ export const text = {
     startOnPhone: "Start the clock on your phone",
     forHost: "For the host",
     replace: (name: string) => `${name} is away?`,
-    replaceTitle: "Who gives the clues instead?",
+    replaceTitle: "Who gives the clues?",
+    replaceHint: (name: string) => `Instead of ${name}, just for this turn`,
 
     yourTurn: "Your turn to give clues",
     yourTurnNow: (name: string) => `Your turn, ${name}!`,
@@ -296,10 +296,11 @@ export const text = {
     fix: "Fix the score",
     fixTitle: "Which names count?",
     fixDone: "Done",
-    fixHint:
-      "Tap a name that should not count. It goes back into the bowl. You can change it until the next turn starts.",
-    fixFinalHint:
-      "Tap a name that should not count. It goes back into the bowl, and the game goes on.",
+    fixHint: "Tap a name that should not count",
+    fixedHint: "Crossed out names go back into the bowl",
+    fixFinalHint: "Tap a name that should not count. The game then goes on.",
+    /** Below their number. */
+    points: (n: number) => (n === 1 ? "point" : "points"),
     askHost: "Tapped by mistake? Ask the host to fix the score.",
     counts: (name: string) => `${name} counts`,
     wins: (team: string) => `${team} wins!`,

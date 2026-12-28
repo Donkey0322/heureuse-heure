@@ -81,7 +81,10 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(an.getByText("Ask the host to fix the score")).toBeVisible();
   await expect(host.getByText(first)).toBeHidden();
   await host.getByText("Fix the score").click();
+  const fixing = host.getByRole("dialog");
+  await expect(fixing.getByText("4 points")).toBeVisible();
   await button(host, `${first} counts`).click();
+  await expect(fixing.getByText("3 points")).toBeVisible();
   await button(host, "Done").click();
   for (const page of [host, an, bao]) {
     await expect(

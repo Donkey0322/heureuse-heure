@@ -6,6 +6,7 @@ import type { Send } from "@/app/lib/useAction.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
+import { Names, Question } from "@/app/components/Question.tsx";
 import {
   Button,
   ErrorNotice,
@@ -16,18 +17,27 @@ import { errorCodeOf } from "@/app/lib/api.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { Choices, FixScore } from "./FixScore.tsx";
+import { FixScore } from "./FixScore.tsx";
 import { HostFinal } from "./HostFinal.tsx";
 import { HostReady } from "./HostReady.tsx";
 import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundOver } from "./RoundOver.tsx";
+import { teamFills, teamIcons, teamTints } from "./teams.ts";
 
 const Again = styled(Button)`
   min-height: 3.6rem;
   padding-inline: 2.4rem;
   border-radius: 1.25rem;
   font-size: 1.65rem;
+`;
+
+const Stand = styled(PlainButton)`
+  min-height: 44px;
+  padding: 0.25em 1em 0.3em;
+  border-radius: 0.6em;
+  font-size: 1.4em;
+  font-weight: 700;
 `;
 
 /** In a dialog, because it is only needed when a clue giver is missing. */
@@ -41,28 +51,38 @@ function ReplaceClueGiver({
   const { next, teams, version } = snapshot.view;
   const { busy, rejection, run } = useAction(send);
   if (!next) return null;
+  const absent = nicknameOf(snapshot, next.performerId);
+  const others = teams[next.team]!.filter((id) => id !== next.performerId);
   return (
     <Popup
-      label={text.play.replace(nicknameOf(snapshot, next.performerId))}
+      label={text.play.replace(absent)}
       title={text.play.replaceTitle}
+      width={48}
+      color={teamFills[next.team]!}
+      icon={teamIcons[next.team]!}
     >
-      <Choices>
-        {teams[next.team]!.filter((id) => id !== next.performerId).map((id) => (
-          <PlainButton
-            key={id}
-            disabled={busy}
-            onClick={() =>
-              void run({
-                type: "fishbowl.substitute",
-                expectedVersion: version,
-                performerId: id,
-              })
-            }
-          >
-            {nicknameOf(snapshot, id)}
-          </PlainButton>
-        ))}
-      </Choices>
+      <Question>
+        <p>{text.play.replaceHint(absent)}</p>
+        <Names $count={others.length}>
+          {others.map((id) => (
+            <li key={id}>
+              <Stand
+                style={{ background: teamTints[next.team] }}
+                disabled={busy}
+                onClick={() =>
+                  void run({
+                    type: "fishbowl.substitute",
+                    expectedVersion: version,
+                    performerId: id,
+                  })
+                }
+              >
+                {nicknameOf(snapshot, id)}
+              </Stand>
+            </li>
+          ))}
+        </Names>
+      </Question>
       <RejectionNotice rejection={rejection} />
     </Popup>
   );
@@ -112,6 +132,7 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
     <FixScore
       key={turn.id}
       turnId={turn.id}
+      team={turn.team}
       guesses={guesses}
       finished={phase === "FINISHED"}
       send={send}

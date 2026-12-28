@@ -4,42 +4,69 @@ import type { Send } from "@/app/lib/useAction.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
+import { Answers, Names, Question } from "@/app/components/Question.tsx";
 import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-export const Choices = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  justify-content: center;
-  margin-top: 1.3rem;
-
-  button {
-    width: auto;
-    padding-inline: 1.1rem;
-    font-size: 1.2rem;
-  }
-`;
+import { Sticker } from "./Sticker.tsx";
+import { teamFills, teamIcons, teamTints } from "./teams.ts";
 
 const Name = styled(PlainButton)`
-  &[aria-pressed="true"] {
-    background: var(--mint);
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0.3em 0.8em 0.35em;
+  border-radius: 0.6em;
+  font-size: 1em;
+  font-weight: 700;
+  svg {
+    flex: none;
+    width: 0.9em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  &[aria-pressed="false"] {
-    background: #eee3ef;
+  &&[aria-pressed="false"] {
+    border-color: #a08d98;
+    border-style: dashed;
+    background: #f3ece8;
+    box-shadow: none;
     color: #76596e;
-    text-decoration: line-through;
+    text-decoration: line-through 0.1em;
   }
 `;
 
-const Done = styled(Button)`
-  margin-top: 1.5rem;
-  min-width: 10rem;
+const Points = styled(Sticker)`
+  top: -3rem;
+  left: -0.5rem;
+  rotate: -8deg;
+  strong {
+    font-size: 1.9rem;
+  }
+  small {
+    font-size: 0.85rem;
+  }
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    top: -3.2rem;
+    left: -3rem;
+    width: 7.4rem;
+    strong {
+      font-size: 2.8rem;
+    }
+    small {
+      font-size: 1.15rem;
+    }
+  }
 `;
 
 type Props = {
   turnId: string;
+  /** Whose points these are. */
+  team: number;
   guesses: NonNullable<View["guesses"]>;
   /** Taking back a guess then makes the game go on. */
   finished: boolean;
@@ -48,15 +75,17 @@ type Props = {
 
 function Guess({
   turnId,
+  team,
   guess,
   send,
-}: Pick<Props, "turnId" | "send"> & {
+}: Pick<Props, "turnId" | "team" | "send"> & {
   guess: Props["guesses"][number];
 }) {
   const { busy, rejection, run } = useAction(send);
   return (
-    <>
+    <li>
       <Name
+        style={guess.counted ? { background: teamTints[team] } : undefined}
         aria-pressed={guess.counted}
         aria-label={text.result.counts(guess.text)}
         disabled={busy}
@@ -69,10 +98,15 @@ function Guess({
           })
         }
       >
-        {guess.counted ? "✓" : "✗"} {guess.text}
+        {guess.counted && (
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 13l5.5 5.5L20 6" />
+          </svg>
+        )}
+        {guess.text}
       </Name>
       <RejectionNotice rejection={rejection} />
-    </>
+    </li>
   );
 }
 
@@ -80,18 +114,44 @@ function Guess({
  * Lets the host decide which guesses of the latest turn count. In a dialog,
  * because the others can see this screen and a name may still be in play.
  */
-export function FixScore({ turnId, guesses, finished, send }: Props) {
+export function FixScore({ turnId, team, guesses, finished, send }: Props) {
+  const points = guesses.filter(({ counted }) => counted).length;
   return (
-    <Popup label={text.result.fix} title={text.result.fixTitle}>
-      <p>{finished ? text.result.fixFinalHint : text.result.fixHint}</p>
-      <Choices>
-        {guesses.map((guess) => (
-          <Guess key={guess.id} turnId={turnId} guess={guess} send={send} />
-        ))}
-      </Choices>
-      <form method="dialog">
-        <Done type="submit">{text.result.fixDone}</Done>
-      </form>
+    <Popup
+      label={text.result.fix}
+      title={text.result.fixTitle}
+      width={54}
+      color={teamFills[team]!}
+      icon={teamIcons[team]!}
+      sticker={
+        <Points key={points}>
+          <strong>{points}</strong> <small>{text.result.points(points)}</small>
+        </Points>
+      }
+    >
+      <Question>
+        <p>
+          {finished
+            ? text.result.fixFinalHint
+            : points < guesses.length
+              ? text.result.fixedHint
+              : text.result.fixHint}
+        </p>
+        <Names $count={guesses.length}>
+          {guesses.map((guess) => (
+            <Guess
+              key={guess.id}
+              turnId={turnId}
+              team={team}
+              guess={guess}
+              send={send}
+            />
+          ))}
+        </Names>
+        <Answers as="form" method="dialog">
+          <Button type="submit">{text.result.fixDone}</Button>
+        </Answers>
+      </Question>
     </Popup>
   );
 }

@@ -137,7 +137,7 @@ export function AllNames({ names, own = [] }: Props) {
   };
   return (
     <Popup
-      wide
+      width={60}
       label={text.result.seeNames(names.length)}
       title={text.result.names}
     >

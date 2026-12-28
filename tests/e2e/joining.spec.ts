@@ -5,6 +5,7 @@ import { PNG } from "pngjs";
 import type { Page } from "@playwright/test";
 
 import {
+  button,
   enterNickname,
   expectToFit,
   openPhone,
@@ -177,7 +178,7 @@ test("an old link says so at once, and the code can be fixed there", async ({
   await guest.getByRole("button", { name: "Try again" }).click();
   await expect(guest).toHaveURL(path);
   await expect(guest.getByText("Waiting for the host")).toBeVisible();
-  await expect(host.getByText("Amy")).toBeVisible();
+  await expect(button(host, "Amy")).toBeVisible();
 });
 
 test("a broken link asks for the code", async ({ page: host, browser }) => {
@@ -190,7 +191,7 @@ test("a broken link asks for the code", async ({ page: host, browser }) => {
   await guest.getByLabel("Your nickname").fill("Amy");
   await guest.getByRole("button", { name: "Try again" }).click();
   await expect(guest).toHaveURL(path);
-  await expect(host.getByText("Amy")).toBeVisible();
+  await expect(button(host, "Amy")).toBeVisible();
 });
 
 test("the address of the host leads others to the way in", async ({
