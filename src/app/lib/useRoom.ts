@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { io } from "socket.io-client";
 import type { CommandResult, ErrorCode } from "../../types/protocol.ts";
 import type { RoomSnapshot } from "../../types/room.ts";
@@ -10,9 +10,20 @@ const RETRY_MS = 2000;
 
 export type Command = { type: string } & Record<string, unknown>;
 
+// The browser can notice a network loss before the socket heartbeat expires.
+function watchNetwork(notify: () => void) {
+  window.addEventListener("offline", notify);
+  window.addEventListener("online", notify);
+  return () => {
+    window.removeEventListener("offline", notify);
+    window.removeEventListener("online", notify);
+  };
+}
+
 /** Keeps one device's view of its room up to date. */
 export function useRoom<View>(token: string) {
   const [snapshot, setSnapshot] = useState<RoomSnapshot<View> | null>(null);
+  const connected = useSyncExternalStore(watchNetwork, () => navigator.onLine);
   const [online, setOnline] = useState(false);
   /** Set when the session has ended for good. */
   const [closed, setClosed] = useState<ErrorCode | null>(null);
@@ -96,5 +107,5 @@ export function useRoom<View>(token: string) {
   /** The time on the server's clock, whatever this device's clock says. */
   const serverNow = useCallback(() => Date.now() + clockOffset.current, []);
 
-  return { snapshot, online, closed, send, serverNow };
+  return { snapshot, online: online && connected, closed, send, serverNow };
 }

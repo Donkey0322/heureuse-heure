@@ -144,7 +144,11 @@ test("the name disappears on time, even without a connection", async ({
 
   // The server can no longer tell this phone that the turn is over.
   await an.context().setOffline(true);
+  await expect(an.getByText("Connection lost")).toBeVisible();
+  // Longer than the patience between turns: a turn is never covered.
+  await an.waitForTimeout(3_500);
   await expect(secret(an)).toHaveText(name);
+  await expect(button(an, "Guessed")).toBeVisible();
   await expect(host.getByText("Time ran out.")).toBeVisible({ timeout: 20_000 });
   await expect(an.getByText("Time is up!")).toBeVisible();
   await expect(an.getByText(name)).toBeHidden();

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { Button, Card, Friends, Title } from "../../components/ui.tsx";
+import { Button, Card, Title } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
 import type { Snapshot } from "./participants.ts";
 import { TeamBoard } from "./TeamBoard.tsx";
@@ -12,13 +12,8 @@ const pop = keyframes`
 `;
 
 const Banner = styled(Title)`
-  background: var(--lemon);
-  border: var(--edge);
-  border-radius: 2rem;
-  box-shadow: var(--lift);
-  padding: .5rem;
   animation: ${pop} .55s ease-out;
-  &::before, &::after { content: "✦"; color: #b52160; margin: 0 .2em; }
+  &::before, &::after { content: "✦"; color: #ffbb18; margin: 0 .2em; }
 `;
 
 const fall = keyframes`
@@ -46,17 +41,9 @@ const Confetti = styled.div`
   @media (prefers-reduced-motion: reduce) { display: none; }
 `;
 
-const Winner = styled(Friends)`
-  width: fit-content;
-  margin: 0 auto;
-  --friend-size: min(13vw, 8rem);
-  @media (max-width: 45em) {
-    &::before, &::after { display: none; }
-  }
-`;
-
 const Replay = styled.div`
-  margin: .9rem auto 0;
+  margin: .6rem auto 0;
+  text-align: center;
   display: flex;
   justify-content: center;
   gap: .75rem;
@@ -129,17 +116,15 @@ export function FinalResult({ snapshot, children }: { snapshot: Snapshot; childr
   return (
     <>
       <Confetti aria-hidden="true">
-        {Array.from({ length: 42 }, (_, i) => (
-          <i key={i} style={{ left: `${i * 2.4}%`, animationDelay: `${(i * 37) % 113 / 100}s` }} />
+        {Array.from({ length: 24 }, (_, i) => (
+          <i key={i} style={{ left: `${i % 2 ? 99 - i * .75 : i * .75}%`, animationDelay: `${(i * 37) % 113 / 100}s` }} />
         ))}
       </Confetti>
-      <Winner>
-        <Banner>
-          {winners.length === 1
-            ? text.result.wins(winners[0]!)
-            : text.result.tie}
-        </Banner>
-      </Winner>
+      <Banner>
+        {winners.length === 1
+          ? text.result.wins(winners[0]!)
+          : text.result.tie}
+      </Banner>
       {children && <Replay>{children}</Replay>}
       <TeamBoard snapshot={snapshot} />
       {names && <Bowl names={names} />}

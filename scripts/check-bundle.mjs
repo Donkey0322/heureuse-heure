@@ -35,6 +35,8 @@ if (!files.some((f) => basename(f) === "index.html")) {
 
 // Only these reviewed illustrations may ship as raster assets.
 const artwork = new Map([
+  ["scenes.webp", "dedfce5766380b0f7b5129df53e0a0915f9c7d7403f2ccb47e7d74bb48ef3642"],
+  ["puzzled.webp", "4a6798fe043ad591f1d265f14ff8a88476701b79e1f86ad54e22e40d993190ec"],
   ["friends.webp", "fa0084dba5797351507629685863088bafb5fae27910e4e60f4ff4ef320a8a4d"],
   ["cheer.webp", "997816d28412960f9ec1304fcbda990305dcc33a3aa6890be1ff4bd447dd085c"],
   ["covers.webp", "7cc96e9b382b18475ddde499ebdd65d2c585627cdab23bd99852521c4c7c3901"],

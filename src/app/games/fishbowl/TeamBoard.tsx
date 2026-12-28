@@ -1,30 +1,88 @@
 import type { ReactNode } from "react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
+import { Art } from "../../components/Scenes.tsx";
 import { text } from "../../text.ts";
 import { nicknameOf, type Snapshot } from "./participants.ts";
 import { teamFills, teamIcons } from "./teams.ts";
 
 const Board = styled.div`
-  &[data-final="true"] {
-    --score-size: 3.3rem;
-    section { padding-bottom: .45rem; }
-    summary { font-size: .85rem; }
-    @media (min-width: 52em) {
-      --score-size: 7rem;
-      section {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-items: center;
-        padding: .45rem;
-      }
-      h2 { margin: 0; border: none; border-radius: .7rem; padding-block: .9rem; font-size: 2.2rem; }
-      details[open] { grid-column: 1 / -1; }
-    }
-  }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1rem;
+`;
+
+const arrive = keyframes`
+  from { opacity: 0; transform: translateX(var(--from)); }
+`;
+
+const drop = keyframes`
+  0% { opacity: 0; transform: translateY(-2rem) rotate(-28deg); }
+  70% { transform: translateY(.25rem) rotate(-6deg); }
+`;
+
+const Crown = styled.svg`
+  position: absolute;
+  top: -.95rem;
+  left: .65rem;
+  width: min(20%, 3.5rem);
+  transform: rotate(-14deg);
+  animation: ${drop} .5s .45s backwards;
+`;
+
+const FinalBoard = styled(Board)`
+  align-items: start;
+  margin-top: .6rem;
+  gap: .75rem;
+  --score-size: 3.3rem;
+  > div {
+    grid-column: 1 / -1;
+    margin: -.5rem auto 0;
+    width: min(35vw, 10rem);
+  }
+  section {
+    --from: -6%;
+    position: relative;
+    padding: .5rem;
+    background: color-mix(in srgb, var(--team) 78%, white);
+    animation: ${arrive} .4s ease-out;
+  }
+  section:last-child { --from: 6%; }
+  section h2 { margin: 0; padding: .2rem 0 0; background: none; border: 0; }
+  details { grid-column: 1 / -1; }
+  summary { font-size: .88rem; padding: .22rem 0; }
+
+  @media (min-width: 52em) {
+    max-width: 61rem;
+    margin: .75rem auto 0;
+    grid-template-columns: 1fr 26% 1fr;
+    align-items: center;
+    --score-size: 4.6rem;
+    > div { grid-column: 2; grid-row: 1; width: 100%; margin: -6% auto; }
+    section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: .45rem 1rem .2rem;
+    }
+    section h2 { font-size: min(10cqw, 1.7rem); }
+    section [role="status"] { font-size: min(25cqw, var(--score-size)); }
+  }
+`;
+
+const Breakdown = styled.div`
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-evenly;
+  border-radius: 1rem;
+  padding: .15rem 0;
+  margin-top: .15rem;
+  b { margin-inline-start: .15em; }
+  font-size: min(8.5cqw, 1.1rem);
+  font-weight: 700;
+  background: #fff9ed;
+  white-space: nowrap;
+  @container (max-width: 10rem) { span { display: grid; } }
 `;
 
 /** Puts the stage between the teams, so that a TV shows all of it at once. */
@@ -50,6 +108,7 @@ const WideBoard = styled(Board)`
 const corner = "1.3rem";
 
 const Team = styled.section<{ $color: string; $playing: boolean }>`
+  --team: ${({ $color }) => $color};
   padding: .75rem;
   text-align: center;
   container-type: inline-size;
@@ -67,7 +126,7 @@ const Team = styled.section<{ $color: string; $playing: boolean }>`
     border-bottom: var(--edge);
     /* The curve inside the edge, or the fill would cover part of the edge. */
     border-radius: calc(${corner} - var(--edge-width)) calc(${corner} - var(--edge-width)) 0 0;
-    background: ${({ $color }) => $color};
+    background: var(--team);
     font-size: clamp(1.1rem, 12cqw, 2rem);
   }
 
@@ -116,9 +175,11 @@ export function TeamBoard({ snapshot, children }: Props) {
   const byRound = view.teams.map((_, team) =>
     text.play.byRound(view.roundScores.map((scores) => scores[team]!))
   );
-  const Layout = children ? WideBoard : Board;
+  const final = view.phase === "FINISHED";
+  const Layout = final ? FinalBoard : children ? WideBoard : Board;
   return (
-    <Layout data-final={view.phase === "FINISHED"}>
+    <Layout>
+      {final && <Art $scene="trophy" />}
       {children && <div>{children}</div>}
       {view.teams.map((members, team) => {
         const roster = (
@@ -142,15 +203,29 @@ export function TeamBoard({ snapshot, children }: Props) {
             $color={teamFills[team]!}
             $playing={current?.team === team}
           >
+            {final && view.ranks?.[team] === 1 && (
+              <Crown aria-hidden="true" viewBox="0 0 60 42">
+                <path d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
+                  fill="var(--lemon)" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+              </Crown>
+            )}
             <h2>
               <span aria-hidden="true">{teamIcons[team]}</span>{" "}
               {text.teamNames[team]}
             </h2>
             <Score role="status">{view.scores[team]}</Score>
-            <ByRound $characters={Math.max(...byRound.map((line) => line.length))}>
-              {byRound[team]}
-            </ByRound>
-            {view.phase === "FINISHED" ? (
+            {final ? (
+              <Breakdown>
+                {view.roundScores.map((points, round) => (
+                  <span key={round}>{text.result.roundLabel(round + 1)} <b>{points[team]}</b></span>
+                ))}
+              </Breakdown>
+            ) : (
+              <ByRound $characters={Math.max(...byRound.map((line) => line.length))}>
+                {byRound[team]}
+              </ByRound>
+            )}
+            {final ? (
               <details>
                 <summary>{text.result.roster}</summary>
                 {roster}

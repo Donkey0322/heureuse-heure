@@ -1,13 +1,8 @@
+import { Connection, Problem, RoomConnection } from "../components/Scenes.tsx";
 import { useState } from "react";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import { JoinCard } from "../components/JoinCard.tsx";
-import {
-  Button,
-  ErrorNotice,
-  LargeText,
-  Page,
-  StatusNotice,
-} from "../components/ui.tsx";
+import { Button, LargeText, Page } from "../components/ui.tsx";
 import { HostView } from "../games/fishbowl/HostView.tsx";
 import { KeepAwake } from "../components/KeepAwake.tsx";
 import { startNextMatch } from "../lib/api.ts";
@@ -21,9 +16,7 @@ function Room({ token }: { token: string }) {
 
   if (closed) {
     return (
-      <Page>
-        <LargeText />
-        <ErrorNotice>{text.error(closed)}</ErrorNotice>
+      <Problem message={text.error(closed)}>
         <Button
           onClick={() => {
             clearHost();
@@ -32,14 +25,14 @@ function Room({ token }: { token: string }) {
         >
           {text.backHome}
         </Button>
-      </Page>
+      </Problem>
     );
   }
   if (!snapshot) {
     return (
       <Page>
         <LargeText />
-        <StatusNotice>{text.connecting}</StatusNotice>
+        <Connection />
       </Page>
     );
   }
@@ -47,21 +40,22 @@ function Room({ token }: { token: string }) {
   return (
     <Page wide>
       <LargeText />
-      {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
-      <HostView
-        snapshot={snapshot}
-        send={send}
-        serverNow={serverNow}
-        playAgain={() =>
-          startNextMatch({
-            token,
-            finishedMatchId: snapshot.matchId,
-            gameId: snapshot.gameId,
-            settings: snapshot.view.settings,
-          })
-        }
-        joinCard={<JoinCard pin={snapshot.pin} />}
-      />
+      <RoomConnection online={online} playing={snapshot.view.phase === "ACTIVE"}>
+        <HostView
+          snapshot={snapshot}
+          send={send}
+          serverNow={serverNow}
+          playAgain={() =>
+            startNextMatch({
+              token,
+              finishedMatchId: snapshot.matchId,
+              gameId: snapshot.gameId,
+              settings: snapshot.view.settings,
+            })
+          }
+          joinCard={<JoinCard pin={snapshot.pin} />}
+        />
+      </RoomConnection>
       <KeepAwake />
     </Page>
   );
@@ -70,13 +64,7 @@ function Room({ token }: { token: string }) {
 export function HostRoom() {
   const [session] = useState(readHost);
   if (!session?.created) {
-    return (
-      <Page>
-        <LargeText />
-        <ErrorNotice>{text.host.noRoom}</ErrorNotice>
-        <Button onClick={() => navigate("/")}>{text.backHome}</Button>
-      </Page>
-    );
+    return <Problem message={text.host.noRoom} />;
   }
   return <Room token={session.token} />;
 }

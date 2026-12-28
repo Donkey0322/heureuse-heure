@@ -1,3 +1,4 @@
+import { Art } from "../../components/Scenes.tsx";
 import styled from "styled-components";
 import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
 import type { Send } from "../../lib/useAction.ts";
@@ -9,6 +10,26 @@ import { PromptForm } from "./PromptForm.tsx";
 import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamFills, teamIcons } from "./teams.ts";
+
+const Standby = styled.header`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: .75rem;
+  > div:first-child { width: min(43vw, 12rem); }
+  h1 { font-size: clamp(2rem, 5vw, 2.7rem); }
+  span {
+    display: inline-block;
+    padding: .1em .8em;
+    background: var(--mint);
+    border: var(--edge);
+    border-radius: 1em;
+    font-weight: 700;
+    margin-bottom: .45rem;
+  }
+  @media (max-width: 38rem) { flex-direction: column; }
+`;
 
 const LookUp = styled.div`
   text-align: center;
@@ -63,11 +84,14 @@ function Lobby({ snapshot }: { snapshot: Snapshot }) {
   const { maxPrompts, turnSeconds } = snapshot.view.settings;
   return (
     <>
-      <Title>Fishbowl</Title>
-      <p>
-        <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
-        {text.lobby.guestWaiting}
-      </p>
+      <Standby>
+        <Art $scene="waiting" />
+        <div>
+          <span>Fishbowl</span>
+          <Title>{text.lobby.waiting}</Title>
+          <p><strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>, {text.lobby.guestWaiting}</p>
+        </div>
+      </Standby>
       <Columns>
         <Card>
           <h2>{text.lobby.rules}</h2>

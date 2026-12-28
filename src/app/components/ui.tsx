@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styled, { createGlobalStyle } from "styled-components";
+import styled, { createGlobalStyle, keyframes } from "styled-components";
 import type { Rejected } from "../../types/protocol.ts";
 import { text } from "../text.ts";
 
@@ -179,12 +179,36 @@ export const Field = styled.label`
   }
 `;
 
+const nudge = keyframes`
+  25%, 75% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+`;
+
 const Notice = styled.p`
   padding: 0.75rem 1rem;
   border-left: 4px solid #743cb5;
   background: #f4e6ff;
   border-radius: .5rem;
-  &[role="alert"] { background: #ffe2ea; border-color: #ad1d53; }
+  &[role="alert"] {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    text-align: left;
+    background: #ffe2ea;
+    border-color: #ad1d53;
+    animation: ${nudge} .28s ease-out;
+    &::before {
+      content: "!" / "";
+      text-align: center;
+      font-weight: 700;
+      color: white;
+      background: #ad1d53;
+      border-radius: 50%;
+      border: var(--edge);
+      flex: 0 0 1.55em;
+      line-height: 1.55;
+    }
+  }
 `;
 
 export const ErrorNotice = ({ children }: { children: ReactNode }) => (

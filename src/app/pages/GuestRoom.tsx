@@ -1,16 +1,11 @@
+import { Connection, Problem, Puppy, RoomConnection } from "../components/Scenes.tsx";
+import styled from "styled-components";
 import { type FormEvent, useState } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
 import { tidySpaces } from "../../utils/text.ts";
-import {
-  Button,
-  ErrorNotice,
-  Field,
-  Page,
-  StatusNotice,
-  Title,
-} from "../components/ui.tsx";
+import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, joinRoom } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
@@ -24,9 +19,18 @@ import {
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
 
+const Retry = styled.div`
+  max-width: 25rem;
+  margin: auto;
+  button { display: block; margin: auto; }
+  input[aria-invalid="true"] { border-color: #ad1d53; }
+`;
+
 type JoinProps = { pin: string; onJoined: (session: GuestSession) => void };
 
-function JoinForm({ pin, onJoined }: JoinProps) {
+function JoinForm({ pin: original, onJoined }: JoinProps) {
+  const [pin, setPin] = useState(original);
+  const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState(() => readGuest(pin)?.nickname ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -35,6 +39,10 @@ function JoinForm({ pin, onJoined }: JoinProps) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    if (pin !== original && readGuest(pin)?.joined) {
+      navigate(`/r/${pin}`);
+      return;
+    }
     // Reuse the token of an attempt whose answer was lost.
     const token = readGuest(pin)?.token ?? newToken();
     const session = { token, nickname: tidySpaces(nickname), joined: false };
@@ -43,11 +51,13 @@ function JoinForm({ pin, onJoined }: JoinProps) {
       await joinRoom({ pin, nickname: session.nickname, token });
       const joined = { ...session, joined: true };
       saveGuest(pin, joined);
-      onJoined(joined);
+      if (pin === original) onJoined(joined);
+      else navigate(`/r/${pin}`);
     } catch (caught) {
       const code = errorCodeOf(caught);
       // The token belongs to an older room that had the same PIN.
       if (code === "FORBIDDEN") clearGuest(pin);
+      if (code === "ROOM_NOT_FOUND") setEditing(true);
       setError(code === "FORBIDDEN" ? "UNAUTHENTICATED" : code);
       setBusy(false);
     }
@@ -55,27 +65,50 @@ function JoinForm({ pin, onJoined }: JoinProps) {
 
   return (
     <Page>
-      <Title>{text.join.title}</Title>
-      <p>{text.join.room(pin)}</p>
-      <form onSubmit={(event) => void join(event)}>
-        <Field>
-          {text.join.nickname}
-          <input
-            required
-            maxLength={MAX_NICKNAME_CHARACTERS}
-            autoComplete="nickname"
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-          />
-        </Field>
-        <Button type="submit" disabled={busy || !nickname.trim()}>
-          {busy ? text.join.joining : text.join.join}
-        </Button>
-      </form>
-      {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
-      {error === "ROOM_NOT_FOUND" && (
-        <Button onClick={() => navigate("/")}>{text.join.enterAgain}</Button>
-      )}
+      {busy && <Connection />}
+      <Retry hidden={busy}>
+        <Title>{text.join.title}</Title>
+        {!editing && <p>{text.join.room(pin)}</p>}
+        {editing && <Puppy />}
+        {error === "ROOM_NOT_FOUND" ? (
+          <ErrorNotice>
+            <span><strong>{text.join.notFound}</strong><br />{text.join.hint}</span>
+          </ErrorNotice>
+        ) : error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+        <form onSubmit={(event) => void join(event)}>
+          {editing && (
+            <Field>
+              {text.home.roomCode}
+              <input
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                disabled={busy}
+                aria-invalid={error === "ROOM_NOT_FOUND"}
+                value={pin}
+                onChange={(event) => {
+                  setPin(event.target.value.replace(/\D/g, ""));
+                  setError(null);
+                }}
+              />
+            </Field>
+          )}
+          <Field>
+            {text.join.nickname}
+            <input
+              required
+              maxLength={MAX_NICKNAME_CHARACTERS}
+              autoComplete="nickname"
+              value={nickname}
+              onChange={(event) => setNickname(event.target.value)}
+            />
+          </Field>
+          <Button type="submit" disabled={busy || !nickname.trim()}>
+            {busy ? text.join.joining : editing ? text.join.retry : text.join.join}
+          </Button>
+        </form>
+      </Retry>
     </Page>
   );
 }
@@ -87,8 +120,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
 
   if (closed) {
     return (
-      <Page>
-        <ErrorNotice>{text.error(closed)}</ErrorNotice>
+      <Problem message={text.error(closed)}>
         <Button
           onClick={() => {
             clearGuest(pin);
@@ -97,21 +129,22 @@ function Room({ pin, session, onLeave }: RoomProps) {
         >
           {text.join.joinAgain}
         </Button>
-      </Page>
+      </Problem>
     );
   }
   if (!snapshot) {
     return (
       <Page>
-        <StatusNotice>{text.connecting}</StatusNotice>
+        <Connection />
       </Page>
     );
   }
 
   return (
-    <Page>
-      {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
-      <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
+    <Page wide={snapshot.view.phase === "FINISHED"}>
+      <RoomConnection online={online} playing={snapshot.view.phase === "ACTIVE"}>
+        <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
+      </RoomConnection>
     </Page>
   );
 }
@@ -123,10 +156,9 @@ export function GuestRoom({ pin }: { pin: string }) {
   });
   if (!/^\d{6}$/.test(pin)) {
     return (
-      <Page>
-        <ErrorNotice>{text.error("ROOM_NOT_FOUND")}</ErrorNotice>
+      <Problem message={text.error("ROOM_NOT_FOUND")}>
         <Button onClick={() => navigate("/")}>{text.join.enterAgain}</Button>
-      </Page>
+      </Problem>
     );
   }
   return session ? (

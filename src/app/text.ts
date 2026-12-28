@@ -45,8 +45,10 @@ export const text = {
   confirming: "Saving…",
   connecting: "Connecting…",
   backHome: "Back to home",
-  pageNotFound: "This page does not exist.",
-  reconnecting: "Connection lost. Reconnecting…",
+  pageNotFound: "Page not found",
+  offline: "Connection lost. Reconnecting…",
+  disconnected: "Connection lost",
+  reconnecting: "Reconnecting automatically…",
 
   error(code: ErrorCode, details: ErrorDetails = {}) {
     const message = errors[code] ?? "Something went wrong. Please try again.";
@@ -76,6 +78,9 @@ export const text = {
     nickname: "Your nickname",
     join: "Join",
     joining: "Joining…",
+    retry: "Try again",
+    notFound: "Room not found",
+    hint: "Check the code with your host.",
     enterAgain: "Enter the code again",
     joinAgain: "Join again",
   },
@@ -120,6 +125,7 @@ export const text = {
     start: "Lock teams and collect names",
     startHint:
       "Teams cannot change after this. Anyone who joins later watches this game.",
+    waiting: "Waiting for the host",
     guestWaiting: "you are in. The game starts soon.",
     rules: "How it works",
     write: (n: number) =>
@@ -203,6 +209,7 @@ export const text = {
     wins: (team: string) => `${team} wins!`,
     tie: "It’s a tie!",
     names: "The names in the bowl",
+    roundLabel: (round: number) => `R${round}`,
     roster: "Team members",
     previousPage: "Previous names",
     nextPage: "Next names",

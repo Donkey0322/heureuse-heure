@@ -97,3 +97,52 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
   await page.goto("/r/abc");
   await expect(page.getByRole("alert")).toContainText("There is no such room");
 });
+
+test("a player can fix the code without losing their nickname", async ({ page: host, browser }) => {
+  await openRoom(host);
+  const guest = await openPhone(browser);
+  const link = await scanQrCode(host);
+  const pin = link.split("/").at(-1)!;
+  await guest.route("**/api/rooms/join", route => route.fulfill({
+    status: 404, json: { code: "ROOM_NOT_FOUND" },
+  }), { times: 1 });
+  await guest.goto(pin === "000000" ? "/r/111111" : "/r/000000");
+  await guest.getByLabel("Your nickname").fill("Amy");
+  await guest.getByRole("button", { name: "Join" }).click();
+  await expect(guest.getByRole("alert")).toContainText("Room not found");
+  await guest.getByLabel("Room code").fill(pin);
+  await expect(guest.getByLabel("Your nickname")).toHaveValue("Amy");
+  await guest.getByRole("button", { name: "Try again" }).click();
+  await expect(guest).toHaveURL(link);
+  await expect(guest.getByText("Waiting for the host")).toBeVisible();
+  await expect(host.getByText("Amy")).toBeVisible();
+});
+
+test("unknown paths lead back home with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/missing");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.getByLabel("Room code")).toBeVisible();
+});
+
+test("a short network loss covers nothing, and a long one loses nothing", async ({
+  page: host,
+}) => {
+  await openRoom(host);
+  const room = host.getByRole("heading", { name: "Waiting for players" });
+  const picture = host.getByRole("heading", { name: "Connection lost" });
+  await host.getByText("Game settings").click();
+  await host.getByLabel("Names per person").fill("3");
+
+  await host.context().setOffline(true);
+  await expect(host.getByText("Connection lost. Reconnecting…")).toBeVisible();
+  await expect(room).toBeVisible();
+  await expect(picture).toBeVisible();
+  await expect(room).toBeHidden();
+
+  await host.context().setOffline(false);
+  await expect(room).toBeVisible({ timeout: 15_000 });
+  await expect(picture).toBeHidden();
+  await expect(host.getByLabel("Names per person")).toHaveValue("3");
+});

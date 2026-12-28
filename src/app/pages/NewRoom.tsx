@@ -1,3 +1,4 @@
+import { Connection, Problem } from "../components/Scenes.tsx";
 import { useState } from "react";
 import { catalog } from "../../constants/catalog.ts";
 import type { Settings } from "../../modules/games/fishbowl/commands.ts";
@@ -41,40 +42,36 @@ export function NewRoom({ gameId }: { gameId: string }) {
     }
   };
 
-  if (!game) {
-    return (
-      <Page>
-        <ErrorNotice>{text.error("GAME_UNAVAILABLE")}</ErrorNotice>
-        <Button onClick={() => navigate("/")}>{text.backHome}</Button>
-      </Page>
-    );
-  }
+  if (!game) return <Problem message={text.error("GAME_UNAVAILABLE")} />;
 
   return (
     <Page>
       <LargeText />
-      <Title>{game.title}</Title>
-      <p>{game.description}</p>
-      <p style={{ textAlign: "center" }}>
-        {text.newRoom.equipment}: {game.equipment}
-      </p>
-      {hasRoom && (
-        <p>
-          {text.newRoom.existing}{" "}
-          <Button onClick={() => navigate("/host")}>{text.newRoom.returnToRoom}</Button>
+      {busy && <Connection />}
+      <div hidden={busy}>
+        <Title>{game.title}</Title>
+        <p>{game.description}</p>
+        <p style={{ textAlign: "center" }}>
+          {text.newRoom.equipment}: {game.equipment}
         </p>
-      )}
-      <Columns>
-        <Card>
-          <h2>{text.settings.title}</h2>
-          <SettingsForm
-            submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
-            busy={busy}
-            onSubmit={(settings) => void create(settings)}
-          />
-          {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
-        </Card>
-      </Columns>
+        {hasRoom && (
+          <p>
+            {text.newRoom.existing}{" "}
+            <Button onClick={() => navigate("/host")}>{text.newRoom.returnToRoom}</Button>
+          </p>
+        )}
+        <Columns>
+          <Card>
+            <h2>{text.settings.title}</h2>
+            <SettingsForm
+              submitLabel={busy ? text.newRoom.opening : text.newRoom.open}
+              busy={busy}
+              onSubmit={(settings) => void create(settings)}
+            />
+            {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+          </Card>
+        </Columns>
+      </div>
     </Page>
   );
 }

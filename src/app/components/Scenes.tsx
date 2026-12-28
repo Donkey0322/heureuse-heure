@@ -1,0 +1,176 @@
+import { type ReactNode, useEffect, useState } from "react";
+import styled, { keyframes } from "styled-components";
+import { navigate } from "../lib/router.ts";
+import { text } from "../text.ts";
+import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
+
+const positions = {
+  trophy: "0 0", star: "50% 0", loading: "100% 0",
+  lost: "0 100%", waiting: "50% 100%", offline: "100% 100%",
+};
+
+const float = keyframes`
+  50% { transform: translateY(-3%) rotate(1deg); }
+`;
+
+export const Art = styled.div<{ $scene: keyof typeof positions }>`
+  width: min(75vw, 22rem, 42svh);
+  aspect-ratio: 1;
+  background: url(/scenes.webp) ${({ $scene }) => positions[$scene]} / 300% 200% no-repeat;
+  animation: ${float} 3.5s ease-in-out infinite;
+`;
+
+const sweep = keyframes`
+  0% { transform: translate(100%, 10%) rotate(-12deg); }
+  40% { transform: translate(10%, 2%) rotate(-8deg); }
+  60% { transform: translate(-10%, -2%) rotate(-8deg); }
+  100% { transform: translate(-100%, -10%) rotate(-12deg); }
+`;
+
+const Curtain = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+  @media (prefers-reduced-motion: reduce) { display: none; }
+  > div {
+    position: absolute;
+    inset: -30% -24%;
+    border-radius: 42%;
+    display: grid;
+    place-items: center;
+    background: url(/sweep.svg) center / 100% 100%;
+    animation: ${sweep} .45s linear both;
+  }
+`;
+
+export function Transition() {
+  const [done, setDone] = useState(false);
+  if (done) return null;
+  return (
+    <Curtain aria-hidden="true">
+      <div onAnimationEnd={() => setDone(true)}><Art $scene="star" /></div>
+    </Curtain>
+  );
+}
+
+const Center = styled.div`
+  min-height: 89svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: .9rem;
+  button { margin-top: .5rem; }
+`;
+
+const bounce = keyframes`
+  50% { transform: translateY(-.6rem); }
+`;
+
+const Dots = styled.div`
+  display: flex;
+  gap: .8rem;
+  margin-top: .75rem;
+  i {
+    width: 1rem;
+    aspect-ratio: 1;
+    border: var(--edge);
+    border-radius: 50%;
+    background: var(--berry);
+    animation: ${bounce} .9s ease-in-out infinite;
+  }
+  i:nth-child(2) { background: var(--lemon); animation-delay: .15s; }
+  i:last-child { background: var(--lilac); animation-delay: .3s; }
+`;
+
+const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
+const Loading = styled(Center)`
+  animation: ${appear} .14s ease-out;
+`;
+
+export function Connection({ offline = false }: { offline?: boolean }) {
+  const Layout = offline ? Center : Loading;
+  return (
+    <Layout role="status">
+      <Art $scene={offline ? "offline" : "loading"} />
+      <Title>{offline ? text.disconnected : text.connecting}</Title>
+      {offline && text.reconnecting}
+      <Dots aria-hidden="true"><i /><i /><i /></Dots>
+    </Layout>
+  );
+}
+
+/** Lies over the top edge, so that nothing moves under a thumb. */
+const OfflineBadge = styled.div`
+  position: fixed;
+  top: .3rem;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: .1rem .9rem;
+  border: var(--edge);
+  border-radius: 2rem;
+  background: #f4e6ff;
+  font-size: .85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  /* The round is shown in the middle, and a wide screen has free corners. */
+  @media (min-width: 48rem) { top: 1rem; left: 1rem; transform: none; }
+`;
+
+/** Changing between Wi-Fi and mobile data usually takes less than this. */
+const PATIENCE_MS = 3000;
+
+type RoomConnectionProps = {
+  online: boolean;
+  /** A turn stays on screen whatever happens, because its clock runs on. */
+  playing: boolean;
+  children: ReactNode;
+};
+
+/** Covers a room only when its connection stays away between turns. */
+export function RoomConnection({ online, playing, children }: RoomConnectionProps) {
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (online || playing) return;
+    const timer = setTimeout(() => setLost(true), PATIENCE_MS);
+    return () => {
+      clearTimeout(timer);
+      setLost(false);
+    };
+  }, [online, playing]);
+  return (
+    <>
+      {!online && (lost
+        ? <Connection offline />
+        : <OfflineBadge role="status">{text.offline}</OfflineBadge>)}
+      {/* Hidden rather than removed, so that unsent text survives. */}
+      <div hidden={lost}>{children}</div>
+    </>
+  );
+}
+
+export const Puppy = styled.img.attrs({ src: "/puzzled.webp", alt: "" })`
+  display: block;
+  width: min(48vw, 14rem, 26svh);
+  margin: 0 auto;
+  animation: ${float} 3.5s ease-in-out infinite;
+`;
+
+export function Problem({ message, children }: { message?: string; children?: ReactNode }) {
+  return (
+    <Page>
+      <Center>
+        {message ? (
+          <><Puppy /><ErrorNotice>{message}</ErrorNotice></>
+        ) : (
+          <><Art $scene="lost" /><Title>{text.pageNotFound}</Title></>
+        )}
+        {children ?? <Button onClick={() => navigate("/")}>{text.backHome}</Button>}
+      </Center>
+    </Page>
+  );
+}
