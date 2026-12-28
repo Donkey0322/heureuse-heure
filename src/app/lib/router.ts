@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+
 import { behindCurtain } from "./curtain.ts";
 
 const listeners = new Set<() => void>();

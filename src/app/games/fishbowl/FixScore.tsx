@@ -1,7 +1,9 @@
 import styled from "styled-components";
+
 import type { View } from "../../../modules/games/fishbowl/view.ts";
 import { PlainButton, RejectionNotice } from "../../components/ui.tsx";
-import { type Send, useAction } from "../../lib/useAction.ts";
+import { useAction } from "../../lib/useAction.ts";
+import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 
 export const Choices = styled.div`

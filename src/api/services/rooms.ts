@@ -1,9 +1,10 @@
 import { createHash, randomInt } from "node:crypto";
+
 import { GameError } from "../../modules/games/error.ts";
 import { getGame } from "../../modules/games/index.ts";
 import {
-  createRoomRequest,
   closeRoomRequest,
+  createRoomRequest,
   displayRequest,
   findRoomRequest,
   joinRoomRequest,
@@ -17,7 +18,8 @@ import type {
   Participant,
   RoomSnapshot,
 } from "../../types/room.ts";
-import { type Client, type Database, transaction } from "../db/database.ts";
+import { transaction } from "../db/database.ts";
+import type { Client, Database } from "../db/database.ts";
 import { followsCurrentRules, insertMatch, lockMatch } from "./matches.ts";
 import { notifyRoom, revisionOfRoom } from "./outbox.ts";
 

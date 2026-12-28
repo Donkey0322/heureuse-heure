@@ -2,12 +2,8 @@ import type { Actor, Context, GameDefinition } from "../../../types/game.ts";
 import { createRandom, shuffle } from "../../../utils/random.ts";
 import { tidySpaces } from "../../../utils/text.ts";
 import { GameError } from "../error.ts";
-import {
-  type Command,
-  commandSchema,
-  type Settings,
-  settingsSchema,
-} from "./commands.ts";
+import { commandSchema, settingsSchema } from "./commands.ts";
+import type { Command, Settings } from "./commands.ts";
 import { GRACE_MS, MIN_TEAM_SIZE, promptsNeeded } from "./limits.ts";
 import {
   currentRound,
@@ -16,7 +12,8 @@ import {
   shownPrompts,
 } from "./progress.ts";
 import type { Phase, State, Turn } from "./state.ts";
-import { view, type View } from "./view.ts";
+import { view } from "./view.ts";
+import type { View } from "./view.ts";
 
 type CommandOf<Type extends Command["type"]> = Extract<Command, { type: Type }>;
 

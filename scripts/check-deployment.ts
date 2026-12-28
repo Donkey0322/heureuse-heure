@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { io } from "socket.io-client";
+
 import type { CommandResult } from "../src/types/protocol.ts";
 import type { CreatedRoom, RoomSnapshot } from "../src/types/room.ts";
 

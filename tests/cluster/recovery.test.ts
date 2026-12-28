@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+
 import { addDisplay, startNextMatch } from "../../src/api/index.ts";
-import { Device, type Snapshot } from "../api/device.ts";
+import { Device } from "../api/device.ts";
+import type { Snapshot } from "../api/device.ts";
 import {
   codes,
   createTestDatabase,

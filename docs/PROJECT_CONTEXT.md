@@ -158,7 +158,7 @@ heureuse-heure/
     └── FISHBOWL_SPEC.md
 ```
 
-`app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. [Prettier](../.prettierrc.json) decides the layout, and `pnpm check` fails if a file does not follow it. Add subdirectories as they gain runnable code.
+`app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. [Prettier](../.prettierrc.json) decides the layout and the order of imports, and `pnpm check` fails if a file does not follow it. Add subdirectories as they gain runnable code.
 
 ## 6. First release roadmap
 

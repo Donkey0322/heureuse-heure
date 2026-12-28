@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { countCharacters } from "../../src/utils/text";
 import fixture from "../fixtures/fishbowl-prompts.json";
 

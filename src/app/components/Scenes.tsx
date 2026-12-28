@@ -1,11 +1,12 @@
 import {
-  type ReactNode,
   useEffect,
   useLayoutEffect,
   useState,
   useSyncExternalStore,
 } from "react";
+import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
+
 import {
   holdCurtain,
   leaveCurtain,

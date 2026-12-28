@@ -1,5 +1,7 @@
-import { io, type Socket } from "socket.io-client";
+import { io } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { expect } from "vitest";
+
 import type { fishbowl } from "../../src/modules/games/index.ts";
 import type { CommandResult } from "../../src/types/protocol.ts";
 import type { ClientEvents, ServerEvents } from "../../src/types/realtime.ts";

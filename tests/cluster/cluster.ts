@@ -1,5 +1,7 @@
-import { type ChildProcess, fork } from "node:child_process";
+import { fork } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
+
 import { createDatabase, migrate } from "../../src/api/index.ts";
 import { startProxy } from "./proxy.ts";
 import type { Fault, Instruction } from "./replica.ts";

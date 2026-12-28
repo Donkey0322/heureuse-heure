@@ -1,5 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
+
 import { Button, Card, Title } from "../../components/ui.tsx";
 import { text } from "../../text.ts";
 import type { Snapshot } from "./participants.ts";

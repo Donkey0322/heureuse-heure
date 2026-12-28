@@ -10,7 +10,9 @@
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
 
+    // Types get an import of their own.
     "typescript/consistent-type-imports": "error",
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
 
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",

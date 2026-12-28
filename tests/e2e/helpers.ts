@@ -1,4 +1,5 @@
-import { type Browser, devices, expect, type Page } from "@playwright/test";
+import { devices, expect } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 export async function openRoom(
   page: Page,

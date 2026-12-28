@@ -1,8 +1,9 @@
-import { Problem } from "../components/Scenes.tsx";
 import { useState } from "react";
+
 import { catalog } from "../../constants/catalog.ts";
 import type { Settings } from "../../modules/games/fishbowl/commands.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
+import { Problem } from "../components/Scenes.tsx";
 import {
   Button,
   Card,

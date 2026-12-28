@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+
 import { placeGuests, switchTeam } from "../../src/app/games/fishbowl/teams";
 
 it("adds each newcomer to the smaller team", () => {

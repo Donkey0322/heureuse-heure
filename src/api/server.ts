@@ -1,8 +1,10 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+
 import { createLocalBus, createRedisBus } from "./bus.ts";
 import type { Database } from "./db/database.ts";
-import { createHttpHandler, type HttpOptions } from "./http.ts";
+import { createHttpHandler } from "./http.ts";
+import type { HttpOptions } from "./http.ts";
 import { createRealtime } from "./realtime.ts";
 import { closeOverdueMatches } from "./services/matches.ts";
 import { dispatchOutbox } from "./services/outbox.ts";

@@ -1,4 +1,4 @@
-import type { ErrorCode, CommandResult } from "./protocol.ts";
+import type { CommandResult, ErrorCode } from "./protocol.ts";
 import type { RoomSnapshot } from "./room.ts";
 
 /** Socket events. The handshake carries the session token as `auth.token`. */

@@ -1,5 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
-import { createDatabase, type Database, transaction } from "./database.ts";
+
+import { createDatabase, transaction } from "./database.ts";
+import type { Database } from "./database.ts";
 
 const directory = new URL("./migrations/", import.meta.url);
 

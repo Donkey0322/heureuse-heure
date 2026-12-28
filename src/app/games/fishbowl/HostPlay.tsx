@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import type { ErrorCode } from "../../../types/protocol.ts";
 import {
   Button,
@@ -7,11 +8,13 @@ import {
   RejectionNotice,
 } from "../../components/ui.tsx";
 import { errorCodeOf } from "../../lib/api.ts";
-import { type Send, useAction } from "../../lib/useAction.ts";
+import { useAction } from "../../lib/useAction.ts";
+import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 import { FinalResult } from "./FinalResult.tsx";
 import { Choices, FixScore } from "./FixScore.tsx";
-import { nicknameOf, type Snapshot } from "./participants.ts";
+import { nicknameOf } from "./participants.ts";
+import type { Snapshot } from "./participants.ts";
 import { RoundHeading, Stage } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 

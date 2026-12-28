@@ -1,4 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
 import { button, guess, prepare, score, secret, start } from "./helpers.ts";
 
 test("a whole game with a skip, a mistake and a second match", async ({

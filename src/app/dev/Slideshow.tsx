@@ -1,6 +1,7 @@
 import { shuffle } from "lodash";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+
 import { imageList } from "../assets/地標";
 
 const Background = styled.div`

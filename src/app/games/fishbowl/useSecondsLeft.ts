@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from "react";
+
 import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
 
 const REFRESH_MS = 100;

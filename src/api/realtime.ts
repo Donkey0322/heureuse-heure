@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
+
 import { GameError } from "../modules/games/error.ts";
 import type { Actor } from "../types/game.ts";
 import type { ClientEvents, ServerEvents } from "../types/realtime.ts";

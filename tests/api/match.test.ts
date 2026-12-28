@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import {
   closeOverdueMatches,
   executeCommand,
-  startNextMatch,
   replayMatch,
+  startNextMatch,
 } from "../../src/api/index.ts";
 import {
   createTestDatabase,

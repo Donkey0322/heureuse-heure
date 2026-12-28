@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+
 import { Curtain, Problem } from "./components/Scenes.tsx";
 import { usePath } from "./lib/router.ts";
 import { wakeServer } from "./lib/server.ts";

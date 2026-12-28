@@ -1,6 +1,10 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import styled, { createGlobalStyle } from "styled-components";
+
 import { catalog } from "../../constants/catalog.ts";
+import type { ErrorCode } from "../../types/protocol.ts";
+import { Corner } from "../components/RoomMenu.tsx";
 import {
   Button,
   Card,
@@ -10,12 +14,10 @@ import {
   Page,
   Title,
 } from "../components/ui.tsx";
-import { Corner } from "../components/RoomMenu.tsx";
 import { errorCodeOf, findRoom } from "../lib/api.ts";
 import { behindCurtainIfAsleep, LeftError } from "../lib/curtain.ts";
 import { enterRoom, navigate } from "../lib/router.ts";
 import { readGuest, readLatestGuest, readLatestHost } from "../lib/session.ts";
-import type { ErrorCode } from "../../types/protocol.ts";
 import { text } from "../text.ts";
 
 /** Grows with the screen, but never so much that the page has to scroll. */

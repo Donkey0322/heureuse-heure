@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styled from "styled-components";
+
 import type { ErrorCode } from "../../types/protocol.ts";
 import { closeRoom, errorCodeOf } from "../lib/api.ts";
 import { behindCurtain } from "../lib/curtain.ts";

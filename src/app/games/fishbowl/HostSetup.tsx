@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styled from "styled-components";
+
 import {
   MIN_TEAM_SIZE,
   promptsNeeded,
@@ -14,9 +15,11 @@ import {
   StatusNotice,
 } from "../../components/ui.tsx";
 import { readTeams, saveTeams } from "../../lib/session.ts";
-import { type Send, useAction } from "../../lib/useAction.ts";
+import { useAction } from "../../lib/useAction.ts";
+import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
-import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
+import { guestsOf, nicknameOf } from "./participants.ts";
+import type { Snapshot } from "./participants.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { placeGuests, switchTeam, teamFills } from "./teams.ts";
 

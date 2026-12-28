@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
 import { countCharacters, tidySpaces } from "../../utils/text.ts";
 

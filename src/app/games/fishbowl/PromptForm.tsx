@@ -1,10 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import styled from "styled-components";
+
 import { MAX_PROMPT_CHARACTERS } from "../../../modules/games/fishbowl/limits.ts";
 import type { View } from "../../../modules/games/fishbowl/view.ts";
 import { countCharacters, tidySpaces } from "../../../utils/text.ts";
 import { Button, Field, RejectionNotice } from "../../components/ui.tsx";
-import { type Send, useAction } from "../../lib/useAction.ts";
+import { useAction } from "../../lib/useAction.ts";
+import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 
 /** A new name gets the most room. What was sent stays compact below it. */

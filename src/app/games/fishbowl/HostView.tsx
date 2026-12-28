@@ -1,5 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import styled from "styled-components";
+
 import { Columns, Friends, Title } from "../../components/ui.tsx";
 import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
