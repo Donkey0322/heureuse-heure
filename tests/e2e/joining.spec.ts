@@ -180,3 +180,37 @@ test("one browser hosts several rooms, each at its own address", async ({
   await guest.goto(second);
   await expect(guest.getByRole("alert")).toContainText("Only the browser that opened");
 });
+
+test("host and guest can go home and return, until the host closes the room", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
+  const guest = await openPhone(browser);
+  await guest.goto(path);
+  await enterNickname(guest, "小明");
+
+  await host.getByText("Menu").click();
+  for (const page of [host, guest]) {
+    await page.getByRole("button", { name: "Back to home" }).click();
+    await page.getByRole("button", { name: `Return to room ${pin}` }).click();
+  }
+  await expect(host.getByText("1 joined")).toBeVisible();
+  await expect(guest.getByText("you are in")).toBeVisible();
+
+  await host.getByText("Menu").click();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Keep it open" }).click();
+  await expect(guest.getByText("you are in")).toBeVisible();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Yes, close it" }).click();
+
+  await expect(guest.getByRole("alert")).toContainText("This room has closed.");
+  await guest.getByRole("button", { name: "Back to home" }).click();
+  for (const page of [host, guest]) {
+    await expect(page.getByLabel("Room code")).toBeVisible();
+    await expect(page.getByText("Return to room")).toBeHidden();
+  }
+});

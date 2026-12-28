@@ -64,8 +64,15 @@ export const readTeams = (roomId: string) =>
 export const saveTeams = (roomId: string, teams: string[][]) =>
   write(teamsKey(roomId), teams);
 
+/** The PIN of the room that this browser joined last. */
+const LATEST_GUEST_KEY = "heureuse:guest:latest";
+export const readLatestGuest = () => read<string>(LATEST_GUEST_KEY);
 export const readGuest = (pin: string) => read<GuestSession>(guestKey(pin));
-export const saveGuest = (pin: string, session: GuestSession) =>
+export function saveGuest(pin: string, session: GuestSession) {
   write(guestKey(pin), session);
-export const clearGuest = (pin: string) =>
+  if (session.joined) write(LATEST_GUEST_KEY, pin);
+}
+export function clearGuest(pin: string) {
   localStorage.removeItem(guestKey(pin));
+  if (readLatestGuest() === pin) localStorage.removeItem(LATEST_GUEST_KEY);
+}

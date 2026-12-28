@@ -24,11 +24,11 @@ The website reminds everyone of the current round's rule. It cannot check it. Th
 
 | Role | Sees | Can do |
 |---|---|---|
-| 關主 · Host | QR code, teams, both scores, clock, round and who is next. Never a name before the game ends. | Set up the room, start the game, replace an absent clue giver, play again. |
-| 提示者 · Clue giver | One name at a time during their own turn, and what they counted | Start the clock, count a guessed name, skip one at a time, take back a mistaken tap. |
+| 關主 · Host | QR code, teams, both scores, clock, round and who is next. No name before the game ends, except the guesses of the latest turn when they open the list to fix the score. | Set up the room, start the game, replace an absent clue giver, decide which guesses count, play again, close the room. |
+| 提示者 · Clue giver | One name at a time during their own turn | Start the clock, count a guessed name, skip one at a time. |
 | 參加者 · Player | A standby screen: teammates, scores, clock and who is playing | Write names. Otherwise the phone can stay in a pocket. |
 
-The host's page is meant for a computer connected to a TV, so it is large and safe for everyone to see. The host does not judge anything. A host who wants to play joins with their own phone, like everyone else.
+The host's page is meant for a computer connected to a TV, so it is large and safe for everyone to see. The game runs without the host, who only steps in to correct a score. A host who wants to play joins with their own phone, like everyone else.
 
 ## 3. Rules
 
@@ -42,7 +42,7 @@ The host's page is meant for a computer connected to a TV, so it is large and sa
 - The clue giver can owe one name at a time. A skip costs no points. After it, they can stay on the new name or go back to the skipped one, and change between those two. No third name appears until one of them is guessed. The skipped name stays within reach until it is guessed or the turn ends. Only guessing it allows the next skip. The last name cannot be skipped.
 - **When the time is up the name disappears from the clue giver's phone.** The phone does this by itself on the server's clock, even without a connection. The name returns to the bowl and nobody is told what it was.
 - When the bowl is empty the turn and the round end. All names return, and the other team starts the next round.
-- After a turn, its clue giver can take back a name they counted by mistake, or restore it, until the next turn starts. The name returns to the bowl, which may reopen a round or a game that seemed over.
+- After a turn, the host can decide that a guess does not count, for example after a mistaken tap or a broken rule, or restore it, until the next turn starts. Players cannot change the score. The list stays folded on the host's screen, because everyone can see it and a name in it may come back into play. The name returns to the bowl, which may reopen a round or a game that seemed over.
 - The highest total after three rounds wins. Teams can tie. The names are shown to everyone at the end.
 
 ## 4. State, commands and private data
@@ -65,7 +65,7 @@ Persist the teams, submissions, the bowl, every turn with its queue and guesses,
 | `fishbowl.guess` | Clue giver | Count the named prompt if it is the one on screen, then show the next. |
 | `fishbowl.skip` | Clue giver | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting. |
 | `fishbowl.switch` | Clue giver | After a skip, change between the skipped prompt and the one that replaced it. |
-| `fishbowl.recount` | Latest clue giver | Before the next turn, change whether a guess counts. |
+| `fishbowl.recount` | Host | Before the next turn, change whether a guess counts. |
 
 Host commands and `start` carry the expected control version. `guess`, `skip` and `switch` name the turn and the prompt they were meant for, so a second tap cannot count the next name.
 
@@ -136,4 +136,4 @@ These defaults were not specified by the owner. Confirm them with real groups:
 
 - A turn ends when it empties the bowl. The remaining seconds are lost, and the other team starts the next round.
 - Every name is worth one point in every round.
-- The clue giver corrects their own mistakes. There is no way to add a name that was guessed but not tapped in time.
+- The host judges mistakes and broken rules between turns, only for the latest turn. There is no way to add a name that was guessed but not tapped in time.

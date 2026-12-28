@@ -71,5 +71,9 @@ export const startNextMatch = (request: {
   settings: unknown;
 }) => post<{ matchId: string }>("/api/rooms/next-match", request);
 
+/** Ends the room for everyone. */
+export const closeRoom = (request: { token: string }) =>
+  post<{ roomId: string }>("/api/rooms/close", request);
+
 export const errorCodeOf = (error: unknown): ErrorCode =>
   error instanceof ApiError ? error.code : "UNAVAILABLE";

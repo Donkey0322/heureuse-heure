@@ -70,21 +70,24 @@ describe("a whole match", () => {
     expect(stored).toMatchObject({ phase: "FINISHED" });
   });
 
-  it("takes back a mistaken tap, even one that ended the game", async () => {
+  it("lets the host take back a guess, even one that ended the game", async () => {
     const room = await prepared();
     let performer = "";
     for (let round = 0; round < 3; round++) {
       ({ performer } = await room.startTurn());
       await room.guess(performer, 4);
     }
-    const { phase, secret, turn } = await room.view(performer);
+    const { phase, guesses, turn } = await room.view();
     expect(phase).toBe("FINISHED");
     const mistake = {
       turnId: turn!.id,
-      promptId: secret!.guesses[0]!.id,
+      promptId: guesses![0]!.id,
       counted: false,
     };
-    expectAccepted(await room.send(performer, "recount", mistake));
+    expect(await room.send(performer, "recount", mistake)).toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expectAccepted(await room.send(room.host, "recount", mistake));
     // Nothing has replaced the match, so it can simply go on.
     expect(await room.view()).toMatchObject({
       phase: "WAITING",

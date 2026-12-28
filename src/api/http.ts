@@ -4,7 +4,13 @@ import type { ErrorCode } from "../types/protocol.ts";
 import type { Database } from "./db/database.ts";
 import type { Bus } from "./bus.ts";
 import { createRateLimit } from "./rateLimit.ts";
-import { addDisplay, createRoom, joinRoom, startNextMatch } from "./services/rooms.ts";
+import {
+  addDisplay,
+  closeRoom,
+  createRoom,
+  joinRoom,
+  startNextMatch,
+} from "./services/rooms.ts";
 
 export type HttpOptions = {
   /** Web client origins, when they differ from this server's. */
@@ -111,6 +117,12 @@ export function createHttpHandler(
       const match = await startNextMatch(database, await readJson(request));
       onChange();
       return match;
+    },
+
+    "POST /api/rooms/close": async (request) => {
+      const room = await closeRoom(database, await readJson(request));
+      onChange();
+      return room;
     },
   };
 

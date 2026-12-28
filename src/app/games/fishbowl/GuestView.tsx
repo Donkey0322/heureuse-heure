@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
 import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
-import { CorrectTurn, GiveClues, StartTurn } from "./ClueGiver.tsx";
+import { GiveClues, StartTurn } from "./ClueGiver.tsx";
 import { FinalResult } from "./FinalResult.tsx";
 import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
@@ -206,11 +206,10 @@ function Playing({ snapshot, send, serverNow }: Props) {
           <Stage snapshot={snapshot} serverNow={serverNow} />
         )}
       </div>
-      {turn && secret && (
-        <CorrectTurn turn={turn} secret={secret} send={send} />
+      {turn?.performerId === me.id && next && (
+        <p style={{ textAlign: "center" }}>{text.result.askHost}</p>
       )}
       <TeamBoard snapshot={snapshot} />
-
     </>
   );
 }
@@ -222,9 +221,7 @@ export function GuestView({ snapshot, send, serverNow }: Props) {
     return (
       <>
         <FinalResult snapshot={snapshot} />
-        {view.turn && view.secret && (
-          <CorrectTurn turn={view.turn} secret={view.secret} send={send} />
-        )}
+        {view.turn?.performerId === me.id && <p>{text.result.askHost}</p>}
         <p>{text.result.guestWaiting}</p>
       </>
     );

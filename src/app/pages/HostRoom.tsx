@@ -5,6 +5,7 @@ import { JoinCard } from "../components/JoinCard.tsx";
 import { Button, LargeText, Page } from "../components/ui.tsx";
 import { HostView } from "../games/fishbowl/HostView.tsx";
 import { KeepAwake } from "../components/KeepAwake.tsx";
+import { HostMenu } from "../components/RoomMenu.tsx";
 import { startNextMatch } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { clearHost, readHost, readLatestHost } from "../lib/session.ts";
@@ -56,6 +57,7 @@ function Room({ pin, token }: { pin: string; token: string }) {
           joinCard={<JoinCard pin={snapshot.pin} />}
         />
       </RoomConnection>
+      <HostMenu pin={pin} token={token} />
       <KeepAwake />
     </Page>
   );

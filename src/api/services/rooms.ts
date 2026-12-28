@@ -3,6 +3,7 @@ import { GameError } from "../../modules/games/error.ts";
 import { getGame } from "../../modules/games/index.ts";
 import {
   createRoomRequest,
+  closeRoomRequest,
   displayRequest,
   joinRoomRequest,
   nextMatchRequest,
@@ -288,6 +289,27 @@ export async function startNextMatch(
     );
     await notifyRoom(client, session.roomId, now);
     return { matchId };
+  });
+}
+
+/** Ends the room for everyone. Repeating the call changes nothing. */
+export async function closeRoom(
+  database: Database,
+  input: unknown
+): Promise<{ roomId: string }> {
+  const { token } = parse(closeRoomRequest, input);
+  return transaction(database, async (client) => {
+    const { actor, roomId, closesAt } = await authenticate(client, token, "UPDATE");
+    if (actor.role !== "host") throw new GameError("FORBIDDEN");
+    const now = await database.clock(client);
+    if (closesAt > now) {
+      await client.query(
+        "UPDATE room SET ended_at = to_timestamp($2 / 1000.0) WHERE id = $1",
+        [roomId, now]
+      );
+      await notifyRoom(client, roomId, now);
+    }
+    return { roomId };
   });
 }
 

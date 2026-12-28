@@ -43,6 +43,8 @@ export const nextMatchRequest = z.strictObject({
   settings: z.unknown().optional(),
 });
 
+export const closeRoomRequest = z.strictObject({ token: sessionToken });
+
 export const displayRequest = z.strictObject({
   token: sessionToken,
   displayToken: sessionToken,

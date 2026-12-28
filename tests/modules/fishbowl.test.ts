@@ -95,7 +95,7 @@ class Game {
   }
 
   recount(promptId: string, counted = false) {
-    return this.run(player(this.turn.performerId), "recount", {
+    return this.run(host, "recount", {
       turnId: this.turn.id,
       promptId,
       counted,
@@ -438,7 +438,7 @@ describe("three rounds", () => {
   });
 });
 
-describe("taking back a mistaken tap", () => {
+describe("correcting the score", () => {
   it("returns the name to the bowl until the next turn starts", () => {
     const game = ready().play(2);
     const [mistake] = game.turn.guesses;
@@ -452,7 +452,7 @@ describe("taking back a mistaken tap", () => {
     expect(game.turn.queue).toContain(mistake!.promptId);
     const late = { turnId, promptId: mistake!.promptId, counted: true };
     game.timeOut();
-    expect(codeOf(() => game.run(player("p1"), "recount", late))).toBe(
+    expect(codeOf(() => game.run(host, "recount", late))).toBe(
       "TURN_CLOSED"
     );
   });
@@ -478,15 +478,17 @@ describe("taking back a mistaken tap", () => {
     expect(game.view()).toMatchObject({ phase: "FINISHED", scores: [7, 5] });
   });
 
-  it("is up to the clue giver of that turn", () => {
+  it("is up to the host, not even to the clue giver", () => {
     const game = ready().play(1);
     const fields = {
       turnId: game.turn.id,
       promptId: game.turn.guesses[0]!.promptId,
       counted: false,
     };
-    for (const actor of [host, player("p2"), player("p3")]) {
-      expect(codeOf(() => game.run(actor, "recount", fields))).toBe("FORBIDDEN");
+    for (const id of ["p1", "p2", "p3"]) {
+      expect(codeOf(() => game.run(player(id), "recount", fields))).toBe(
+        "FORBIDDEN"
+      );
     }
   });
 });
@@ -501,10 +503,24 @@ describe("secrecy", () => {
     expect(visibleTo(player("late"))).toEqual([]);
     expect(visibleTo(player("p2"))).toEqual([names[1]]);
     expect(visibleTo(player("p3"))).toEqual([names[2]]);
-    // The name in play and the one just guessed, but not what comes next.
-    const { secret } = game.view(player("p1"));
-    expect([secret!.prompt, ...secret!.guesses]).toHaveLength(2);
-    expect(JSON.stringify(secret)).not.toContain("queue");
+    expect(JSON.stringify(game.view(player("p1")).secret)).not.toContain("queue");
+  });
+
+  it("shows the host what was guessed, but only after the turn", () => {
+    const game = ready().open().act("guess");
+    const [guessed] = game.turn.guesses;
+    const unguessed = game.turn.queue;
+    expect(game.view().guesses).toBeNull();
+    game.timeOut();
+    expect(game.view().guesses).toMatchObject([
+      { id: guessed!.promptId, counted: true },
+    ]);
+    for (const id of unguessed) {
+      expect(JSON.stringify(game.view())).not.toContain(`"${id}"`);
+    }
+    for (const actor of [player("p1"), { id: "tv", role: "display" } as Actor]) {
+      expect(game.view(actor)).toMatchObject({ secret: null, guesses: null });
+    }
   });
 
   it("never says who wrote a name", () => {

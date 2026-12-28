@@ -6,6 +6,7 @@ import type { View } from "../../modules/games/fishbowl/view.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
 import { tidySpaces } from "../../utils/text.ts";
 import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
+import { HomeButton } from "../components/RoomMenu.tsx";
 import { GuestView } from "../games/fishbowl/GuestView.tsx";
 import { errorCodeOf, joinRoom } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
@@ -124,10 +125,11 @@ function Room({ pin, session, onLeave }: RoomProps) {
         <Button
           onClick={() => {
             clearGuest(pin);
-            onLeave();
+            if (closed === "ROOM_EXPIRED") navigate("/");
+            else onLeave();
           }}
         >
-          {text.join.joinAgain}
+          {closed === "ROOM_EXPIRED" ? text.backHome : text.join.joinAgain}
         </Button>
       </Problem>
     );
@@ -145,6 +147,8 @@ function Room({ pin, session, onLeave }: RoomProps) {
       <RoomConnection online={online} playing={snapshot.view.phase === "ACTIVE"}>
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
       </RoomConnection>
+      {/* Out of reach of a clue giver's hurried thumb. */}
+      {!snapshot.view.secret && <HomeButton />}
     </Page>
   );
 }

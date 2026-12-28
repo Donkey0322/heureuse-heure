@@ -9,7 +9,9 @@ test("a whole game with a skip, a mistake and a second match", async ({
   const audience = [host, bao, cai, ding];
   const expectNoNames = async (pages: Page[]) => {
     for (const page of pages) {
-      await expect(page.getByText(/名字\d/)).toBeHidden();
+      await expect(
+        page.getByText(/名字\d/).filter({ visible: true })
+      ).toHaveCount(0);
     }
   };
 
@@ -55,8 +57,11 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expectNoNames([host, bao, cai, ding]);
 
   // The last tap was a mistake, so round 1 goes on with that name.
-  await an.getByText("Tapped by mistake?").click();
-  await button(an, `${first} counts`).click();
+  await expect(an.getByText("Ask the host to fix the score")).toBeVisible();
+  await expect(host.getByText(first)).toBeHidden();
+  await host.getByText("Fix the score").click();
+  await button(host, `${first} counts`).click();
+  await host.getByText("Fix the score").click();
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 of 3")).toBeVisible();
     await expect(page.getByText("Round 1 is over")).toBeHidden();

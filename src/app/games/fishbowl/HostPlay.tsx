@@ -1,5 +1,4 @@
 import { useState } from "react";
-import styled from "styled-components";
 import type { ErrorCode } from "../../../types/protocol.ts";
 import {
   Button,
@@ -11,20 +10,10 @@ import { errorCodeOf } from "../../lib/api.ts";
 import { type Send, useAction } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 import { FinalResult } from "./FinalResult.tsx";
+import { Choices, FixScore } from "./FixScore.tsx";
 import { nicknameOf, type Snapshot } from "./participants.ts";
 import { RoundHeading, Stage } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
-
-const Teammates = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-
-  button {
-    width: auto;
-  }
-`;
 
 /** Folded away, because it is only needed when a clue giver is missing. */
 function ReplaceClueGiver({
@@ -43,7 +32,7 @@ function ReplaceClueGiver({
         {text.play.replace(nicknameOf(snapshot, next.performerId))}
       </summary>
       <p>{text.play.replaceHint}</p>
-      <Teammates>
+      <Choices>
         {teams[next.team]!
           .filter((id) => id !== next.performerId)
           .map((id) => (
@@ -61,7 +50,7 @@ function ReplaceClueGiver({
               {nicknameOf(snapshot, id)}
             </PlainButton>
           ))}
-      </Teammates>
+      </Choices>
       <RejectionNotice rejection={rejection} />
     </details>
   );
@@ -103,11 +92,24 @@ type Props = {
 
 /** The scoreboard for the whole room. The game itself runs on the phones. */
 export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
-  if (snapshot.view.phase === "FINISHED") {
+  const { guesses, phase, turn, version } = snapshot.view;
+  const fixScore = turn && guesses && guesses.length > 0 && (
+    <FixScore
+      key={turn.id}
+      turnId={turn.id}
+      guesses={guesses}
+      finished={phase === "FINISHED"}
+      send={send}
+    />
+  );
+  if (phase === "FINISHED") {
     return (
-      <FinalResult snapshot={snapshot}>
-        <PlayAgain playAgain={playAgain} />
-      </FinalResult>
+      <>
+        <FinalResult snapshot={snapshot}>
+          <PlayAgain playAgain={playAgain} />
+        </FinalResult>
+        {fixScore}
+      </>
     );
   }
   return (
@@ -116,12 +118,13 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
       <TeamBoard snapshot={snapshot}>
         <Stage snapshot={snapshot} serverNow={serverNow}>
           <ReplaceClueGiver
-            key={snapshot.view.version}
+            key={version}
             snapshot={snapshot}
             send={send}
           />
         </Stage>
       </TeamBoard>
+      {fixScore}
     </>
   );
 }

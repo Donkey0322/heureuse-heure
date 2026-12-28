@@ -21,16 +21,14 @@ export type TurnView = {
   points: number;
 };
 
-/** What only the clue giver sees. */
+/** What only the clue giver sees, during their turn. */
 export type ClueGiverView = {
-  /** The name to describe. Absent once the turn is over. */
-  prompt: Prompt | null;
+  /** The name to describe. */
+  prompt: Prompt;
   /** Not while a skipped name is waiting, nor for the last name. */
   canSkip: boolean;
   /** The name they may switch to after their skip. */
   other: Prompt | null;
-  /** What they marked as guessed, to correct mistakes after the turn. */
-  guesses: (Prompt & { counted: boolean })[];
 };
 
 export type View = {
@@ -48,8 +46,10 @@ export type View = {
   turn: TurnView | null;
   /** Who gives clues next. Present between turns. */
   next: { round: number; team: number; performerId: string } | null;
-  /** Present for the clue giver of the latest turn only. */
+  /** Present for the clue giver during their turn only. */
   secret: ClueGiverView | null;
+  /** The guesses of the latest turn, for the host to correct between turns. */
+  guesses: (Prompt & { counted: boolean })[] | null;
   scores: number[];
   roundScores: number[][];
   /** Both present once the match has finished. */
@@ -57,27 +57,31 @@ export type View = {
   names: string[] | null;
 };
 
+const promptOf = (state: State, id: string) =>
+  state.prompts.find((prompt) => prompt.id === id)!;
+
 function viewSecret(state: State, turn: Turn): ClueGiverView {
-  const promptOf = (id: string) =>
-    state.prompts.find((prompt) => prompt.id === id)!;
-  const open = state.phase === "ACTIVE";
   const { shown, other } = shownPrompts(turn);
   return {
-    prompt: open && shown ? promptOf(shown) : null,
-    canSkip: open && turn.skipped === null && turn.queue.length > 1,
-    other: open && other ? promptOf(other) : null,
-    guesses: turn.guesses.map(({ promptId, counted }) => ({
-      ...promptOf(promptId),
-      counted,
-    })),
+    // An empty queue ends the turn, so an open one always shows a name.
+    prompt: promptOf(state, shown!),
+    canSkip: turn.skipped === null && turn.queue.length > 1,
+    other: other ? promptOf(state, other) : null,
   };
 }
+
+const viewGuesses = (state: State, turn: Turn) =>
+  turn.guesses.map(({ promptId, counted }) => ({
+    ...promptOf(state, promptId),
+    counted,
+  }));
 
 /** Builds what one viewer may see. Contributors stay anonymous to everyone. */
 export function view(state: State, viewer: Actor): View {
   const scores = scoreTeams(state);
   const turn = state.turns.at(-1);
   const round = currentRound(state) ?? ROUND_COUNT - 1;
+  const active = state.phase === "ACTIVE";
   const finished = state.phase === "FINISHED";
   return {
     phase: state.phase,
@@ -114,7 +118,11 @@ export function view(state: State, viewer: Actor): View {
       : null,
     next: state.phase === "WAITING" ? nextTurn(state) : null,
     // By ID alone, so no host or shared screen can ever receive it.
-    secret: turn?.performerId === viewer.id ? viewSecret(state, turn) : null,
+    secret:
+      active && turn?.performerId === viewer.id ? viewSecret(state, turn) : null,
+    // Not while a turn runs, when the host's screen is on show for everyone.
+    guesses:
+      turn && !active && viewer.role === "host" ? viewGuesses(state, turn) : null,
     scores,
     roundScores: Array.from({ length: ROUND_COUNT }, (_, index) =>
       scoreTeams(state, index)

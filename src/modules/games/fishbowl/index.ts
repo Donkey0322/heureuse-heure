@@ -244,19 +244,14 @@ function switchPrompt(
 }
 
 /**
- * Takes back a mistaken tap, or restores it. Only the latest turn can change,
- * and only until the next one starts. A name that no longer counts returns to
+ * Takes back a guess that should not count, or restores it. Only the latest
+ * turn can change, and only until the next one starts. A name that no longer counts returns to
  * the bowl, which may also reopen a round or a game that seemed over.
  */
-function recount(
-  state: State,
-  actor: Actor,
-  command: CommandOf<"fishbowl.recount">
-) {
+function recount(state: State, command: CommandOf<"fishbowl.recount">) {
   const turn = state.turns.at(-1);
   requirePhase(state, "WAITING", "FINISHED");
   if (turn?.id !== command.turnId) throw new GameError("TURN_CLOSED");
-  if (turn.performerId !== actor.id) throw new GameError("FORBIDDEN");
   const guess = turn.guesses.find(
     ({ promptId }) => promptId === command.promptId
   );
@@ -282,8 +277,6 @@ function dispatch(
       return skip(state, actor, command);
     case "fishbowl.switch":
       return switchPrompt(state, actor, command);
-    case "fishbowl.recount":
-      return recount(state, actor, command);
   }
   requireHost(actor);
   switch (command.type) {
@@ -295,6 +288,8 @@ function dispatch(
       return lockPool(state, command, context);
     case "fishbowl.substitute":
       return substitute(state, command);
+    case "fishbowl.recount":
+      return recount(state, command);
   }
 }
 
@@ -314,7 +309,7 @@ function reconcile(state: State, now: number): State {
 
 export const fishbowl: GameDefinition<State, Settings, Command, View> = {
   id: "fishbowl",
-  rulesVersion: 3,
+  rulesVersion: 4,
 
   parseSettings(input) {
     const result = settingsSchema.safeParse(input ?? {});

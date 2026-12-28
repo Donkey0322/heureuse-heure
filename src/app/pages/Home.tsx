@@ -2,8 +2,10 @@ import { type FormEvent, useEffect, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
 import { Button, Card, Field, Friends, Page, Title } from "../components/ui.tsx";
+import { Corner } from "../components/RoomMenu.tsx";
 import { wakeServer } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
+import { readLatestGuest, readLatestHost } from "../lib/session.ts";
 import { text } from "../text.ts";
 
 /** Grows with the screen, but never so much that the page has to scroll. */
@@ -127,6 +129,25 @@ const About = styled.div`
   @media (max-width: 34rem) { padding: 0 .8rem .7rem; }
 `;
 
+const Return = styled(Corner)`
+  @media (max-width: 47.99rem) { margin: 0 auto 1.3rem; }
+`;
+
+/** The way back for someone who left a room that is still open. */
+function ReturnToRoom() {
+  const [hosted] = useState(readLatestHost);
+  const [joined] = useState(readLatestGuest);
+  const pin = hosted ?? joined;
+  if (!pin) return null;
+  return (
+    <Return>
+      <Button onClick={() => navigate(`/${hosted ? "host" : "r"}/${pin}`)}>
+        {text.home.returnTo(pin)}
+      </Button>
+    </Return>
+  );
+}
+
 export function Home() {
   const [pin, setPin] = useState("");
   useEffect(() => void wakeServer(), []);
@@ -157,6 +178,7 @@ export function Home() {
         </Field>
         <Button type="submit">{text.home.join}</Button>
       </JoinForm>
+      <ReturnToRoom />
       <Games>
         {catalog.map((game) => (
           <Game key={game.id} $quiz={game.id === "picture-quiz"}>

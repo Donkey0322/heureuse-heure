@@ -45,6 +45,18 @@ export const text = {
   confirming: "Saving…",
   connecting: "Connecting…",
   backHome: "Back to home",
+
+  menu: {
+    title: "Menu",
+    homeHint: "The room stays open. You can return from the home page.",
+    close: "Close the room",
+    closeHint: "Ends the game for everyone.",
+    confirm: "Close the room? The game ends for everyone, and nobody can return.",
+    confirmed: "Yes, close it",
+    closing: "Closing…",
+    cancel: "Keep it open",
+  },
+
   pageNotFound: "Page not found",
   offline: "Connection lost. Reconnecting…",
   disconnected: "Connection lost",
@@ -58,6 +70,7 @@ export const text = {
   home: {
     roomCode: "Room code",
     roomCodeHint: "6 digits",
+    returnTo: (pin: string) => `Return to room ${pin}`,
     join: "Join room",
     comingSoon: "Coming soon",
     players: "Players",
@@ -203,9 +216,12 @@ export const text = {
     deadline: "Time ran out.",
     empty: "The bowl is empty!",
     roundOver: (n: number) => `Round ${n} is over`,
-    correct: "Tapped by mistake?",
-    correctHint:
-      "Tap a name to take the point back. You can do this until the next turn starts.",
+    fix: "Fix the score",
+    fixHint:
+      "Tap a name that should not count. It goes back into the bowl. You can change it until the next turn starts.",
+    fixFinalHint:
+      "Tap a name that should not count. It goes back into the bowl, and the game goes on.",
+    askHost: "Tapped by mistake? Ask the host to fix the score.",
     counts: (name: string) => `${name} counts`,
     wins: (team: string) => `${team} wins!`,
     tie: "It’s a tie!",

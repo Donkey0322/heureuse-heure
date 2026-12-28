@@ -252,6 +252,22 @@ it("turns away unknown sessions and ended rooms", async () => {
   await expect.poll(() => late.socket.connected).toBe(false);
 });
 
+it("lets only the host close the room, for everyone and for good", async () => {
+  const { room, host } = await openRoom();
+  const { token: guestToken, device: guest } = await join(room.pin, "小明");
+  await guest.until(() => true);
+  const close = (token: string) => post("/api/rooms/close", { token });
+
+  expect((await close(guestToken)).status).toBe(403);
+  const { token } = host.socket.auth as { token: string };
+  // The second request stands for a retry after a lost answer.
+  for (let i = 0; i < 2; i++) expect((await close(token)).status).toBe(200);
+  await expect.poll(() => host.ended).toBe("ROOM_EXPIRED");
+  await expect.poll(() => guest.ended).toBe("ROOM_EXPIRED");
+  const late = { pin: room.pin, nickname: "小華", token: newToken() };
+  expect((await post("/api/rooms/join", late)).status).toBe(404);
+});
+
 it("shows a name to the clue giver only, until time runs out", async () => {
   const room = await (await Room.open(test.database)).prepare();
   const host = connect(room.host);
@@ -273,12 +289,7 @@ it("shows a name to the clue giver only, until time runs out", async () => {
   // Nobody sends anything. The server alone ends the turn.
   test.time.now = closesAt;
   await inPhase("WAITING");
-  expect(performer.latest!.view.secret).toEqual({
-    prompt: null,
-    canSkip: false,
-    other: null,
-    guesses: [],
-  });
+  expect(performer.latest!.view.secret).toBeNull();
   expect(host.received.join()).not.toContain(text);
   expect(host.received.join()).not.toContain(`"${id}"`);
   expect(host.latest!.view.turn).toMatchObject({
