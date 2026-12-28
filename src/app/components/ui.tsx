@@ -249,6 +249,12 @@ export const Button = styled.button`
   }
 `;
 
+export const Arrow = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M4 12h16M13 5l7 7-7 7" />
+  </svg>
+);
+
 export const PlainButton = styled(Button)`
   width: 100%;
   min-height: 2.75rem;

@@ -8,12 +8,3 @@ export const guestsOf = ({ participants }: Snapshot) =>
 
 export const nicknameOf = ({ participants }: Snapshot, id: string) =>
   participants.find((participant) => participant.id === id)?.nickname ?? "";
-
-/** Roughly how many times its font size a name is wide. */
-export const widthOf = (name: string) =>
-  Array.from(name).reduce(
-    (sum, letter) =>
-      sum +
-      (/[ -~À-ɏ]/.test(letter) ? (/[A-Zmw@%]/.test(letter) ? 0.85 : 0.6) : 1.1),
-    0
-  );

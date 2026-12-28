@@ -172,49 +172,6 @@ export const Lobby = styled.main`
   .bar:focus-within .pal:before {
     animation-duration: 1.6s;
   }
-  .code {
-    min-width: 0;
-    position: relative;
-    display: flex;
-    gap: 0.23rem;
-    width: 12.91rem;
-    container-type: inline-size;
-    cursor: text;
-  }
-  .code i {
-    flex: 1 1 0;
-    height: 2.65rem;
-    border-radius: 0.62rem;
-    background: #f7efdf;
-    display: grid;
-    place-items: center;
-    font-size: 1.55rem;
-    font-style: normal;
-    border: 2px solid transparent;
-  }
-  .code i:empty:before {
-    content: "";
-    background: #baa7a3;
-    width: 0.5rem;
-    height: 3px;
-    border-radius: 4px;
-  }
-  .code:focus-within i.next {
-    border-color: var(--ink);
-    background: #fff5a4;
-  }
-  .code input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    /* Match the native text hit areas to the six visible cells. */
-    font-family: monospace;
-    letter-spacing: calc(100cqw / 6 - 1ch);
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: text;
-  }
   .action {
     display: inline-flex;
     align-items: center;
@@ -653,28 +610,6 @@ export const Lobby = styled.main`
   }
   .games:has(> :nth-child(3)) .caption {
     flex-wrap: wrap;
-  }
-  .code:focus-within {
-    outline: 2px solid #8850cd;
-    outline-offset: 3px;
-    border-radius: 0.62rem;
-  }
-  .code:has([aria-invalid="true"]) i {
-    background: #ffe2ea;
-  }
-  .code:focus-within i.selected {
-    background: var(--lilac);
-  }
-  .code i:not(:empty) {
-    animation: digit 0.22s ease-out;
-  }
-  @keyframes digit {
-    from {
-      transform: translateY(4px) scale(0.82);
-    }
-    60% {
-      transform: translateY(-3px) scale(1.08);
-    }
   }
   .action:disabled {
     cursor: default;

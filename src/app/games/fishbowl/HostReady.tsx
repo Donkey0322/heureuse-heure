@@ -4,12 +4,14 @@ import type { Snapshot } from "./participants.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 import type { ReactNode } from "react";
 
+import { widthOf } from "@/utils/text.ts";
+
 import { Card, Friends } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
 import { Screen, Tools } from "./HostScreen.tsx";
-import { nicknameOf, widthOf } from "./participants.ts";
+import { nicknameOf } from "./participants.ts";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";

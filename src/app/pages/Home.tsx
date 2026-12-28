@@ -7,7 +7,8 @@ import type { FormEvent } from "react";
 
 import { catalog } from "@/constants/catalog.ts";
 
-import { ErrorNotice } from "@/app/components/ui.tsx";
+import { RoomCode } from "@/app/components/RoomCode.tsx";
+import { Arrow, ErrorNotice } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom } from "@/app/lib/api.ts";
 import { behindCurtainIfAsleep, LeftError } from "@/app/lib/curtain.ts";
 import { enterRoom, navigate } from "@/app/lib/router.ts";
@@ -54,12 +55,6 @@ function Sky() {
     </div>
   );
 }
-
-const Arrow = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path d="M4 12h16M13 5l7 7-7 7" />
-  </svg>
-);
 
 function GameCard({ game }: { game: Game }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -152,63 +147,6 @@ function GameCard({ game }: { game: Game }) {
         )}
       </dialog>
     </div>
-  );
-}
-
-// Keep one native input for paste, selection and the numeric keyboard.
-function RoomCode({
-  pin,
-  busy,
-  invalid,
-  onChange,
-}: {
-  pin: string;
-  busy: boolean;
-  invalid: boolean;
-  onChange: (value: string) => void;
-}) {
-  const [[start, end], setSelection] = useState<[number, number]>([0, 0]);
-  return (
-    <>
-      <label htmlFor="pin">{text.home.roomCode}</label>
-      <div className="code">
-        {Array.from({ length: 6 }, (_, i) => (
-          <i
-            aria-hidden="true"
-            key={i}
-            className={
-              i >= start && i < end
-                ? "selected"
-                : i === Math.min(start, 5)
-                  ? "next"
-                  : undefined
-            }
-          >
-            {pin[i]}
-          </i>
-        ))}
-        <input
-          id="pin"
-          required
-          inputMode="numeric"
-          autoComplete="off"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          title={text.home.roomCodeHint}
-          placeholder={text.home.roomCodeHint}
-          readOnly={busy}
-          aria-invalid={invalid}
-          value={pin}
-          onSelect={({ currentTarget }) =>
-            setSelection([
-              currentTarget.selectionStart ?? 0,
-              currentTarget.selectionEnd ?? 0,
-            ])
-          }
-          onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
-        />
-      </div>
-    </>
   );
 }
 

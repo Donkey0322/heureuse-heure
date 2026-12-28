@@ -5,6 +5,7 @@ import type { Send } from "@/app/lib/useAction.ts";
 import type { ReactNode } from "react";
 
 import { promptsNeeded } from "@/modules/games/fishbowl/limits.ts";
+import { widthOf } from "@/utils/text.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
 import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
@@ -13,7 +14,7 @@ import { text } from "@/app/text.ts";
 
 import { Answers, Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { NameBowl } from "./NameBowl.tsx";
-import { nicknameOf, widthOf } from "./participants.ts";
+import { nicknameOf } from "./participants.ts";
 import { teamFills, teamIcons } from "./teams.ts";
 
 const OnPhone = styled.p`

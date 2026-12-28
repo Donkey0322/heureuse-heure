@@ -433,7 +433,7 @@ export function RoomConnection({
   );
 }
 
-export const Puppy = styled.img.attrs({ src: "/puzzled.webp", alt: "" })`
+const Puppy = styled.img.attrs({ src: "/puzzled.webp", alt: "" })`
   display: block;
   width: min(48vw, 14rem, 26svh);
   margin: 0 auto;

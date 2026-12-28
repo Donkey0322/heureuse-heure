@@ -170,6 +170,38 @@ test("an old link says so at once, and the code can be fixed there", async ({
   await expect(host.getByText("Amy")).toBeVisible();
 });
 
+test("the keyboard covers neither the nickname nor the button", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const guest = await openPhone(browser);
+  await guest.goto(await roomPath(host));
+  const nickname = guest.getByLabel("Your nickname");
+  await nickname.fill("Amy");
+
+  // Like a phone, this hides the lower part without making the page smaller.
+  const VISIBLE = 400;
+  const resize = (height: number | null) =>
+    guest.evaluate(`
+      if (${height}) Object.defineProperty(visualViewport, "height", {
+        configurable: true, value: ${height},
+      });
+      else delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event("resize"));
+    `);
+  await resize(VISIBLE);
+  const bottomOf = async (name: string) => {
+    const box = await guest.getByRole("button", { name }).boundingBox();
+    return box!.y + box!.height;
+  };
+  await expect.poll(() => bottomOf("Join")).toBeLessThan(VISIBLE);
+  expect((await nickname.boundingBox())!.y).toBeGreaterThan(0);
+
+  await resize(null);
+  await enterNickname(guest, "Amy");
+});
+
 test("a room that closes meanwhile does not cost the nickname", async ({
   page: host,
   browser,
