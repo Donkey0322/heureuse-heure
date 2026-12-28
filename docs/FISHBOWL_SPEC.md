@@ -6,7 +6,7 @@
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
-> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `d05fab2`. Version 3 lets a clue giver skip again after guessing the name they owe. Version 4 leaves corrections of the score to the host.
+> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `cb6d0c9`. Version 3 lets a clue giver skip again after guessing the name they owe. Version 4 leaves corrections of the score to the host.
 
 ## 1. Player experience
 

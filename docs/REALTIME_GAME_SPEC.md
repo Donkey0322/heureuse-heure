@@ -352,16 +352,8 @@ Run a warm-up, at least three measured runs and a separate fault run. Report att
 1. **Gameplay** — Compare reveal durations and rewards with real players. Check whether early guesses feel worthwhile and wrong answers leave too much idle time.
 2. **Content** — Identify the first five cleared questions, decide how withdrawal is handled for historical recaps and review clue accessibility.
 3. **Identity and privacy** — Select host login, guest session lifetime, retention periods and recovery behavior across devices.
-4. **Deployment** — Confirm the [proposed hosting](PROJECT_CONTEXT.md#hosting-and-cost), transport policy and database sizing with measured behavior. Choose object storage and observability.
+4. **Deployment** — Confirm the [proposed hosting](PROJECT_CONTEXT.md#hosting), transport policy and database sizing with measured behavior. Choose object storage and observability.
 5. **Limits** — Validate maximum guests, PIN lifetime, upload bounds and per-host room limits. The synthetic workload establishes a test scenario only.
 6. **Fairness** — Examine how row-lock delay and network jitter affect stage boundaries. Document the authoritative cutoff in the player rules and revise it if the measurements warrant a change.
-
-## 12. Instructions to Codex
-
-1. Read [project context](PROJECT_CONTEXT.md) and this specification. Inspect the repository and identify the last milestone supported by runnable evidence.
-2. Treat architecture and thresholds as proposals until adopted. Document changes to rules, privacy boundaries, dependencies and acceptance tests in both files where applicable.
-3. Work through M0–M5 with executable checks. Preserve pending user edits and local collections. Never depend on personal images in a clean checkout.
-4. Keep a deterministic fixture, server-side authorization tests, concurrent database tests and a reproducible lost-acknowledgement scenario. Report actual commands, environment and results.
-5. Verify the production artifact, real phones and public route separately. Label simulated results accurately and keep fault injection isolated.
 
 **Definition of success** — A host publishes a playable picture pack, guests join and finish a live session, a committed answer survives a replica failure with one score, and a visitor can play from the public URL. The release includes reproducible evidence for each claim.

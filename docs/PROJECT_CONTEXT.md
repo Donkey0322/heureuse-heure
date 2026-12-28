@@ -99,18 +99,11 @@ In Fishbowl the host's own page is the shared screen, because it never contains 
 
 Identity provider, object store, framework for HTTP routes and monitoring vendor remain open. The repository pins pnpm and Node.js in `package.json`. Choose them against the release tests in the specification. Record any significant change to this baseline with its rationale.
 
-### Hosting and cost
+### Hosting
 
 Vercel serves the static web client. Socket.IO, turn deadlines and the outbox worker need a long-running process, and the recovery demonstration needs a specific replica to terminate. Run those on Render. Keep the service and database in the same region.
 
-| Setup                                | Contents                                           | Estimated monthly cost |
-| ------------------------------------ | -------------------------------------------------- | ---------------------- |
-| Staging and first playtests          | Free service and free PostgreSQL                   | $0                     |
-| Live site between events             | Free service, PostgreSQL at $6                     | About $6               |
-| Live events                          | One service at $7, PostgreSQL at $6                | About $13              |
-| Recovery demonstration and load runs | Two services, PostgreSQL at $6, Redis at about $10 | About $30              |
-
-Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB, so the 1 GB set in `production.yaml` makes the live database $6.30. Without that setting Render creates 15 GB, for $10.50. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
+Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan.
 
 - A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. Meanwhile the website shows a waiting screen to anyone who opens or joins a room. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
@@ -193,13 +186,5 @@ Invite three organizers with upcoming events to run sessions independently. Obse
 | Hosts return for recurring events        | Repeat sessions on distinct dates and requests for shared editing | Evaluate team workspaces, reusable themes and event history. |
 
 Measure game selection, second-game starts in the same room and participant drop-off during game switches. Later experiments include audience polls and alternate reveal formats. Billing, public matchmaking and a creator marketplace require separate product validation.
-
-## 8. Instructions to Codex
-
-1. Read the project context and relevant specifications in `docs/` and inspect the working tree before implementing a milestone. Distinguish the existing prototype, proposed decisions and verified results.
-2. Preserve local media and pending edits. Exercise public builds from a clean fixture and inspect generated assets for unintended content.
-3. Keep scoring deterministic and server-authoritative. Validate commands and test both successful and interrupted paths.
-4. Update these documents together when changing a rule, contract, release target or milestone. Record exact verification commands and observed results with the implementation.
-5. Keep production data, live credentials and destructive failure injection out of routine tests. Use an isolated environment for load and recovery demonstrations.
 
 **North-star goal** — An organizer can gather guests once, run different games and explain each result even after a connection drops.
