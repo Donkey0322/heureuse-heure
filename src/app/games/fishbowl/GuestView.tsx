@@ -196,16 +196,13 @@ function Playing({ snapshot, send, serverNow }: Props) {
 
   if (turn && secret && view.phase === "ACTIVE") {
     return (
-      <>
-        <RoundHeading snapshot={snapshot} />
-        <GiveClues
-          key={turn.id}
-          turn={turn}
-          secret={secret}
-          send={send}
-          serverNow={serverNow}
-        />
-      </>
+      <GiveClues
+        key={turn.id}
+        turn={turn}
+        secret={secret}
+        send={send}
+        serverNow={serverNow}
+      />
     );
   }
   return (

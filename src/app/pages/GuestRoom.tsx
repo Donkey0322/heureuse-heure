@@ -49,7 +49,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
 
   return (
     <Page
-      wide={snapshot.view.phase === "FINISHED"}
+      wide={snapshot.view.phase === "FINISHED" || snapshot.view.secret !== null}
       // Keep the way home from a clue giver's hurried thumb.
       bare={snapshot.view.secret !== null}
     >

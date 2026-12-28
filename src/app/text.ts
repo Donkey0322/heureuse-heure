@@ -247,7 +247,7 @@ export const text = {
     skip: "Skip for now",
     goBack: (name: string) => `Go back to “${name}”`,
     secret: "Name to describe",
-    soFar: (n: number) => `${n} guessed so far`,
+    soFar: "guessed",
   },
 
   result: {

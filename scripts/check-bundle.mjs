@@ -58,6 +58,10 @@ const artwork = new Map([
     "7cc96e9b382b18475ddde499ebdd65d2c585627cdab23bd99852521c4c7c3901",
   ],
   [
+    "swimming-fish.webp",
+    "8b5e50c0e136f89aa1e37bc3cf1ddc91177912ec598db299e6a1bf6a438cb731",
+  ],
+  [
     "tidying-up.webp",
     "8f5d3c241655a1f911b354587d3c3ce87198bbbf9bd73922782af9628b7536e4",
   ],

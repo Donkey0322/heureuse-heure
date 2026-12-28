@@ -149,6 +149,21 @@ test("a long word shrinks instead of being split", async ({
   }
 });
 
+test("a phone held sideways shows the name and both buttons", async ({
+  page: host,
+  browser,
+}) => {
+  const { an } = await prepare(host, browser, "60");
+  // What Safari leaves of an iPhone's screen.
+  await an.setViewportSize({ width: 844, height: 340 });
+  await start(an);
+  await expect(secret(an)).toBeInViewport({ ratio: 1 });
+  await expect(button(an, "Guessed")).toBeInViewport({ ratio: 1 });
+  await expect(button(an, "Skip")).toBeInViewport({ ratio: 1 });
+  await guess(an);
+  await expect(an.getByText("1 guessed")).toBeVisible();
+});
+
 test("the name disappears on time, even without a connection", async ({
   page: host,
   browser,
