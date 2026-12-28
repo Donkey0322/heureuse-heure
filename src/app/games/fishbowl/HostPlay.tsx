@@ -16,16 +16,18 @@ import { errorCodeOf } from "@/app/lib/api.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { FinalResult } from "./FinalResult.tsx";
 import { Choices, FixScore } from "./FixScore.tsx";
+import { HostFinal } from "./HostFinal.tsx";
 import { HostReady } from "./HostReady.tsx";
 import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundOver } from "./RoundOver.tsx";
 
-const AfterGame = styled.div`
-  margin-top: 1.25rem;
-  text-align: center;
+const Again = styled(Button)`
+  min-height: 3.6rem;
+  padding-inline: 2.4rem;
+  border-radius: 1.25rem;
+  font-size: 1.65rem;
 `;
 
 /** In a dialog, because it is only needed when a clue giver is missing. */
@@ -84,10 +86,9 @@ function PlayAgain({ playAgain }: { playAgain: () => Promise<unknown> }) {
 
   return (
     <>
-      <Button disabled={busy} onClick={() => void start()}>
+      <Again disabled={busy} onClick={() => void start()}>
         {busy ? text.result.starting : text.result.again}
-      </Button>{" "}
-      <small>{text.result.againHint}</small>
+      </Again>
       {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
     </>
   );
@@ -118,12 +119,11 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
   );
   if (phase === "FINISHED") {
     return (
-      <>
-        <FinalResult snapshot={snapshot}>
-          <PlayAgain playAgain={playAgain} />
-        </FinalResult>
-        <AfterGame>{fixScore}</AfterGame>
-      </>
+      <HostFinal
+        snapshot={snapshot}
+        playAgain={<PlayAgain playAgain={playAgain} />}
+        fixScore={fixScore}
+      />
     );
   }
   if (over && over.id !== celebrated) {

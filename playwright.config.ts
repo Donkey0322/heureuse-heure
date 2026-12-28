@@ -16,7 +16,10 @@ export default defineConfig({
     baseURL: `http://play.localhost:${WEB_PORT}`,
     channel: "chrome",
     locale: "en-US",
-    trace: "retain-on-failure",
+    // Without pictures: filming pages that never stand still, on several phones
+    // at once, takes longer than the tests themselves.
+    trace: { mode: "retain-on-failure", screenshots: false },
+    screenshot: "only-on-failure",
     // Everything is local, so waiting longer only delays a failure.
     actionTimeout: 8_000,
   },

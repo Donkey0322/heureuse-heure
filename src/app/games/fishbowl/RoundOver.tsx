@@ -17,12 +17,13 @@ const RISE_MS = 900;
 
 const appear = keyframes`from { opacity: 0; }`;
 
-const Rays = styled.div`
+/** Light from behind whatever there is to celebrate. */
+export const Rays = styled.div`
   position: absolute;
   inset: 0;
   z-index: -1;
   background: repeating-conic-gradient(
-    from 4.5deg at 50% 60%,
+    from 4.5deg at var(--center, 50%) 60%,
     #ffe57380 0 9deg,
     transparent 0 18deg
   );

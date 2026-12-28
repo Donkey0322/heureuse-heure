@@ -63,6 +63,16 @@ export const score = (page: Page, team: "A" | "B") =>
   page.getByRole("region", { name: `Score: Team ${team}` }).getByRole("status");
 export const secret = (phone: Page) => phone.getByLabel("Name to describe");
 
+/** Whether nobody has to scroll, once whatever comes in has landed. */
+export const expectToFit = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        "document.documentElement.scrollHeight <= window.innerHeight"
+      )
+    )
+    .toBe(true);
+
 /** The host confirms, because nobody can join a team after this. */
 export async function lockTeams(host: Page) {
   await button(host, "Start with").click();

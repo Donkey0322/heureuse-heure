@@ -2,11 +2,11 @@ import { useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
-import type { ReactNode } from "react";
 
 import { Button, Card, Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
+import { winnersOf } from "./participants.ts";
 import { TeamBoard } from "./TeamBoard.tsx";
 
 const pop = keyframes`
@@ -30,7 +30,7 @@ const fall = keyframes`
   to { transform: translateY(110vh) rotate(720deg); }
 `;
 
-const Confetti = styled.div`
+const Falling = styled.div`
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -58,15 +58,20 @@ const Confetti = styled.div`
   }
 `;
 
-const Replay = styled.div`
-  margin: 0.6rem auto 0;
-  text-align: center;
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  align-items: center;
-`;
+/** Falls once. The more pieces, the longer it takes. */
+export const Confetti = ({ pieces = 24 }: { pieces?: number }) => (
+  <Falling aria-hidden="true">
+    {Array.from({ length: pieces }, (_, i) => (
+      <i
+        key={i}
+        style={{
+          left: `${i % 2 ? 99 - i * 0.75 : i * 0.75}%`,
+          animationDelay: `${(((i * 37) % 113) / 100) * (pieces / 24)}s`,
+        }}
+      />
+    ))}
+  </Falling>
+);
 
 const Names = styled.ul`
   display: grid;
@@ -120,72 +125,75 @@ const Arrow = ({ path }: { path: string }) => (
   </svg>
 );
 
+type PagerProps = {
+  start: number;
+  size: number;
+  total: number;
+  onChange: (start: number) => void;
+};
+
+/** Turns the pages of a long list. */
+export function Pager({ start, size, total, onChange }: PagerProps) {
+  const end = Math.min(start + size, total);
+  return (
+    <Pagination>
+      <Button
+        aria-label={text.result.previousPage}
+        disabled={start === 0}
+        onClick={() => onChange(start - size)}
+      >
+        <Arrow path="M9 3 3 9l6 6" />
+      </Button>
+      <strong aria-live="polite">
+        {text.result.range(start + 1, end, total)}
+      </strong>
+      <Button
+        aria-label={text.result.nextPage}
+        disabled={end === total}
+        onClick={() => onChange(end)}
+      >
+        <Arrow path="m3 3 6 6-6 6" />
+      </Button>
+    </Pagination>
+  );
+}
+
 function Bowl({ names }: { names: string[] }) {
   const [start, setStart] = useState(0);
-  const end = Math.min(start + pageSize, names.length);
   return (
     <Card style={{ margin: "1rem 0" }}>
       <h2>
         {text.result.names} · {names.length}
       </h2>
       <Names>
-        {names.slice(start, end).map((name) => (
+        {names.slice(start, start + pageSize).map((name) => (
           <li key={name}>{name}</li>
         ))}
       </Names>
       {names.length > pageSize && (
-        <Pagination>
-          <Button
-            aria-label={text.result.previousPage}
-            disabled={start === 0}
-            onClick={() => setStart(start - pageSize)}
-          >
-            <Arrow path="M9 3 3 9l6 6" />
-          </Button>
-          <strong aria-live="polite">
-            {text.result.range(start + 1, end, names.length)}
-          </strong>
-          <Button
-            aria-label={text.result.nextPage}
-            disabled={end === names.length}
-            onClick={() => setStart(end)}
-          >
-            <Arrow path="m3 3 6 6-6 6" />
-          </Button>
-        </Pagination>
+        <Pager
+          start={start}
+          size={pageSize}
+          total={names.length}
+          onChange={setStart}
+        />
       )}
     </Card>
   );
 }
 
-export function FinalResult({
-  snapshot,
-  children,
-}: {
-  snapshot: Snapshot;
-  children?: ReactNode;
-}) {
-  const { ranks, names } = snapshot.view;
-  const winners = (ranks ?? []).flatMap((rank, team) =>
-    rank === 1 ? [text.teamNames[team]!] : []
-  );
+/** The end of a match on a phone. */
+export function FinalResult({ snapshot }: { snapshot: Snapshot }) {
+  const { names } = snapshot.view;
+  const winners = winnersOf(snapshot);
   return (
     <>
-      <Confetti aria-hidden="true">
-        {Array.from({ length: 24 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: `${i % 2 ? 99 - i * 0.75 : i * 0.75}%`,
-              animationDelay: `${((i * 37) % 113) / 100}s`,
-            }}
-          />
-        ))}
-      </Confetti>
+      <Confetti />
       <Banner>
-        {winners.length === 1 ? text.result.wins(winners[0]!) : text.result.tie}
+        {winners.length === 1
+          ? text.result.wins(text.teamNames[winners[0]!]!)
+          : text.result.tie}
       </Banner>
-      {children && <Replay>{children}</Replay>}
       <TeamBoard snapshot={snapshot} />
       {names && <Bowl names={names} />}
     </>

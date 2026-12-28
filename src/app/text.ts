@@ -279,6 +279,7 @@ export const text = {
     wins: (team: string) => `${team} wins!`,
     tie: "It’s a tie!",
     names: "The names in the bowl",
+    seeNames: (n: number) => `See all ${n} names`,
     roundLabel: (round: number) => `R${round}`,
     roster: "Team members",
     previousPage: "Previous names",
@@ -286,7 +287,6 @@ export const text = {
     range: (first: number, last: number, total: number) =>
       `${first}–${last} of ${total}`,
     again: "Play again",
-    againHint: "Same room and teams. Everyone writes new names.",
     starting: "Starting…",
     guestWaiting: "Another game can start in this room.",
   },

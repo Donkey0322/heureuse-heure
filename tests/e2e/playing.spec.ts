@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import {
   button,
+  expectToFit,
   guess,
   lockTeams,
   prepare,
@@ -120,8 +121,16 @@ test("a whole game with a skip, a mistake and a second match", async ({
     ).toBeVisible();
     await expect(score(page, "A")).toHaveText("7");
     await expect(score(page, "B")).toHaveText("5");
-    await expect(page.getByRole("listitem").getByText(first)).toBeVisible();
   }
+  await expect(an.getByRole("listitem").getByText(first)).toBeVisible();
+  // The big screen belongs to the winners, and fits on a TV.
+  await expect(host.getByRole("listitem").getByText("安")).toBeVisible();
+  const shown = host.getByRole("listitem").getByText(first);
+  await expect(shown).toBeHidden();
+  await expectToFit(host);
+  await button(host, "See all 4 names").click();
+  await expect(shown).toBeVisible();
+  await host.keyboard.press("Escape");
 
   // Same room, same people, fresh names.
   await button(host, "Play again").click();
@@ -134,12 +143,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
 test("nobody has to scroll while waiting", async ({ page: host, browser }) => {
   const { an, bao, cai, ding } = await prepare(host, browser, "60");
   const fits = async () => {
-    for (const phone of [bao, cai, ding]) {
-      const inside = await phone.evaluate(
-        "document.documentElement.scrollHeight <= window.innerHeight"
-      );
-      expect(inside).toBe(true);
-    }
+    for (const phone of [bao, cai, ding]) await expectToFit(phone);
   };
   await expect(cai.getByText("Get ready to guess!")).toBeVisible();
   await expect(button(an, "Start the clock")).toBeInViewport({ ratio: 1 });
@@ -178,11 +182,7 @@ test("the big screen counts each guess and what is left", async ({
 }) => {
   const { an } = await prepare(host, browser, "60");
   // A page that is too high would hide the points on a TV.
-  const fits = () =>
-    host.evaluate(
-      "document.documentElement.scrollHeight <= window.innerHeight"
-    );
-  expect(await fits()).toBe(true);
+  await expectToFit(host);
   await start(an);
   await expect(host.getByText("Team A, shout your guesses!")).toBeVisible();
   // Not behind the ring: a click has to reach the digits themselves.
@@ -192,7 +192,7 @@ test("the big screen counts each guess and what is left", async ({
   await expect(host.getByText("3 names left")).toBeVisible();
   await expect(host.getByText("+1")).toBeVisible();
   await expect(score(host, "A")).toHaveText("1");
-  expect(await fits()).toBe(true);
+  await expectToFit(host);
 });
 
 test("a phone held sideways shows the name and both buttons", async ({

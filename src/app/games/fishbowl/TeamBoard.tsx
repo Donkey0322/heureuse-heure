@@ -27,7 +27,7 @@ const drop = keyframes`
   70% { transform: translateY(.25rem) rotate(-6deg); }
 `;
 
-const Crown = styled.svg`
+const CrownShape = styled.svg`
   position: absolute;
   top: -0.95rem;
   left: 0.65rem;
@@ -35,6 +35,19 @@ const Crown = styled.svg`
   transform: rotate(-14deg);
   animation: ${drop} 0.5s 0.45s backwards;
 `;
+
+/** Falls onto the upper edge of a winner's card. */
+export const Crown = ({ className }: { className?: string }) => (
+  <CrownShape className={className} aria-hidden="true" viewBox="0 0 60 42">
+    <path
+      d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
+      fill="var(--lemon)"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinejoin="round"
+    />
+  </CrownShape>
+);
 
 const FinalBoard = styled(Board)`
   align-items: start;
@@ -276,17 +289,7 @@ export function TeamBoard({ snapshot, children }: Props) {
             data-playing={playing}
           >
             {earned > 0 && <Earned key={earned}>+{earned}</Earned>}
-            {final && view.ranks?.[team] === 1 && (
-              <Crown aria-hidden="true" viewBox="0 0 60 42">
-                <path
-                  d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
-                  fill="var(--lemon)"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  strokeLinejoin="round"
-                />
-              </Crown>
-            )}
+            {final && view.ranks?.[team] === 1 && <Crown />}
             <h2>
               <span aria-hidden="true">{teamIcons[team]}</span>{" "}
               {text.teamNames[team]}

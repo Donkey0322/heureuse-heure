@@ -31,8 +31,8 @@ const pop = keyframes`
   65% { transform: scale(1.03); }
 `;
 
-const Dialog = styled.dialog`
-  width: min(38rem, 92vw);
+const Dialog = styled.dialog<{ $wide: boolean }>`
+  width: min(${({ $wide }) => ($wide ? 60 : 38)}rem, 92vw);
   max-height: 86svh;
   padding: 0;
   color: var(--ink);
@@ -49,7 +49,7 @@ const Dialog = styled.dialog`
   }
   h2 {
     margin: 0 2.4rem;
-    font-size: 1.7rem;
+    font-size: ${({ $wide }) => ($wide ? "min(2.3rem, 8vw)" : "1.7rem")};
     line-height: 1.2;
     text-wrap: balance;
   }
@@ -92,6 +92,8 @@ type Props = {
   title: string;
   /** Opening it is the next step for most, not an extra. */
   main?: boolean;
+  /** For a lot of content. */
+  wide?: boolean;
   disabled?: boolean;
   children: ReactNode;
 };
@@ -101,6 +103,7 @@ export function Popup({
   label,
   title,
   main = false,
+  wide = false,
   disabled = false,
   children,
 }: Props) {
@@ -117,6 +120,7 @@ export function Popup({
       </Opener>
       <Dialog
         ref={dialog}
+        $wide={wide}
         aria-label={title}
         onClick={({ target, currentTarget }) => {
           if (target === currentTarget) currentTarget.close();
