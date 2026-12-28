@@ -13,7 +13,12 @@ export default function App() {
   const path = usePath();
   useEffect(() => {
     // The first curtain would close before its pictures could load.
-    for (const picture of ["/scenes.webp", "/sweep.svg", "/tidying-up.webp"]) {
+    for (const picture of [
+      "/scenes.webp",
+      "/sweep.svg",
+      "/tidying-up.webp",
+      "/swimming-fish.webp",
+    ]) {
       new Image().src = picture;
     }
   }, []);

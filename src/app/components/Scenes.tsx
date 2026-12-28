@@ -1,28 +1,21 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import styled, { keyframes } from "styled-components";
-
-import type { ReactNode } from "react";
 
 import {
   holdCurtain,
-  leaveCurtain,
   readCurtain,
   readWaiting,
   SWEEP_MS,
   watchCurtain,
 } from "@/app/lib/curtain.ts";
-import { navigate } from "@/app/lib/router.ts";
 import { readAsleepSince, watchAsleep } from "@/app/lib/server.ts";
 import { useLate } from "@/app/lib/useLate.ts";
 import { text } from "@/app/text.ts";
 
+import { LateHomeButton } from "./LateHomeButton.tsx";
 import { look } from "./look.ts";
-import { Button, Title } from "./ui.tsx";
+import { TidyingUp } from "./TidyingUp.tsx";
+import { Title } from "./ui.tsx";
 
 const positions = {
   trophy: "0 0",
@@ -88,23 +81,6 @@ const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 
 /** A connection usually takes less than this. */
 const QUICK_MS = 500;
-/** After this, someone may prefer to leave. */
-const STUCK_MS = 10_000;
-
-/** The way out when a room does not connect. */
-function LateHomeButton() {
-  if (!useLate(STUCK_MS)) return null;
-  return (
-    <Button
-      onClick={() => {
-        leaveCurtain();
-        navigate("/");
-      }}
-    >
-      {text.backHome}
-    </Button>
-  );
-}
 
 const Loading = styled(Center)`
   animation: ${appear} 0.2s ease-out;
@@ -116,144 +92,13 @@ const useCurtain = () =>
 const useAsleepSince = () =>
   useSyncExternalStore(watchAsleep, readAsleepSince, readAsleepSince);
 
-/** A server usually starts within this time. */
-const WAKE_MS = 60_000;
-/** The hosting reports no progress, so the bar waits here for the answer. */
-const ALMOST = 90;
-
-const Tidy = styled.div`
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  img {
-    width: min(84vw, 36rem, 60svh);
-    height: auto;
-    animation: ${float} 3.5s ease-in-out infinite;
-  }
-  p {
-    margin: 0.5rem 0 0;
-    font-weight: 600;
-  }
-  /* The button comes later, and must not move what is there already. */
-  > :last-child {
-    min-height: 4.5rem;
-  }
-  button {
-    margin-top: 1.4rem;
-  }
-`;
-
-const Progress = styled.div`
-  width: min(76vw, 24rem);
-  height: 1.7rem;
-  margin-top: 1.4rem;
-  box-sizing: border-box;
-  border: var(--edge);
-  border-radius: 1rem;
-  background: #fffdf6;
-  box-shadow: var(--lift);
-  > div {
-    position: relative;
-    min-width: 1.2rem;
-    height: 100%;
-    border-radius: 1rem;
-    background: repeating-linear-gradient(
-      120deg,
-      var(--berry) 0 0.9rem,
-      #ffb8d1 0.9rem 1.8rem
-    );
-  }
-  svg {
-    position: absolute;
-    top: 50%;
-    right: -1.3rem;
-    width: 2.6rem;
-    translate: 0 -54%;
-    overflow: visible;
-  }
-`;
-
-/** Shown while the server starts, counting from the moment it was asked to. */
-function TidyingUp({ since, awake }: { since: number; awake: boolean }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const passed = Math.min(1, (now - since) / WAKE_MS);
-  return (
-    <Tidy>
-      <img src="/tidying-up.webp" alt="" width={1200} height={588} />
-      <Title as="p" role="status">
-        {text.waking.title}
-      </Title>
-      <p>
-        {text.waking.hint}
-        <br />
-        {passed < 1 ? text.waking.soon : text.waking.late}
-      </p>
-      <Progress aria-hidden="true">
-        <div
-          style={{
-            width: `${awake ? 100 : passed * ALMOST}%`,
-            transition: awake ? "width .35s ease-out" : "width 1s linear",
-          }}
-        >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M12 2l3 6.4 7 .9-5.1 4.9 1.3 7L12 17.8l-6.2 3.4 1.3-7L2 9.3l7-.9z"
-              fill="#ffd235"
-              stroke="var(--ink)"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      </Progress>
-      <div>
-        <LateHomeButton />
-      </div>
-    </Tidy>
-  );
-}
-
-/** Shows that the server is starting, or else the children. */
-function UnlessAsleep({ children }: { children: ReactNode }) {
+/** When the server began to start, or null if it was awake all along. */
+function useWaking() {
   const now = useAsleepSince();
-  // Once shown it stays, because the room still has to answer after that.
+  // Once known it stays, because the room still has to answer after that.
   const [since, setSince] = useState(now);
   if (now !== null && now !== since) setSince(now);
-  return since === null ? (
-    children
-  ) : (
-    <TidyingUp since={since} awake={now === null} />
-  );
-}
-
-/** Shown until a room answers for the first time. */
-export function Connecting() {
-  const slow = useLate(QUICK_MS);
-  // A closed curtain says the same already.
-  const uncovered = useCurtain() === "open";
-  useLayoutEffect(holdCurtain, []);
-  return (
-    <>
-      {slow && uncovered && (
-        <Loading>
-          <UnlessAsleep>
-            <Art $scene="star" />
-            <Title role="status">{text.connecting}</Title>
-            <Dots aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </Dots>
-            <LateHomeButton />
-          </UnlessAsleep>
-        </Loading>
-      )}
-    </>
-  );
+  return since === null ? null : { since, awake: now === null };
 }
 
 const sweepIn = keyframes`from { transform: translate(105%, 10%) rotate(-12deg); }`;
@@ -284,6 +129,42 @@ const Upright = styled.div`
   rotate: 8deg;
 `;
 
+function SlowConnection() {
+  const waking = useWaking();
+  if (waking) {
+    return (
+      <Cover $opening={false}>
+        <div>
+          <Upright>
+            <TidyingUp {...waking} />
+          </Upright>
+        </div>
+      </Cover>
+    );
+  }
+  return (
+    <Loading>
+      <Art $scene="star" />
+      <Title role="status">{text.connecting}</Title>
+      <Dots aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </Dots>
+      <LateHomeButton />
+    </Loading>
+  );
+}
+
+/** Shown until a room answers for the first time. */
+export function Connecting() {
+  const slow = useLate(QUICK_MS);
+  // A closed curtain says the same already.
+  const uncovered = useCurtain() === "open";
+  useLayoutEffect(holdCurtain, []);
+  return <>{slow && uncovered && <SlowConnection />}</>;
+}
+
 /** Its words appear only when the next page keeps everyone waiting. */
 const Wait = styled.div`
   position: relative;
@@ -309,6 +190,27 @@ const Wait = styled.div`
   }
 `;
 
+function WhileCovered() {
+  const waking = useWaking();
+  if (waking) return <TidyingUp {...waking} />;
+  return (
+    <Wait>
+      <Art $scene="star" />
+      <div>
+        <Title as="p" role="status">
+          {text.connecting}
+        </Title>
+        <Dots aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </Dots>
+        <LateHomeButton />
+      </div>
+    </Wait>
+  );
+}
+
 /** Covers one page while it changes into the next. */
 export function Curtain() {
   const curtain = useCurtain();
@@ -321,22 +223,7 @@ export function Curtain() {
     <Cover $opening={curtain === "opening"}>
       <div>
         <Upright>
-          <UnlessAsleep>
-            <Wait>
-              <Art $scene="star" />
-              <div>
-                <Title as="p" role="status">
-                  {text.connecting}
-                </Title>
-                <Dots aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </Dots>
-                <LateHomeButton />
-              </div>
-            </Wait>
-          </UnlessAsleep>
+          <WhileCovered />
         </Upright>
       </div>
     </Cover>

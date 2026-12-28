@@ -46,9 +46,9 @@ export const text = {
   connecting: "Connecting…",
   waking: {
     title: "Tidying up…",
-    hint: "Getting the game room ready.",
-    soon: "This can take about a minute.",
+    soon: "This can take about a minute",
     late: "Almost there…",
+    meanwhile: "While you wait",
   },
   backHome: "Back to home",
 
