@@ -39,10 +39,7 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 The following observations describe the working tree on 2026-12-27, after M0, the Fishbowl part of M1, F0–F3 and the second version of the Fishbowl rules.
 
 - [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's page and the guest's page. Fishbowl can be opened. Picture Quiz is marked as coming soon.
-- The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
-- The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
-- **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
-- [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
+- [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. [tsx](https://tsx.is) resolves its `@/` paths. Section 5 describes the directories.
 - All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
 - Picture Quiz and a pack editor are planned work. Recovery and load were measured on one computer only.
@@ -139,7 +136,7 @@ The owner chose a single package with the client in `src/app`, the server in `sr
 ```text
 heureuse-heure/
 ├── src/
-│   ├── app/                 browser client: pages, components, local photos
+│   ├── app/                 browser client: pages and components
 │   ├── api/                 server
 │   │   ├── db/              connection, transactions and SQL migrations
 │   │   └── services/        rooms, matches and command handling

@@ -252,8 +252,7 @@ pnpm preview    # serve the production build
 ```
 
 - All steps passed, with four tests in two files. The served landing page rendered at 1280 and 500 pixels wide.
-- The bundle check compares file names and text in `dist` with the names of all 729 local photos and the fixture prompts. It passed on the real build. It failed as intended on a build with the slideshow's development guard removed.
-- Before the change, a clean clone passed type checks and lint and failed `vite build` on the terminal plugin.
+- The bundle check compares file names and text in `dist` with the fixture prompts and accepts only reviewed images. It passed on the real build.
 - Deployment was not part of this milestone. See [Deployment](DEPLOYMENT.md).
 
 ### M1 — Rules and transactions

@@ -1,13 +1,13 @@
-// Fails when a production build contains local photos, their filename hints or
-// fixture prompts. Usage: node scripts/check-bundle.mjs [dist directory]
+// Fails when a production build contains fixture prompts or images that nobody
+// reviewed. Usage: node scripts/check-bundle.mjs [dist directory]
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, extname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = process.argv[2] ?? join(root, "dist");
-const PHOTO = /\.(jpe?g|png|webp|gif|avif|heic)$/i;
+const IMAGE = /\.(jpe?g|png|webp|gif|avif|heic)$/i;
 const TEXT = /\.(html|js|mjs|css|json|map|svg|txt|webmanifest)$/i;
 
 const listFiles = (dir) =>
@@ -18,16 +18,10 @@ const listFiles = (dir) =>
 // macOS may store names decomposed, so compare everything in NFC.
 const nfc = (text) => text.normalize("NFC");
 
-const photos = listFiles(join(root, "src/app/assets")).filter((f) =>
-  PHOTO.test(f)
-);
 const { submissions } = JSON.parse(
   readFileSync(join(root, "tests/fixtures/fishbowl-prompts.json"), "utf8")
 );
-const forbidden = new Set([
-  ...photos.map((f) => nfc(basename(f, extname(f)))),
-  ...submissions.map((s) => nfc(s.text)),
-]);
+const forbidden = new Set(submissions.map((s) => nfc(s.text)));
 
 const files = listFiles(dist);
 if (!files.some((f) => basename(f) === "index.html")) {
@@ -81,7 +75,7 @@ const artwork = new Map([
 const problems = [];
 for (const file of files) {
   const name = nfc(relative(dist, file));
-  if (PHOTO.test(name)) {
+  if (IMAGE.test(name)) {
     const digest = createHash("sha256")
       .update(readFileSync(file))
       .digest("hex");
@@ -94,9 +88,12 @@ for (const file of files) {
     if (/data:image\/(?!svg)/.test(text))
       problems.push(`${name}: inlined image`);
   }
-  for (const hint of forbidden) {
-    if (content.includes(hint) || content.includes(encodeURIComponent(hint)))
-      problems.push(`${name}: contains "${hint}"`);
+  for (const prompt of forbidden) {
+    if (
+      content.includes(prompt) ||
+      content.includes(encodeURIComponent(prompt))
+    )
+      problems.push(`${name}: contains "${prompt}"`);
   }
 }
 
@@ -106,5 +103,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `Bundle check passed: ${files.length} files, ${photos.length} local photos and ${forbidden.size} hints checked.`
+  `Bundle check passed: ${files.length} files and ${forbidden.size} prompts checked.`
 );

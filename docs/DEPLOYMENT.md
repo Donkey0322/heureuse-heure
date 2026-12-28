@@ -34,7 +34,7 @@ The first release is 1.0.0. After that a fix raises the last number, a feature t
 
 ## One-time setup
 
-Keep this order. The version on `main` before Fishbowl bundles every local photo, so connecting Vercel to it would publish them.
+Keep this order.
 
 ### 1. GitHub
 
