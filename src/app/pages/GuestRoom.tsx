@@ -3,11 +3,9 @@ import { useEffect, useState } from "react";
 import type { GuestSession } from "@/app/lib/session.ts";
 import type { View } from "@/modules/games/fishbowl/view.ts";
 
-import {
-  Connecting,
-  Problem,
-  RoomConnection,
-} from "@/app/components/Scenes.tsx";
+import { RoomConnection } from "@/app/components/RoomConnection.tsx";
+import { RoomEnded } from "@/app/components/RoomEnded.tsx";
+import { Connecting, Problem } from "@/app/components/Scenes.tsx";
 import { Button, Page } from "@/app/components/ui.tsx";
 import { GuestView } from "@/app/games/fishbowl/GuestView.tsx";
 import { navigate } from "@/app/lib/router.ts";
@@ -32,7 +30,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
 
   if (closed) {
     return (
-      <Problem message={text.error(closed)}>
+      <RoomEnded reason={closed}>
         <Button
           onClick={() => {
             clearGuest(pin);
@@ -42,7 +40,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
         >
           {closed === "ROOM_EXPIRED" ? text.backHome : text.join.joinAgain}
         </Button>
-      </Problem>
+      </RoomEnded>
     );
   }
   if (!snapshot) {
@@ -61,7 +59,12 @@ function Room({ pin, session, onLeave }: RoomProps) {
       // Keep the way home from a clue giver's hurried thumb.
       bare={secret !== null}
     >
-      <RoomConnection online={online} playing={phase === "ACTIVE"}>
+      <RoomConnection
+        online={online}
+        playing={phase === "ACTIVE"}
+        title="Fishbowl"
+        comfort={text.join.safe}
+      >
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
       </RoomConnection>
     </Page>

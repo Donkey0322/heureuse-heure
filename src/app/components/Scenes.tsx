@@ -18,6 +18,7 @@ import {
 } from "@/app/lib/curtain.ts";
 import { navigate } from "@/app/lib/router.ts";
 import { readAsleepSince, watchAsleep } from "@/app/lib/server.ts";
+import { useLate } from "@/app/lib/useLate.ts";
 import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
@@ -89,16 +90,6 @@ const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const QUICK_MS = 500;
 /** After this, someone may prefer to leave. */
 const STUCK_MS = 10_000;
-
-/** Becomes true when the component has been on screen this long. */
-function useLate(ms: number) {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), ms);
-    return () => clearTimeout(timer);
-  }, [ms]);
-  return late;
-}
 
 /** The way out when a room does not connect. */
 function LateHomeButton() {
@@ -265,19 +256,6 @@ export function Connecting() {
   );
 }
 
-const Disconnected = () => (
-  <Loading role="status">
-    <Art $scene="offline" />
-    <Title>{text.disconnected}</Title>
-    {text.reconnecting}
-    <Dots aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </Dots>
-  </Loading>
-);
-
 const sweepIn = keyframes`from { transform: translate(105%, 10%) rotate(-12deg); }`;
 const sweepOut = keyframes`to { transform: translate(-105%, -10%) rotate(-12deg); }`;
 
@@ -362,82 +340,6 @@ export function Curtain() {
         </Upright>
       </div>
     </Cover>
-  );
-}
-
-/** Lies over the top edge, so that nothing moves under a thumb. */
-const OfflineBadge = styled.div`
-  position: fixed;
-  top: 0.3rem;
-  left: 50%;
-  z-index: 5;
-  transform: translateX(-50%);
-  padding: 0.1rem 0.9rem;
-  border: var(--edge);
-  border-radius: 2rem;
-  background: #f4e6ff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  /* The round is shown in the middle, so a wide screen has it by the home icon. */
-  @media (min-width: 48rem) {
-    top: 1.4rem;
-    left: calc(4vw + max(44px, 2.8rem) + 0.6rem);
-    transform: none;
-  }
-  @media (min-width: 75rem) {
-    left: calc(2vw + max(44px, 2.8rem) + 0.6rem);
-  }
-  /* A phone on its side has the round there, and room only at the bottom. */
-  @media (orientation: landscape) and (max-height: 34rem) {
-    top: auto;
-    bottom: 0.1rem;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-`;
-
-/** Changing between Wi-Fi and mobile data usually takes less than this. */
-const PATIENCE_MS = 3000;
-/** Long enough to be read, even when the connection returns at once. */
-const READABLE_MS = 1000;
-
-type RoomConnectionProps = {
-  online: boolean;
-  /** A turn stays on screen whatever happens, because its clock runs on. */
-  playing: boolean;
-  children: ReactNode;
-};
-
-/** Covers a room only when its connection stays away between turns. */
-export function RoomConnection({
-  online,
-  playing,
-  children,
-}: RoomConnectionProps) {
-  const [lostAt, setLostAt] = useState<number | null>(null);
-  const lost = lostAt !== null && !playing;
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (online && lostAt !== null) {
-      timer = setTimeout(
-        () => setLostAt(null),
-        lostAt + READABLE_MS - Date.now()
-      );
-    } else if (!online && !playing && lostAt === null) {
-      timer = setTimeout(() => setLostAt(Date.now()), PATIENCE_MS);
-    }
-    return () => clearTimeout(timer);
-  }, [online, playing, lostAt]);
-  return (
-    <>
-      {lost && <Disconnected />}
-      {!lost && !online && (
-        <OfflineBadge role="status">{text.offline}</OfflineBadge>
-      )}
-      {/* Hidden rather than removed, so that unsent text survives. */}
-      <div hidden={lost}>{children}</div>
-    </>
   );
 }
 

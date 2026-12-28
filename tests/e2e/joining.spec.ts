@@ -364,10 +364,17 @@ test("host and guest can go home and return, until the host closes the room", as
   await host.getByRole("button", { name: "Close the room" }).click();
   await host.getByRole("button", { name: "Keep it open" }).click();
   await expect(guest.getByText("you are in")).toBeVisible();
+  // The room is open in another tab as well, which did not close it.
+  const tab = await host.context().newPage();
+  await tab.goto(host.url());
+  await expect(tab.getByText("1 joined")).toBeVisible();
   await host.getByRole("button", { name: "Close the room" }).click();
   await host.getByRole("button", { name: "Yes, close it" }).click();
 
-  await expect(guest.getByRole("alert")).toContainText("This room has closed.");
+  await expect(tab.getByRole("alert")).toContainText("The room is closed");
+  await tab.getByRole("button", { name: "Open a new room" }).click();
+  await expect(tab).toHaveURL(/new\/fishbowl$/);
+  await expect(guest.getByRole("alert")).toContainText("The room is closed");
   await guest.getByRole("button", { name: "Back to home" }).click();
   for (const page of [host, guest]) {
     await expect(page.getByLabel("Room code")).toBeVisible();

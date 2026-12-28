@@ -48,7 +48,7 @@ const Case = styled.div<{ $friends: boolean }>`
   }
 `;
 
-const Screen = styled.div`
+const Screen = styled.div<{ $off: boolean }>`
   height: 100%;
   display: grid;
   align-content: center;
@@ -57,7 +57,10 @@ const Screen = styled.div`
   overflow: hidden;
   border: var(--edge);
   border-radius: 1.05rem;
-  background: #fff8e9 url(/waves.svg) center / 100% 100%;
+  background: ${({ $off }) =>
+    $off
+      ? "radial-gradient(circle at 50% 45%, #6d4568, #3b1c33 75%)"
+      : "#fff8e9 url(/waves.svg) center / 100% 100%"};
   p {
     margin: 0;
     font-size: 0.95rem;
@@ -139,6 +142,8 @@ type TelevisionProps = {
   children: ReactNode;
   /** The two of them look over the top. `--peek` sets how often they move. */
   friends?: boolean;
+  /** Nothing is on any more. */
+  off?: boolean;
   /** Stands out over the edge. */
   sticker?: ReactNode;
 };
@@ -147,6 +152,7 @@ type TelevisionProps = {
 export const Television = ({
   children,
   friends = true,
+  off = false,
   sticker,
 }: TelevisionProps) => (
   <Case $friends={friends}>
@@ -156,7 +162,7 @@ export const Television = ({
         <Friend $right />
       </>
     )}
-    <Screen>{children}</Screen>
+    <Screen $off={off}>{children}</Screen>
     {sticker}
   </Case>
 );

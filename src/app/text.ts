@@ -64,7 +64,17 @@ export const text = {
   pageNotFound: "Page not found",
   offline: "Connection lost. Reconnecting…",
   disconnected: "Connection lost",
-  reconnecting: "Reconnecting automatically…",
+  reconnecting: "Reconnecting by itself…",
+  checkNetwork: "Taking long? Check the Wi-Fi on this device.",
+
+  ended: {
+    bye: "See you soon!",
+    closed: "The room is closed",
+    thanks: "Thanks for playing!",
+    notInRoom: "You are not in this room",
+    joinAgain: "Join again to keep playing",
+    newRoom: "Open a new room",
+  },
 
   error(code: ErrorCode, details: ErrorDetails = {}) {
     const message = errors[code] ?? "Something went wrong. Please try again.";
@@ -111,9 +121,11 @@ export const text = {
     hint: "Check the code with your host",
     enterAgain: "Enter the code again",
     joinAgain: "Join again",
+    safe: "Your place is safe.",
   },
 
   host: {
+    safe: "Your game is safe.",
     noRoom: "This device has no open room.",
     notYours: "Only the browser that opened this room can manage it.",
     scan: "Scan to join",

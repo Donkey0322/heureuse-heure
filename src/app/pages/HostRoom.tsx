@@ -5,11 +5,9 @@ import type { View } from "@/modules/games/fishbowl/view.ts";
 import { CloseRoom } from "@/app/components/CloseRoom.tsx";
 import { JoinCard } from "@/app/components/JoinCard.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
-import {
-  Connecting,
-  Problem,
-  RoomConnection,
-} from "@/app/components/Scenes.tsx";
+import { RoomConnection } from "@/app/components/RoomConnection.tsx";
+import { RoomEnded } from "@/app/components/RoomEnded.tsx";
+import { Connecting, Problem } from "@/app/components/Scenes.tsx";
 import { Button, LargeText, Page } from "@/app/components/ui.tsx";
 import { HostView } from "@/app/games/fishbowl/HostView.tsx";
 import { startNextMatch } from "@/app/lib/api.ts";
@@ -21,18 +19,18 @@ import { text } from "@/app/text.ts";
 function Room({ pin, token }: { pin: string; token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
 
+  const leave = (path: string) => {
+    clearHost(pin);
+    navigate(path);
+  };
   if (closed) {
     return (
-      <Problem message={text.error(closed)}>
-        <Button
-          onClick={() => {
-            clearHost(pin);
-            navigate("/");
-          }}
-        >
-          {text.backHome}
+      <RoomEnded reason={closed}>
+        <Button onClick={() => leave("/new/fishbowl")}>
+          {text.ended.newRoom}
         </Button>
-      </Problem>
+        <Button onClick={() => leave("/")}>{text.backHome}</Button>
+      </RoomEnded>
     );
   }
   if (!snapshot) {
@@ -50,6 +48,7 @@ function Room({ pin, token }: { pin: string; token: string }) {
       <RoomConnection
         online={online}
         playing={snapshot.view.phase === "ACTIVE"}
+        comfort={text.host.safe}
       >
         <HostView
           snapshot={snapshot}
