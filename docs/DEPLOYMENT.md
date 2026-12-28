@@ -78,7 +78,7 @@ Staging is enough for playtests. Stop here until you want a live site.
 
 ### 5. Live site
 
-The database costs money from this step on.
+The database costs money from this step on. Render should show a total of $6.30 per month before you deploy. If it shows $10.50, `diskSizeGB` is missing on `production`, and a disk cannot be made smaller later.
 
 1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
 2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.

@@ -31,6 +31,8 @@ databases:
     region: singapore
     # Paid. Render allows one free database, and staging uses it.
     plan: 0.1c-256mb
+    # Render defaults to 15 GB, billed per GB. It can grow but never shrink.
+    diskSizeGB: 1
     postgresMajorVersion: "17"
     # Reachable from Render's private network only.
     ipAllowList: []

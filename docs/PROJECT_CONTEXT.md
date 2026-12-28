@@ -113,7 +113,7 @@ Vercel serves the static web client. Socket.IO, turn deadlines and the outbox wo
 | Live events                          | One service at $7, PostgreSQL at $6                | About $13              |
 | Recovery demonstration and load runs | Two services, PostgreSQL at $6, Redis at about $10 | About $30              |
 
-Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
+Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB, so the 1 GB set in `production.yaml` makes the live database $6.30. Without that setting Render creates 15 GB, for $10.50. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
 
 - A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. Meanwhile the website shows a waiting screen to anyone who opens or joins a room. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
