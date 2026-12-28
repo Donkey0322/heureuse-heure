@@ -25,7 +25,7 @@ The website reminds everyone of the current round's rule. It cannot check it. Th
 | Role | Sees | Can do |
 |---|---|---|
 | 關主 · Host | QR code, teams, both scores, clock, round and who is next. Never a name before the game ends. | Set up the room, start the game, replace an absent clue giver, play again. |
-| 提示者 · Clue giver | One name at a time during their own turn, and what they counted | Start the clock, count a guessed name, skip once per turn, take back a mistaken tap. |
+| 提示者 · Clue giver | One name at a time during their own turn, and what they counted | Start the clock, count a guessed name, skip one at a time, take back a mistaken tap. |
 | 參加者 · Player | A standby screen: teammates, scores, clock and who is playing | Write names. Otherwise the phone can stay in a pocket. |
 
 The host's page is meant for a computer connected to a TV, so it is large and safe for everyone to see. The host does not judge anything. A host who wants to play joins with their own phone, like everyone else.
@@ -39,7 +39,7 @@ The host's page is meant for a computer connected to a TV, so it is large and sa
 - Teams alternate, and the players of a team take turns, also from one round to the next.
 - The clue giver starts the clock on their own phone. The names left in the bowl are drawn in a new random order for each turn.
 - Each guessed name scores one point and shows the next one.
-- Each turn has one skip, so someone who plays twice in a round has two. It costs no points. After it, the clue giver can stay on the new name or go back to the skipped one, and change between those two. No third name appears until one of them is guessed. The skipped name stays within reach until it is guessed or the turn ends. The last name cannot be skipped.
+- The clue giver can owe one name at a time. A skip costs no points. After it, they can stay on the new name or go back to the skipped one, and change between those two. No third name appears until one of them is guessed. The skipped name stays within reach until it is guessed or the turn ends. Only guessing it allows the next skip. The last name cannot be skipped.
 - **When the time is up the name disappears from the clue giver's phone.** The phone does this by itself on the server's clock, even without a connection. The name returns to the bowl and nobody is told what it was.
 - When the bowl is empty the turn and the round end. All names return, and the other team starts the next round.
 - After a turn, its clue giver can take back a name they counted by mistake, or restore it, until the next turn starts. The name returns to the bowl, which may reopen a round or a game that seemed over.
@@ -63,7 +63,7 @@ Persist the teams, submissions, the bowl, every turn with its queue and guesses,
 | `fishbowl.substitute` | Host | In WAITING, let a teammate take the next turn. |
 | `fishbowl.start` | Next clue giver | In WAITING, draw the names and start the clock. |
 | `fishbowl.guess` | Clue giver | Count the named prompt if it is the one on screen, then show the next. |
-| `fishbowl.skip` | Clue giver | Once per turn, set the named prompt aside and show the next. |
+| `fishbowl.skip` | Clue giver | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting. |
 | `fishbowl.switch` | Clue giver | After a skip, change between the skipped prompt and the one that replaced it. |
 | `fishbowl.recount` | Latest clue giver | Before the next turn, change whether a guess counts. |
 

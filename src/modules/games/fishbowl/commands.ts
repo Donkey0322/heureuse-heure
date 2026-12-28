@@ -1,16 +1,11 @@
 import { z } from "zod";
-import { countCharacters } from "../../../utils/text.ts";
+import { typedLine } from "../../protocol/schemas.ts";
 import { MAX_PROMPT_CHARACTERS, settingsLimits } from "./limits.ts";
 
 const id = z.string().min(1).max(64);
 const version = z.int().nonnegative();
 
-const promptText = z
-  .string()
-  .trim()
-  .min(1)
-  .refine((text) => countCharacters(text) <= MAX_PROMPT_CHARACTERS)
-  .refine((text) => !/\p{Cc}/u.test(text));
+const promptText = typedLine(MAX_PROMPT_CHARACTERS);
 
 const limited = (limits: { min: number; max: number; default: number }) =>
   z.int().min(limits.min).max(limits.max).default(limits.default);

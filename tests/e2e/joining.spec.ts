@@ -34,6 +34,7 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await expect(host.getByRole("listitem")).toHaveText(["小明", "小華"]);
 
   // The host changes a setting while everyone watches.
+  await host.getByText("Game settings").click();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();

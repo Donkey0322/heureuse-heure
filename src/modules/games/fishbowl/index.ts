@@ -1,5 +1,6 @@
 import type { Actor, Context, GameDefinition } from "../../../types/game.ts";
 import { createRandom, shuffle } from "../../../utils/random.ts";
+import { tidySpaces } from "../../../utils/text.ts";
 import { GameError } from "../error.ts";
 import {
   type Command,
@@ -75,7 +76,7 @@ const settle = (state: State) =>
   enter(state, currentRound(state) === null ? "FINISHED" : "WAITING");
 
 const promptKey = (text: string) =>
-  text.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+  tidySpaces(text.normalize("NFKC")).toLowerCase();
 
 function configure(state: State, command: CommandOf<"fishbowl.configure">) {
   requireVersion(state, command.expectedVersion);
@@ -217,6 +218,10 @@ function guess(
     at: context.now,
     counted: true,
   });
+  if (command.promptId === turn.skipped) {
+    turn.skipped = null;
+    turn.returned = false;
+  }
   if (turn.queue.length === 0) closeTurn(state, context.now, "empty");
 }
 
@@ -309,7 +314,7 @@ function reconcile(state: State, now: number): State {
 
 export const fishbowl: GameDefinition<State, Settings, Command, View> = {
   id: "fishbowl",
-  rulesVersion: 2,
+  rulesVersion: 3,
 
   parseSettings(input) {
     const result = settingsSchema.safeParse(input ?? {});

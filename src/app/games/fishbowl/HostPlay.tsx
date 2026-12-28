@@ -105,10 +105,9 @@ type Props = {
 export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
   if (snapshot.view.phase === "FINISHED") {
     return (
-      <>
-        <FinalResult snapshot={snapshot} />
+      <FinalResult snapshot={snapshot}>
         <PlayAgain playAgain={playAgain} />
-      </>
+      </FinalResult>
     );
   }
   return (

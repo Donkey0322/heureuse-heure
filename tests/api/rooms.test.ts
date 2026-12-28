@@ -74,6 +74,20 @@ it("rejects unknown games, settings, PINs and tokens", async () => {
   );
 });
 
+it("tidies nicknames and limits them to 12 characters", async () => {
+  const { pin } = await Room.open(test.database);
+  const join = (nickname: string) =>
+    joinRoom(test.database, { pin, nickname, token: newToken() });
+  const token = newToken();
+  await joinRoom(test.database, { pin, nickname: "  Mary   Ann ", token });
+  const { participants } = await getSnapshot(test.database, token);
+  expect(participants.at(-1)!.nickname).toBe("Mary Ann");
+  await join("字".repeat(12));
+  for (const refused of ["   ", "字".repeat(13), "a\nb"]) {
+    await expect(join(refused)).rejects.toEqual(code("INVALID_COMMAND"));
+  }
+});
+
 it("keeps rooms apart and leaves switching to the host", async () => {
   const [mine, other] = await Promise.all([
     Room.open(test.database),

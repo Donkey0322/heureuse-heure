@@ -1,3 +1,4 @@
+import styled from "styled-components";
 import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
 import type { Send } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
@@ -7,6 +8,53 @@ import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
 import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
+import { teamFills, teamIcons } from "./teams.ts";
+
+const LookUp = styled.div`
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  img { display: block; height: 13svh; margin: .5rem auto; }
+`;
+
+const YourTeam = styled.div<{ $color: string }>`
+  width: fit-content;
+  margin: .25rem auto .9rem;
+  padding: .25rem 1rem;
+  border: var(--edge);
+  border-radius: 1.25rem;
+  background: ${({ $color }) => $color};
+  text-align: center;
+`;
+
+const HowTo = styled.div`
+  max-width: 21rem;
+  margin: .6rem auto 1.4rem;
+  text-align: center;
+  text-wrap: balance;
+`;
+
+const YourNames = styled(Card)`
+  padding: 1.1rem 1.25rem 1.25rem;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .75rem;
+    margin-bottom: .9rem;
+  }
+  h2 { margin: 0; }
+  form + form { margin-top: 1rem; }
+`;
+
+const Below = styled.div`
+  /* Below a long list, this keeps the text clear of the waves. */
+  margin: 1.4rem 0 4rem;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.7;
+`;
 
 type StepProps = { snapshot: Snapshot; send: Send };
 type Props = StepProps & { serverNow: () => number };
@@ -56,34 +104,41 @@ function Collecting({ snapshot, send }: StepProps) {
     .join(", ");
   return (
     <>
-      <div>
-        {text.collecting.yourTeam(text.teamNames[team]!)}.{" "}
+      <YourTeam $color={teamFills[team]!}>
+        <span aria-hidden="true">{teamIcons[team]}</span>{" "}
+        <strong>{text.teamNames[team]}</strong> ·{" "}
         {text.collecting.teammates(teammates)}
-      </div>
+      </YourTeam>
       <Title>{text.collecting.title}</Title>
-      <p>
-        {text.collecting.howTo} {text.collecting.private}
-      </p>
-      <p>
-        <strong>{text.collecting.progress(own.length, maxPrompts)}</strong>{" "}
-        {text.collecting.others(
-          counts.filter((n) => n > 0).length,
-          counts.length
-        )}
-      </p>
-      {slots
-        .filter((slot) => slot === empty || own.some((o) => o.slot === slot))
-        .map((slot) => {
-          const stored = own.find((each) => each.slot === slot);
-          return (
-            <PromptForm
-              key={`${matchId}:${slot}:${stored?.revision ?? 0}`}
-              slot={slot}
-              stored={stored}
-              send={send}
-            />
-          );
-        })}
+      <HowTo>{text.collecting.howTo}</HowTo>
+      <YourNames>
+        <header>
+          <h2>{text.collecting.own}</h2>
+          <div>{text.collecting.progress(own.length, maxPrompts)}</div>
+        </header>
+        {slots
+          .filter((slot) => slot === empty || own.some((o) => o.slot === slot))
+          .map((slot) => {
+            const stored = own.find((each) => each.slot === slot);
+            return (
+              <PromptForm
+                key={`${matchId}:${slot}:${stored?.revision ?? 0}`}
+                slot={slot}
+                stored={stored}
+                send={send}
+              />
+            );
+          })}
+      </YourNames>
+      <Below>
+        <div><span aria-hidden="true">🔒</span> {text.collecting.private}</div>
+        <div>
+          {text.collecting.others(
+            counts.filter((n) => n > 0).length,
+            counts.length
+          )}
+        </div>
+      </Below>
     </>
   );
 }
@@ -110,6 +165,12 @@ function Playing({ snapshot, send, serverNow }: Props) {
   return (
     <>
       <RoundHeading snapshot={snapshot} />
+      {view.phase === "ACTIVE" && !watching && (
+        <LookUp>
+          <img src="/cheer.webp" alt="" />
+          {text.play.noPhone}
+        </LookUp>
+      )}
       {watching && <StatusNotice>{text.play.watching}</StatusNotice>}
       <div style={{ marginTop: "1rem" }}>
         {next?.performerId === me.id ? (
@@ -125,7 +186,7 @@ function Playing({ snapshot, send, serverNow }: Props) {
         <CorrectTurn turn={turn} secret={secret} send={send} />
       )}
       <TeamBoard snapshot={snapshot} />
-      {view.phase === "ACTIVE" && !watching && <p>{text.play.noPhone}</p>}
+
     </>
   );
 }

@@ -28,7 +28,7 @@ const errors: Partial<Record<ErrorCode, Message>> = {
   ROOM_EXPIRED: "This room has closed.",
   ROOM_FULL: "This room is full.",
   ROOM_NOT_FOUND: "There is no such room. Check the room code.",
-  SKIP_UNAVAILABLE: "You cannot skip now. Each turn has one skip.",
+  SKIP_UNAVAILABLE: "You cannot skip now. Guess the skipped name first.",
   STALE_MATCH: "The game has changed. This screen will update by itself.",
   STALE_PROMPT: "The name just changed. Check the new one.",
   STALE_REVISION:
@@ -54,17 +54,16 @@ export const text = {
   },
 
   home: {
-    intro: "Pick a game and open a room. Everyone joins by phone.",
     roomCode: "Room code",
     roomCodeHint: "6 digits",
     join: "Join room",
     comingSoon: "Coming soon",
     players: "Players",
-    equipment: "You need",
     open: "Open a room",
   },
 
   newRoom: {
+    equipment: "You need",
     existing: "You already have a room open. If you open another, you can no longer manage the first.",
     returnToRoom: "Return to my room",
     opening: "Opening…",
@@ -141,13 +140,12 @@ export const text = {
       `You need at least ${count(needed, "name")}. Ask everyone to send more.`,
     lock: "Start the game",
     lockHint: "Names and settings cannot change after this.",
-    yourTeam: (team: string) => `You are in ${team}`,
-    teammates: (names: string) => `With ${names}`,
+    teammates: (names: string) => `with ${names}`,
     howTo:
-      "Write famous people, fictional characters, or someone in this room. Pick names that others will know.",
-    progress: (own: number, maximum: number) =>
-      `You sent ${own} of at most ${maximum}.`,
-    private: "Nobody else can see what you write until it is played.",
+      "Famous people, characters, or someone in this room. Pick names that others will know.",
+    own: "Your names",
+    progress: (own: number, maximum: number) => `${own} sent · up to ${maximum}`,
+    private: "Nobody sees them until they are played.",
     others: (sent: number, total: number) =>
       `${sent} of ${total} players have sent something.`,
     prompt: (n: number) => `Name ${n}`,
@@ -187,7 +185,7 @@ export const text = {
       "Hide your screen from the others. You see one name at a time, and the clock starts at once.",
     start: "Start the clock",
     guessed: "Guessed",
-    skip: "Skip (once per turn)",
+    skip: "Skip for now",
     goBack: (name: string) => `Go back to “${name}”`,
     secret: "Name to describe",
     soFar: (n: number) => `${n} guessed so far`,
@@ -205,6 +203,11 @@ export const text = {
     wins: (team: string) => `${team} wins!`,
     tie: "It’s a tie!",
     names: "The names in the bowl",
+    roster: "Team members",
+    previousPage: "Previous names",
+    nextPage: "Next names",
+    range: (first: number, last: number, total: number) =>
+      `${first}–${last} of ${total}`,
     again: "Play again",
     againHint: "Same room and teams. Everyone writes new names.",
     starting: "Starting…",

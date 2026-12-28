@@ -7,6 +7,7 @@ import {
   Card,
   Columns,
   ErrorNotice,
+  LargeText,
   Page,
   Title,
 } from "../components/ui.tsx";
@@ -51,8 +52,12 @@ export function NewRoom({ gameId }: { gameId: string }) {
 
   return (
     <Page>
+      <LargeText />
       <Title>{game.title}</Title>
       <p>{game.description}</p>
+      <p style={{ textAlign: "center" }}>
+        {text.newRoom.equipment}: {game.equipment}
+      </p>
       {hasRoom && (
         <p>
           {text.newRoom.existing}{" "}

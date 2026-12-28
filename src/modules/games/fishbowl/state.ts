@@ -35,7 +35,7 @@ export type Turn = {
   closeReason: "deadline" | "empty" | null;
   /** Names still to be guessed. See `shownPrompts` for the one on screen. */
   queue: string[];
-  /** The name that used up this turn's only skip. */
+  /** The one name set aside. It must be guessed before the next skip. */
   skipped: string | null;
   /** Whether the clue giver went back to the skipped name. */
   returned: boolean;

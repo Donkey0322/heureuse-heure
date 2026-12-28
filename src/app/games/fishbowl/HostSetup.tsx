@@ -18,7 +18,7 @@ import { type Send, useAction } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
-import { placeGuests, switchTeam } from "./teams.ts";
+import { placeGuests, switchTeam, teamFills } from "./teams.ts";
 
 const Teams = styled.div`
   display: grid;
@@ -26,15 +26,26 @@ const Teams = styled.div`
   gap: 1rem;
   margin: 1rem 0;
 
+  section:first-child h3 { background: ${teamFills[0]}; }
+  section:last-child h3 { background: ${teamFills[1]}; }
+  button { min-height: max(44px, 2rem); padding: .1rem; }
+  section:first-child button { background: #ffdeec; }
+  section:last-child button { background: #d8fff0; }
   h3 {
+    text-align: center;
+    border-radius: .6rem;
     margin: 0 0 0.5rem;
   }
 
   ul {
     display: grid;
-    gap: 0.5rem;
+    gap: .4rem;
+    @media (min-width: 60em) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .6rem;
+    }
+    padding: .25rem .25rem .45rem;
     margin: 0;
-    padding: 0;
     list-style: none;
   }
 
@@ -194,7 +205,6 @@ export function SettingsCard({
   const { busy, done, rejection, run } = useAction(send);
   return (
     <Card>
-      <h2>{text.settings.title}</h2>
       <SettingsForm
         // Start over from the stored values when they change.
         key={JSON.stringify(view.settings)}

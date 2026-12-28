@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 import type { TurnView, View } from "../../../modules/games/fishbowl/view.ts";
 import { KeepAwake } from "../../components/KeepAwake.tsx";
@@ -19,17 +20,77 @@ const Center = styled(Card)`
   text-align: center;
 `;
 
+const PlayCard = styled(Center)`
+  display: grid;
+  grid-template-rows: auto minmax(9rem, 1fr) auto auto;
+  height: max(29rem, calc(100svh - 13.6rem));
+  padding: clamp(.5rem, 1.3svh, 1rem) 1rem .5rem;
+  > div:nth-child(3) {
+    min-height: 10.5rem;
+    align-content: start;
+    button + button { font-size: 1rem; }
+  }
+  > p:last-child { margin: .35rem 0; }
+`;
+
 const Secret = styled.p`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 8rem;
-  margin: 0;
-  font-size: 2.5rem;
+  display: block;
+  align-content: safe center;
+  min-height: 0;
+  margin: .7rem 0;
+  /* Not padding: a word that runs into padding does not count as too wide. */
+  border: .6rem solid transparent;
+  background: #fff8df;
+  border-radius: 1rem;
+  font-size: 3.75rem;
+  text-wrap: balance;
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 `;
+
+const LARGEST = 68;
+const SMALLEST_WHOLE_WORDS = 24;
+
+// Measure rendered lines so Chinese names and wide Latin letters both fit.
+function NameCard({ name }: { name: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const card = ref.current!;
+    const fits = (size: number) => {
+      card.style.fontSize = `${size}px`;
+      return (
+        card.scrollHeight <= card.clientHeight &&
+        card.scrollWidth <= card.clientWidth
+      );
+    };
+    const fit = () => {
+      // Shrink before splitting a word: "Voldemor-t" is hard to read at a glance.
+      card.style.overflowWrap = "normal";
+      let low = SMALLEST_WHOLE_WORDS;
+      if (!fits(low)) {
+        card.style.overflowWrap = "anywhere";
+        low = 12;
+      }
+      let high = LARGEST;
+      while (low < high) {
+        const size = Math.ceil((low + high) / 2);
+        if (fits(size)) low = size;
+        else high = size - 1;
+      }
+      card.style.fontSize = `${low}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    document.fonts.addEventListener("loadingdone", fit);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fit);
+    };
+  }, [name]);
+  return <Secret ref={ref} aria-label={text.play.secret}>{name}</Secret>;
+}
 
 const Actions = styled.div`
   display: grid;
@@ -38,6 +99,7 @@ const Actions = styled.div`
 
 const LargeButton = styled(Button)`
   width: 100%;
+  background: var(--mint);
   min-height: 5rem;
   font-size: 1.5rem;
 `;
@@ -110,12 +172,12 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
   // The name disappears on time even if the server cannot be reached.
   const prompt = seconds > 0 ? secret.prompt : null;
   return (
-    <Center aria-label={text.play.yourTurn}>
+    <PlayCard aria-label={text.play.yourTurn}>
       <KeepAwake />
       <Clock seconds={seconds} small />
       {prompt ? (
         <>
-          <Secret aria-label={text.play.secret}>{prompt.text}</Secret>
+          <NameCard name={prompt.text} />
           <PromptActions
             key={prompt.id}
             turnId={turn.id}
@@ -128,7 +190,7 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
         <Secret>{text.play.timeUp}</Secret>
       )}
       <p>{text.play.soFar(turn.points)}</p>
-    </Center>
+    </PlayCard>
   );
 }
 
@@ -178,13 +240,15 @@ export function CorrectTurn({
   if (secret.guesses.length === 0) return null;
   return (
     <Card style={{ marginTop: "1rem" }}>
-      <h2>{text.result.correct}</h2>
-      <p>{text.result.correctHint}</p>
-      <Actions>
-        {secret.guesses.map((guess) => (
-          <Recount key={guess.id} turnId={turn.id} guess={guess} send={send} />
-        ))}
-      </Actions>
+      <details>
+        <summary>{text.result.correct}</summary>
+        <p>{text.result.correctHint}</p>
+        <Actions>
+          {secret.guesses.map((guess) => (
+            <Recount key={guess.id} turnId={turn.id} guess={guess} send={send} />
+          ))}
+        </Actions>
+      </details>
     </Card>
   );
 }

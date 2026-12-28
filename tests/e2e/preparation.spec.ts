@@ -31,8 +31,8 @@ test("four guests form teams and write names", async ({
   await expect(team(host, "Team B")).toHaveText(["丁", "彩"]);
   await start.click();
 
-  await expect(an.getByText("You are in Team A. With 寶")).toBeVisible();
-  await expect(cai.getByText("You are in Team B. With 丁")).toBeVisible();
+  await expect(an.getByText("Team A · with 寶")).toBeVisible();
+  await expect(cai.getByText("Team B · with 丁")).toBeVisible();
 
   const late = await openPhone(browser);
   await late.goto(path);
@@ -41,7 +41,7 @@ test("four guests form teams and write names", async ({
   await expect(late.getByText("You are watching this game")).toBeVisible();
 
   await submit(an, 1, "哆啦A夢");
-  await expect(an.getByText("You sent 1 of at most 2")).toBeVisible();
+  await expect(an.getByText("1 sent · up to 2")).toBeVisible();
   await submit(bao, 1, "哆啦a夢");
   await expect(bao.getByRole("alert")).toHaveText(
     "Someone already wrote this name. Try another one."
@@ -88,9 +88,10 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await submit(an, 1, "大雄");
   await an.getByLabel("Name 2").fill("胖虎");
 
+  await host.getByText("Game settings").click();
   await host.getByLabel("Names per person").fill("3");
   await button(host, "Save settings").click();
-  await expect(an.getByText("at most 3")).toBeVisible();
+  await expect(an.getByText("up to 3")).toBeVisible();
   await expect(an.getByLabel("Name 2")).toHaveValue("胖虎");
   await submit(an, 2, "胖虎");
   await expect(an.getByLabel("Name 3")).toBeVisible();

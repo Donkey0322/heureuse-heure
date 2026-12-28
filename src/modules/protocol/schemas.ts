@@ -1,7 +1,17 @@
 import { z } from "zod";
-import { countCharacters } from "../../utils/text.ts";
+import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
+import { countCharacters, tidySpaces } from "../../utils/text.ts";
 
 const id = z.string().min(1).max(64);
+
+/** What a person typed into a field of one line. */
+export const typedLine = (maxCharacters: number) =>
+  z
+    .string()
+    .trim()
+    .refine((text) => !/\p{Cc}/u.test(text))
+    .transform(tidySpaces)
+    .refine((text) => text !== "" && countCharacters(text) <= maxCharacters);
 
 /**
  * A secret that the device generates and stores before its first request. A
@@ -40,12 +50,7 @@ export const displayRequest = z.strictObject({
 
 export const joinRoomRequest = z.strictObject({
   pin: z.string().regex(/^\d{6}$/),
-  nickname: z
-    .string()
-    .trim()
-    .min(1)
-    .refine((name) => countCharacters(name) <= 20)
-    .refine((name) => !/\p{Cc}/u.test(name)),
+  nickname: typedLine(MAX_NICKNAME_CHARACTERS),
   token: sessionToken,
 });
 export type JoinRoomRequest = z.infer<typeof joinRoomRequest>;

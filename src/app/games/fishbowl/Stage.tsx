@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { ROUND_COUNT } from "../../../modules/games/fishbowl/limits.ts";
 import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
 import { Card, Title } from "../../components/ui.tsx";
@@ -10,12 +10,84 @@ import { useSecondsLeft } from "./useSecondsLeft.ts";
 
 /** What every screen in the room may show while a match is being played. */
 
+const bounce = keyframes`
+  0% { transform: scale(.65, 1.32) rotate(-9deg); }
+  28% { transform: scale(1.18, .83) rotate(5deg); }
+  62% { transform: scale(.94, 1.1); }
+  100% { transform: scale(1); }
+`;
+
+const Heading = styled.header`
+  text-align: center;
+  position: relative;
+  @media (min-width: 56rem) {
+    &::before {
+      content: "";
+      position: absolute;
+      left: 9%;
+      top: 8%;
+      width: 14%;
+      height: 90%;
+      background: url(/cheer.webp) center / contain no-repeat;
+      transform: rotate(-8deg);
+    }
+  }
+  > div:first-child {
+    display: inline-block;
+    border: var(--edge);
+    background: var(--lemon);
+    border-radius: 2rem;
+    padding: .1rem 1rem;
+    font-weight: 700;
+  }
+  h1 { font-size: clamp(1.7rem, 7vw, 4rem); }
+  > div:last-child { font-size: 1rem; }
+  /* Room to breathe on a phone, as far as its height allows. */
+  @media (max-width: 48rem) {
+    padding: clamp(0rem, 1.4svh, .8rem) 0 clamp(.1rem, 1svh, .6rem);
+    h1 { margin: clamp(.1rem, 1.1svh, .6rem) 0 clamp(0rem, .5svh, .3rem); font-size: 2rem; }
+  }
+`;
+
 const Digits = styled.div<{ $urgent: boolean }>`
-  color: ${({ $urgent }) => ($urgent ? "#ff8a7a" : "inherit")};
-  font-size: 7rem;
+  position: relative;
+  isolation: isolate;
+  /* The full width, so that the burst behind the digits is not squeezed. */
+  width: 100%;
+  margin: .12em 0;
+  font-size: var(--clock-size, min(6rem, 21vw));
+  color: ${({ $urgent }) => $urgent ? "#ff689f" : "var(--ink)"};
+  letter-spacing: .045em;
+  white-space: nowrap;
+  &[data-wide="true"] { font-size: min(10rem, 13vw, 22cqw); }
+  -webkit-text-stroke: ${({ $urgent }) => $urgent ? ".045em" : "0"} var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 .034em ${({ $urgent }) => $urgent ? "var(--ink)" : "var(--lilac)"};
+  span { display: inline-block; }
+  &[data-last="true"] {
+    span { animation: ${bounce} .44s ease-out; }
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -.12em 0;
+      margin: auto;
+      max-width: 2em;
+      background: var(--lemon);
+      clip-path: polygon(0 45%,21% 35%,12% 5%,40% 16%,53% 0,63% 15%,86% 3%,80% 31%,100% 39%,84% 57%,98% 85%,69% 78%,54% 100%,39% 82%,8% 96%,19% 65%);
+      animation: ${bounce} .5s ease-out;
+    }
+  }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+`;
+
+const RoundBanner = styled.div`
+  background: var(--lemon);
+  border-radius: 1rem;
+  padding: .35rem;
+  animation: ${bounce} .6s ease-out;
 `;
 
 const URGENT_SECONDS = 10;
@@ -24,16 +96,19 @@ type ClockProps = { seconds: number; small?: boolean };
 
 export const Clock = ({ seconds, small = false }: ClockProps) => (
   <Digits
+    data-wide={seconds >= 100}
+    data-last={seconds <= 5}
     role="timer"
     aria-label={text.play.secondsLeft}
     $urgent={seconds <= URGENT_SECONDS}
     style={small ? { fontSize: "3.5rem" } : undefined}
   >
-    {seconds}
+    <span key={seconds}>{seconds}</span>
   </Digits>
 );
 
 const Center = styled(Card)`
+  container-type: inline-size;
   text-align: center;
 
   & + & {
@@ -55,11 +130,11 @@ const Large = styled.p`
 export function RoundHeading({ snapshot: { view } }: { snapshot: Snapshot }) {
   const round = text.rounds[view.round]!;
   return (
-    <>
+    <Heading>
       <div>{text.play.round(view.round + 1, ROUND_COUNT)}</div>
       <Title>{round.name}</Title>
       <div>{round.rule}</div>
-    </>
+    </Heading>
   );
 }
 
@@ -105,7 +180,11 @@ export function TurnResult({ snapshot: { view } }: { snapshot: Snapshot }) {
   const roundOver = view.round > turn.round;
   return (
     <Center>
-      {roundOver && <Large>{text.result.roundOver(turn.round + 1)}</Large>}
+      {roundOver && (
+        <RoundBanner>
+          <Large>{text.result.roundOver(turn.round + 1)}</Large>
+        </RoundBanner>
+      )}
       <Large style={{ color: teamColors[turn.team] }}>
         {text.result.earned(text.teamNames[turn.team]!, turn.points)}
       </Large>

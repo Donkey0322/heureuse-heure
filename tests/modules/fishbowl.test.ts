@@ -180,6 +180,11 @@ describe("collecting names", () => {
     ]);
   });
 
+  it("keeps one space where someone typed several", () => {
+    const game = collecting().submit("p1", 0, "  Harry \u3000 Potter ");
+    expect(game.view(player("p1")).ownSubmissions[0]!.text).toBe("Harry Potter");
+  });
+
   it("rejects a change based on an outdated text", () => {
     const game = collecting().submit("p1", 0, "a");
     expect(codeOf(() => game.submit("p1", 0, "b"))).toBe("STALE_REVISION");
@@ -256,7 +261,7 @@ describe("a turn", () => {
     return [prompt, other].map((each) => each && drawn.indexOf(each.id));
   };
 
-  it("has one skip, then only a choice between two names", () => {
+  it("owes one name at most, with only a choice between two names", () => {
     const game = ready().open();
     const drawn = [...game.turn.queue];
     expect(codeOf(() => game.act("switch"))).toBe("SKIP_UNAVAILABLE");
@@ -279,9 +284,20 @@ describe("a turn", () => {
     // Guessing it returns to the name that was left for it, not to a new one.
     game.act("switch").act("guess");
     expect(screen(game, drawn)).toEqual([2, null]);
-    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
     game.act("guess");
     expect(screen(game, drawn)).toEqual([3, null]);
+  });
+
+  it("can skip again once the skipped name is guessed, not before", () => {
+    const game = ready().open();
+    const drawn = [...game.turn.queue];
+    game.act("skip").act("guess");
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+    game.act("switch").act("guess");
+    expect(game.view(player("p1")).secret!.canSkip).toBe(true);
+    game.act("skip");
+    expect(screen(game, drawn)).toEqual([3, 2]);
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
   });
 
   it("ends with the skipped name if nobody went back to it", () => {

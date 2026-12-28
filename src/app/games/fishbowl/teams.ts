@@ -1,6 +1,11 @@
 import { TEAM_COUNT } from "../../../modules/games/fishbowl/limits.ts";
 
-export const teamColors = ["#fca311", "#5ed0bd"] as const;
+export const teamColors = ["#a31e56", "#00675e"] as const;
+
+export const teamFills = ["var(--berry)", "var(--mint)"] as const;
+
+/** Beside the color, for people who cannot tell the colors apart. */
+export const teamIcons = ["★", "☁"] as const;
 
 /** Keeps everyone where they are, and adds newcomers to the smaller team. */
 export function placeGuests(

@@ -1,31 +1,73 @@
 import type { ReactNode } from "react";
-import styled from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 import type { Rejected } from "../../types/protocol.ts";
 import { text } from "../text.ts";
 
 const Background = styled.main`
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: 2rem 1.25rem 3rem;
-  background-color: #14213d;
-  color: #fdf6e3;
-  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
-  line-height: 1.6;
+  --ink: #401e36;
+  --mint: #99f0d2;
+  --berry: #ff92b9;
+  --lemon: #ffe573;
+  --lilac: #e5caff;
+  --edge-width: max(3px, .13rem);
+  --edge: var(--edge-width) solid var(--ink);
+  --lift: 0 .25rem var(--ink);
+  min-height: 100dvh;
+  padding: clamp(1rem, 3vh, 3rem) 4vw 1.5rem;
+  background: #fff8e9 url(/waves.svg) center / 100% 100% no-repeat;
+  position: relative;
+  isolation: isolate;
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    width: clamp(1rem, 2.6vw, 3rem);
+    aspect-ratio: 1;
+    background: #ffd235;
+    clip-path: polygon(50% 0,65% 32%,100% 38%,75% 62%,81% 98%,50% 80%,18% 98%,24% 62%,0 38%,34% 32%);
+    transform: rotate(14deg);
+    z-index: -1;
+  }
+  &::before { top: 4%; left: 24%; }
+  &::after { bottom: 2%; right: 22%; transform: rotate(-15deg); }
+  /* On a phone the text needs the width, so the decoration stays in the corners. */
+  @media (max-width: 48rem) {
+    background:
+      url(/waves-top.svg) top / 100% 4.75rem no-repeat,
+      url(/waves-bottom.svg) bottom / 100% 6rem no-repeat,
+      #fff8e9;
+    &::before, &::after { display: none; }
+  }
+  color: var(--ink);
+  font: 500 1.12rem/1.4 "Fredoka Variable", "PingFang TC", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  &, * { box-sizing: border-box; min-width: 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  p { margin: .65rem 0; }
+  h1 { text-align: center; text-wrap: balance; }
+  h1 + p { text-align: center; }
 
   a {
-    color: #fca311;
+    color: #743cb5;
     font-weight: 600;
   }
 
   *:focus-visible {
-    outline: 3px solid #fca311;
+    outline: 3px solid #743cb5;
     outline-offset: 2px;
   }
 `;
 
 const Content = styled.div<{ $wide: boolean }>`
-  max-width: ${({ $wide }) => ($wide ? "64rem" : "56rem")};
+  max-width: ${({ $wide }) => ($wide ? "70rem" : "36rem")};
   margin: 0 auto;
+`;
+
+/**
+ * For pages that usually fill a TV. Everything is sized in rem, so this alone
+ * makes it readable from afar.
+ */
+export const LargeText = createGlobalStyle`
+  html { font-size: clamp(16px, min(1.4vw, 2.25vh), 48px); }
 `;
 
 type PageProps = { children: ReactNode; wide?: boolean };
@@ -36,6 +78,21 @@ export const Page = ({ children, wide = false }: PageProps) => (
   </Background>
 );
 
+export const Friends = styled.div`
+  position: relative;
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    background: url(/friends.webp) left center / 200% auto no-repeat;
+    width: var(--friend-size, 9rem);
+    aspect-ratio: 1;
+    bottom: -25%;
+    right: 91%;
+  }
+  &::after { background-position: right center; right: auto; left: 91%; }
+`;
+
 export const Title = styled.h1`
   margin: 0;
   font-size: clamp(2rem, 8vw, 3.25rem);
@@ -43,9 +100,11 @@ export const Title = styled.h1`
 `;
 
 export const Card = styled.section`
-  padding: 1.25rem;
-  border: 1px solid #52618a;
-  border-radius: 0.75rem;
+  padding: 1rem;
+  background: #fffdf6;
+  box-shadow: var(--lift);
+  border: var(--edge);
+  border-radius: 1.25rem;
 
   h2 {
     margin: 0 0 0.5rem;
@@ -63,31 +122,33 @@ export const Columns = styled.div`
 export const Button = styled.button`
   min-height: 3rem;
   padding: 0.5rem 1.5rem;
-  border: none;
-  border-radius: 0.5rem;
-  background-color: #fca311;
-  color: #14213d;
+  border: var(--edge);
+  border-radius: 1rem;
+  background: var(--lemon);
+  box-shadow: var(--lift);
+  color: var(--ink);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-
+  transition: transform .14s ease, box-shadow .14s ease;
+  @media (hover: hover) {
+    &:enabled:hover { transform: translateY(-2px); box-shadow: 0 calc(.25rem + 2px) var(--ink); }
+  }
+  &:enabled:active { transform: translateY(.22rem); box-shadow: none; }
   &:disabled {
-    opacity: 0.55;
+    background: #e6dee4;
+    color: #705b67;
     cursor: default;
+    box-shadow: none;
   }
 `;
 
-/** For actions other than the screen's main one. */
-export const PlainButton = styled.button`
+export const PlainButton = styled(Button)`
   width: 100%;
   min-height: 2.75rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid #52618a;
-  border-radius: 0.5rem;
-  background-color: #2b3d6b;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  padding: .25rem .6rem;
+  background: #fff;
+  font-weight: 600;
   overflow-wrap: anywhere;
 `;
 
@@ -103,23 +164,27 @@ export const Field = styled.label`
     min-height: 3rem;
     margin-top: 0.25rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #52618a;
+    border: var(--edge);
     border-radius: 0.5rem;
-    background-color: #fdf6e3;
-    color: #14213d;
+    background-color: #fff;
+    color: var(--ink);
     font: inherit;
   }
 
   small {
-    color: #c5cde3;
+    display: block;
+    color: #605069;
+    &[role="alert"] { color: #a40d40; font-weight: 600; }
     font-weight: 400;
   }
 `;
 
 const Notice = styled.p`
   padding: 0.75rem 1rem;
-  border-left: 4px solid #fca311;
-  background-color: #1f2f55;
+  border-left: 4px solid #743cb5;
+  background: #f4e6ff;
+  border-radius: .5rem;
+  &[role="alert"] { background: #ffe2ea; border-color: #ad1d53; }
 `;
 
 export const ErrorNotice = ({ children }: { children: ReactNode }) => (

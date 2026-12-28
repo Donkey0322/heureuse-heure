@@ -1,20 +1,130 @@
 import { type FormEvent, useEffect, useState } from "react";
-import styled from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
-import { Button, Card, Columns, Field, Page, Title } from "../components/ui.tsx";
+import { Button, Card, Field, Friends, Page, Title } from "../components/ui.tsx";
 import { wakeServer } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
 import { text } from "../text.ts";
 
-const Status = styled.p`
-  margin: 0;
-  color: #fca311;
-  font-weight: 600;
+/** Grows with the screen, but never so much that the page has to scroll. */
+const ScreenSize = createGlobalStyle`
+  html { font-size: clamp(16px, min(1.2vw, 1.95vh), 40px); }
 `;
 
-const JoinForm = styled.form`
-  max-width: 24rem;
-  margin-top: 1.5rem;
+const Logo = styled.img`
+  display: block;
+  width: min(68%, 31rem, 53vh);
+  margin: auto;
+`;
+
+const JoinForm = styled(Friends)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  --friend-size: min(21vw, 17rem, 35vh);
+  width: min(39rem, 65%);
+  &::before, &::after { bottom: -55%; }
+  &::before { right: 92%; }
+  &::after { left: 92%; }
+  @media (max-width: 48rem) {
+    width: 100%;
+    &::before, &::after { bottom: 78%; width: 24%; }
+    &::before { right: 80%; }
+    &::after { left: 80%; }
+  }
+  margin: 1rem auto 1.5rem;
+  @media (max-width: 34rem) { margin-bottom: 1.1rem; }
+  padding: .8rem;
+  border: var(--edge);
+  border-radius: 1.6rem;
+  box-shadow: var(--lift);
+  background: #fffdf6;
+
+  label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    white-space: nowrap;
+    margin: 0;
+  }
+  input { margin: 0; text-align: center; letter-spacing: .1em; }
+  button { background: var(--berry); }
+  @media (max-width: 34rem) {
+    label { font-size: .95rem; gap: .25rem; }
+    input { padding: .25rem; letter-spacing: normal; }
+    button { padding: .5rem; }
+  }
+`;
+
+const Games = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  &:has(> :nth-child(3)) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+  gap: 1.6rem;
+  max-width: min(82rem, max(68rem, 153vh));
+  margin: auto;
+  @media (max-width: 34rem) { gap: 1.1rem; }
+`;
+
+const Game = styled(Card)<{ $quiz: boolean }>`
+  overflow: hidden;
+  padding: 0;
+  border-width: 4px;
+  border-radius: 1.8rem;
+  box-shadow: 0 .45rem var(--ink);
+
+  @media (hover: hover) {
+    transition: transform .2s ease;
+    &:hover { transform: translateY(-4px); }
+  }
+  &::before {
+    content: "";
+    display: block;
+    aspect-ratio: 2.02;
+    background: url(/covers.webp) center ${({ $quiz }) => $quiz ? "bottom" : "top"} / 100% auto;
+    border-bottom: var(--edge);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem;
+  }
+  h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.5rem); }
+  strong { background: var(--lilac); padding: .4rem .75rem; border-radius: 2rem; }
+  button { padding-inline: .85rem; }
+  @media (max-width: 34rem) {
+    header { padding: .65rem .8rem; }
+    &::before { aspect-ratio: 2.85; }
+  }
+  @media (min-width: 48rem) and (max-height: 820px) {
+    &::before { aspect-ratio: 2.25; }
+  }
+  @media (min-width: 48rem) and (max-height: 740px) {
+    &::before { aspect-ratio: 2.6; }
+  }
+`;
+
+const About = styled.div`
+  padding: 0 1rem 1rem;
+  font-size: 1rem;
+
+  /* The next page shows the whole description. */
+  p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0 0 .5rem;
+  }
+  div { font-weight: 600; }
+  @media (max-width: 34rem) { padding: 0 .8rem .7rem; }
 `;
 
 export function Home() {
@@ -27,10 +137,10 @@ export function Home() {
   };
 
   return (
-    <Page>
-      <Title>{text.brand}</Title>
-      <p>{text.home.intro}</p>
-      <JoinForm onSubmit={join}>
+    <Page wide>
+      <ScreenSize />
+      <Title><Logo src="/wordmark.webp" alt={text.brand} /></Title>
+      <JoinForm as="form" onSubmit={join}>
         <Field>
           {text.home.roomCode}
           <input
@@ -47,24 +157,24 @@ export function Home() {
         </Field>
         <Button type="submit">{text.home.join}</Button>
       </JoinForm>
-      <Columns>
+      <Games>
         {catalog.map((game) => (
-          <Card key={game.id}>
-            <h2>{game.title}</h2>
-            {!game.available && <Status>{text.home.comingSoon}</Status>}
-            <p>{game.description}</p>
-            <div>{text.home.players}: {game.players}</div>
-            <div>{text.home.equipment}: {game.equipment}</div>
-            {game.available && (
-              <p>
+          <Game key={game.id} $quiz={game.id === "picture-quiz"}>
+            <header>
+              <h2>{game.title}</h2>
+              {game.available ? (
                 <Button onClick={() => navigate(`/new/${game.id}`)}>
                   {text.home.open}
                 </Button>
-              </p>
-            )}
-          </Card>
+              ) : <strong>{text.home.comingSoon}</strong>}
+            </header>
+            <About>
+              <p>{game.description}</p>
+              <div>{text.home.players}: {game.players}</div>
+            </About>
+          </Game>
         ))}
-      </Columns>
+      </Games>
     </Page>
   );
 }

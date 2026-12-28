@@ -2,21 +2,24 @@ import { type FormEvent, useState } from "react";
 import styled from "styled-components";
 import { MAX_PROMPT_CHARACTERS } from "../../../modules/games/fishbowl/limits.ts";
 import type { View } from "../../../modules/games/fishbowl/view.ts";
-import { countCharacters } from "../../../utils/text.ts";
+import { countCharacters, tidySpaces } from "../../../utils/text.ts";
 import { Button, Field, RejectionNotice } from "../../components/ui.tsx";
 import { type Send, useAction } from "../../lib/useAction.ts";
 import { text } from "../../text.ts";
 
-const Row = styled.form`
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.75rem;
-  align-items: start;
-  max-width: 32rem;
+/** A new name gets the most room. What was sent stays compact below it. */
+const Row = styled.form<{ $isNew: boolean }>`
+  display: flex;
+  flex-direction: ${({ $isNew }) => ($isNew ? "column" : "row")};
+  align-items: ${({ $isNew }) => ($isNew ? "stretch" : "start")};
+  gap: 0.75rem;
 
-  button {
-    margin-top: 1.85rem;
-  }
+  label { flex: 1; margin: 0; }
+  small { margin-top: 0.3rem; }
+  ${({ $isNew }) =>
+    $isNew
+      ? "input, button { min-height: 3.6rem; font-size: 1.3rem; }"
+      : "button { margin-top: 1.85rem; }"}
 `;
 
 type Props = {
@@ -30,8 +33,9 @@ type Props = {
 export function PromptForm({ slot, stored, send }: Props) {
   const [value, setValue] = useState(stored?.text ?? "");
   const { busy, done, rejection, run } = useAction(send);
-  const length = countCharacters(value.trim());
-  const changed = value.trim() !== (stored?.text ?? "");
+  const name = tidySpaces(value);
+  const length = countCharacters(name);
+  const changed = name !== (stored?.text ?? "");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -39,17 +43,18 @@ export function PromptForm({ slot, stored, send }: Props) {
       type: "fishbowl.submit",
       slot,
       expectedRevision: stored?.revision ?? 0,
-      text: value,
+      text: name,
     });
   };
 
   return (
     <>
-      <Row onSubmit={submit}>
+      <Row $isNew={!stored} onSubmit={submit}>
         <Field>
           {text.collecting.prompt(slot + 1)}
           <input
             autoComplete="off"
+            enterKeyHint="send"
             placeholder={text.collecting.example}
             value={value}
             disabled={busy || done}

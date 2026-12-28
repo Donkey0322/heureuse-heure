@@ -25,7 +25,7 @@ export type TurnView = {
 export type ClueGiverView = {
   /** The name to describe. Absent once the turn is over. */
   prompt: Prompt | null;
-  /** Each turn has one skip, and the last name cannot be skipped. */
+  /** Not while a skipped name is waiting, nor for the last name. */
   canSkip: boolean;
   /** The name they may switch to after their skip. */
   other: Prompt | null;

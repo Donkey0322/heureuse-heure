@@ -1,0 +1,1 @@
+export const MAX_NICKNAME_CHARACTERS = 12;

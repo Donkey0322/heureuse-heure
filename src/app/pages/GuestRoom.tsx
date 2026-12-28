@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from "react";
+import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import type { ErrorCode } from "../../types/protocol.ts";
+import { tidySpaces } from "../../utils/text.ts";
 import {
   Button,
   ErrorNotice,
@@ -35,7 +37,7 @@ function JoinForm({ pin, onJoined }: JoinProps) {
     setError(null);
     // Reuse the token of an attempt whose answer was lost.
     const token = readGuest(pin)?.token ?? newToken();
-    const session = { token, nickname: nickname.trim(), joined: false };
+    const session = { token, nickname: tidySpaces(nickname), joined: false };
     saveGuest(pin, session);
     try {
       await joinRoom({ pin, nickname: session.nickname, token });
@@ -60,7 +62,7 @@ function JoinForm({ pin, onJoined }: JoinProps) {
           {text.join.nickname}
           <input
             required
-            maxLength={20}
+            maxLength={MAX_NICKNAME_CHARACTERS}
             autoComplete="nickname"
             value={nickname}
             onChange={(event) => setNickname(event.target.value)}

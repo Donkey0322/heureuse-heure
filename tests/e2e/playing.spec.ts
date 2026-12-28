@@ -34,7 +34,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await an.reload();
   await expect(secret(an)).toHaveText(second);
 
-  // The skip is used up. All that is left is changing between the two names.
+  // One name is owed now. All that is left is changing between the two names.
   await expect(button(an, "Skip")).toBeHidden();
   await button(an, `Go back to “${first}”`).click();
   await expect(secret(an)).toHaveText(first);
@@ -55,6 +55,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expectNoNames([host, bao, cai, ding]);
 
   // The last tap was a mistake, so round 1 goes on with that name.
+  await an.getByText("Tapped by mistake?").click();
   await button(an, `${first} counts`).click();
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 of 3")).toBeVisible();
@@ -68,8 +69,16 @@ test("a whole game with a skip, a mistake and a second match", async ({
 
   // Rounds 2 and 3 use the same names again.
   await expect(host.getByText("Say one word only")).toBeVisible();
-  await start(cai);
-  for (let i = 0; i < 4; i++) await guess(cai);
+  const owed = await start(cai);
+  await button(cai, "Skip").click();
+  await expect(secret(cai)).not.toHaveText(owed);
+  await button(cai, "Go back").click();
+  await expect(secret(cai)).toHaveText(owed);
+  await guess(cai);
+  // Guessing the skipped name earns the next skip.
+  await button(cai, "Skip").click();
+  await expect(button(cai, "Go back")).toBeVisible();
+  for (let i = 0; i < 3; i++) await guess(cai);
   await expect(host.getByText("No words, no sounds")).toBeVisible();
   await start(ding);
   for (let i = 0; i < 4; i++) await guess(ding);
@@ -86,7 +95,29 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(host.getByText("4 joined")).toBeVisible();
   await expect(an.getByText("you are in")).toBeVisible();
   await button(host, "Lock teams").click();
-  await expect(an.getByText("You sent 0 of at most 5")).toBeVisible();
+  await expect(an.getByText("0 sent · up to 5")).toBeVisible();
+});
+
+test("a long word shrinks instead of being split", async ({
+  page: host,
+  browser,
+}) => {
+  const words = ["Voldemort", "Cinderella", "Frankenstein", "Schwarzenegger"];
+  const { an } = await prepare(host, browser, "60", words);
+  await button(an, "Start the clock").click();
+  for (const _ of words) {
+    await expect(secret(an)).toHaveText(new RegExp(words.join("|")));
+    // As text, because the tests are type-checked without the browser's types.
+    const lines = await an.evaluate(`(() => {
+      const range = document.createRange();
+      range.selectNodeContents(
+        document.querySelector('[aria-label="Name to describe"]')
+      );
+      return range.getClientRects().length;
+    })()`);
+    expect(lines).toBe(1);
+    await guess(an);
+  }
 });
 
 test("the name disappears on time, even without a connection", async ({

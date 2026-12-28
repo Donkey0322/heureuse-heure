@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { createGlobalStyle } from "styled-components";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import { JoinCard } from "../components/JoinCard.tsx";
 import {
   Button,
   ErrorNotice,
+  LargeText,
   Page,
   StatusNotice,
 } from "../components/ui.tsx";
@@ -16,20 +16,13 @@ import { clearHost, readHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
 
-/**
- * This page usually fills a TV. Everything is sized in rem, so this alone
- * makes it readable from afar.
- */
-const LargeText = createGlobalStyle`
-  html { font-size: clamp(16px, min(1.45vw, 2.4vh), 48px); }
-`;
-
 function Room({ token }: { token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
 
   if (closed) {
     return (
       <Page>
+        <LargeText />
         <ErrorNotice>{text.error(closed)}</ErrorNotice>
         <Button
           onClick={() => {
@@ -45,6 +38,7 @@ function Room({ token }: { token: string }) {
   if (!snapshot) {
     return (
       <Page>
+        <LargeText />
         <StatusNotice>{text.connecting}</StatusNotice>
       </Page>
     );
@@ -78,6 +72,7 @@ export function HostRoom() {
   if (!session?.created) {
     return (
       <Page>
+        <LargeText />
         <ErrorNotice>{text.host.noRoom}</ErrorNotice>
         <Button onClick={() => navigate("/")}>{text.backHome}</Button>
       </Page>

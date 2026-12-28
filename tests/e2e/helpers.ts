@@ -58,13 +58,18 @@ export const score = (page: Page, team: "A" | "B") =>
 export const secret = (phone: Page) => phone.getByLabel("Name to describe");
 
 /** Brings a host and four phones to the point where the first turn can begin. */
-export async function prepare(host: Page, browser: Browser, seconds: string) {
+export async function prepare(
+  host: Page,
+  browser: Browser,
+  seconds: string,
+  prompts = ["名字0", "名字1", "名字2", "名字3"]
+) {
   await openRoom(host, { "Seconds per turn": seconds });
   const names = ["安", "寶", "彩", "丁"];
   const phones = await joinAll(browser, await roomPath(host), names);
   await button(host, "Lock teams").click();
   await Promise.all(
-    phones.map((phone, index) => submitName(phone, 1, `名字${index}`))
+    phones.map((phone, index) => submitName(phone, 1, prompts[index]!))
   );
   await button(host, "Start the game").click();
   // Guests alternate between the teams in the order they joined.
