@@ -66,8 +66,8 @@ export const text = {
 
   newRoom: {
     equipment: "You need",
-    existing: "You already have a room open. If you open another, you can no longer manage the first.",
-    returnToRoom: "Return to my room",
+    existing: (pin: string) => `You last opened room ${pin}.`,
+    returnToRoom: "Return to it",
     opening: "Opening…",
     open: "Open room",
   },
@@ -87,6 +87,7 @@ export const text = {
 
   host: {
     noRoom: "This device has no open room.",
+    notYours: "Only the browser that opened this room can manage it.",
     projectable:
       "Everyone may see this screen, so you can put it on a TV. Join with your phone to play too.",
     scan: "Scan to join",

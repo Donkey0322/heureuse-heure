@@ -79,7 +79,7 @@ export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
   const move = (id: string) => {
     const next = switchTeam(teams, id);
     setArranged(next);
-    saveTeams({ roomId, teams: next });
+    saveTeams(roomId, next);
   };
 
   return (

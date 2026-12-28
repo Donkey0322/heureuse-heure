@@ -15,27 +15,23 @@ import {
 import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
-import { newToken, readHost, saveHost } from "../lib/session.ts";
+import { readLatestHost, saveHost, tokenForNewRoom } from "../lib/session.ts";
 import { text } from "../text.ts";
 
 export function NewRoom({ gameId }: { gameId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [hasRoom] = useState(() => readHost()?.created ?? false);
+  const [latest] = useState(readLatestHost);
   const game = catalog.find(({ id }) => id === gameId);
 
   const create = async (settings: Settings) => {
     setBusy(true);
     setError(null);
-    // An attempt whose answer was lost keeps its token, so trying again
-    // returns the room it may already have opened.
-    const previous = readHost();
-    const token = previous && !previous.created ? previous.token : newToken();
-    saveHost({ token, created: false });
+    const token = tokenForNewRoom();
     try {
-      await createRoom({ gameId, settings, hostToken: token });
-      saveHost({ token, created: true });
-      navigate("/host");
+      const { pin } = await createRoom({ gameId, settings, hostToken: token });
+      saveHost(pin, { token });
+      navigate(`/host/${pin}`);
     } catch (caught) {
       setError(errorCodeOf(caught));
       setBusy(false);
@@ -54,10 +50,10 @@ export function NewRoom({ gameId }: { gameId: string }) {
         <p style={{ textAlign: "center" }}>
           {text.newRoom.equipment}: {game.equipment}
         </p>
-        {hasRoom && (
+        {latest && (
           <p>
-            {text.newRoom.existing}{" "}
-            <Button onClick={() => navigate("/host")}>{text.newRoom.returnToRoom}</Button>
+            {text.newRoom.existing(latest)}{" "}
+            <Button onClick={() => navigate(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
           </p>
         )}
         <Columns>

@@ -2,7 +2,7 @@
  * Session tokens are saved before the request that registers them. If the
  * response is lost, or the page reloads, the same token finds the same room.
  */
-export type HostSession = { token: string; created: boolean };
+export type HostSession = { token: string };
 export type GuestSession = { token: string; nickname: string; joined: boolean };
 
 // Not crypto.randomUUID, which browsers disable on plain http:// addresses
@@ -18,7 +18,11 @@ function randomBase64Url(bytes: number): string {
 export const newToken = () => randomBase64Url(32);
 export const newRequestId = () => randomBase64Url(16);
 
-const HOST_KEY = "heureuse:host";
+const hostKey = (pin: string) => `heureuse:host:${pin}`;
+/** The PIN of the room that this browser opened last. */
+const LATEST_HOST_KEY = "heureuse:host:latest";
+/** The token of an attempt to open a room that has no answer yet. */
+const NEW_HOST_KEY = "heureuse:host:new";
 const guestKey = (pin: string) => `heureuse:guest:${pin}`;
 
 function read<T>(key: string): T | null {
@@ -32,19 +36,33 @@ function read<T>(key: string): T | null {
 const write = (key: string, value: unknown) =>
   localStorage.setItem(key, JSON.stringify(value));
 
-export const readHost = () => read<HostSession>(HOST_KEY);
-export const saveHost = (session: HostSession) => write(HOST_KEY, session);
-export const clearHost = () => localStorage.removeItem(HOST_KEY);
+/**
+ * The token for opening a room. It stays the same until an answer arrives, so
+ * trying again returns the room that a lost answer may already have opened.
+ */
+export function tokenForNewRoom(): string {
+  const token = read<string>(NEW_HOST_KEY) ?? newToken();
+  write(NEW_HOST_KEY, token);
+  return token;
+}
+export const readHost = (pin: string) => read<HostSession>(hostKey(pin));
+export const readLatestHost = () => read<string>(LATEST_HOST_KEY);
+export function saveHost(pin: string, session: HostSession) {
+  write(hostKey(pin), session);
+  write(LATEST_HOST_KEY, pin);
+  localStorage.removeItem(NEW_HOST_KEY);
+}
+export function clearHost(pin: string) {
+  localStorage.removeItem(hostKey(pin));
+  if (readLatestHost() === pin) localStorage.removeItem(LATEST_HOST_KEY);
+}
 
 /** How the host last arranged the teams. The next match starts from it. */
-type ArrangedTeams = { roomId: string; teams: string[][] };
-const TEAMS_KEY = "heureuse:teams";
-export function readTeams(roomId: string): string[][] {
-  const saved = read<ArrangedTeams>(TEAMS_KEY);
-  return saved?.roomId === roomId ? saved.teams : [];
-}
-export const saveTeams = (arranged: ArrangedTeams) =>
-  write(TEAMS_KEY, arranged);
+const teamsKey = (roomId: string) => `heureuse:teams:${roomId}`;
+export const readTeams = (roomId: string) =>
+  read<string[][]>(teamsKey(roomId)) ?? [];
+export const saveTeams = (roomId: string, teams: string[][]) =>
+  write(teamsKey(roomId), teams);
 
 export const readGuest = (pin: string) => read<GuestSession>(guestKey(pin));
 export const saveGuest = (pin: string, session: GuestSession) =>

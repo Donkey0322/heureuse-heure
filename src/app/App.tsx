@@ -3,7 +3,7 @@ import { Problem, Transition } from "./components/Scenes.tsx";
 import { usePath } from "./lib/router.ts";
 import { GuestRoom } from "./pages/GuestRoom.tsx";
 import { Home } from "./pages/Home.tsx";
-import { HostRoom } from "./pages/HostRoom.tsx";
+import { HostRoom, LatestHostRoom } from "./pages/HostRoom.tsx";
 import { NewRoom } from "./pages/NewRoom.tsx";
 
 export default function App() {
@@ -29,10 +29,11 @@ export default function App() {
 
 function Route({ path }: { path: string }) {
   if (path === "/") return <Home />;
-  if (path === "/host") return <HostRoom />;
+  if (path === "/host") return <LatestHostRoom />;
 
-  const [, page, argument] = /^\/(new|r)\/([^/]+)\/?$/.exec(path) ?? [];
+  const [, page, argument] = /^\/(new|r|host)\/([^/]+)\/?$/.exec(path) ?? [];
   if (page === "new" && argument) return <NewRoom gameId={argument} />;
+  if (page === "host" && argument) return <HostRoom key={argument} pin={argument} />;
   if (page === "r" && argument) return <GuestRoom key={argument} pin={argument} />;
 
   return <Problem />;

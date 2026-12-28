@@ -3,8 +3,10 @@ import { useSyncExternalStore } from "react";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
-export function navigate(path: string) {
-  window.history.pushState(null, "", path);
+/** Replacing keeps the current address out of the browser's history. */
+export function navigate(path: string, { replace = false } = {}) {
+  if (replace) window.history.replaceState(null, "", path);
+  else window.history.pushState(null, "", path);
   window.scrollTo(0, 0);
   notify();
 }

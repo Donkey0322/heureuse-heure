@@ -1,5 +1,5 @@
 import { Connection, Problem, RoomConnection } from "../components/Scenes.tsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { View } from "../../modules/games/fishbowl/view.ts";
 import { JoinCard } from "../components/JoinCard.tsx";
 import { Button, LargeText, Page } from "../components/ui.tsx";
@@ -7,11 +7,11 @@ import { HostView } from "../games/fishbowl/HostView.tsx";
 import { KeepAwake } from "../components/KeepAwake.tsx";
 import { startNextMatch } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
-import { clearHost, readHost } from "../lib/session.ts";
+import { clearHost, readHost, readLatestHost } from "../lib/session.ts";
 import { useRoom } from "../lib/useRoom.ts";
 import { text } from "../text.ts";
 
-function Room({ token }: { token: string }) {
+function Room({ pin, token }: { pin: string; token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
 
   if (closed) {
@@ -19,7 +19,7 @@ function Room({ token }: { token: string }) {
       <Problem message={text.error(closed)}>
         <Button
           onClick={() => {
-            clearHost();
+            clearHost(pin);
             navigate("/");
           }}
         >
@@ -61,10 +61,18 @@ function Room({ token }: { token: string }) {
   );
 }
 
-export function HostRoom() {
-  const [session] = useState(readHost);
-  if (!session?.created) {
-    return <Problem message={text.host.noRoom} />;
-  }
-  return <Room token={session.token} />;
+/** The PIN only names the room. Managing it takes the token in this browser. */
+export function HostRoom({ pin }: { pin: string }) {
+  const [session] = useState(() => readHost(pin));
+  if (!session) return <Problem message={text.host.notYours} />;
+  return <Room pin={pin} token={session.token} />;
+}
+
+/** Leads from the short address to the room that this browser opened last. */
+export function LatestHostRoom() {
+  const [pin] = useState(readLatestHost);
+  useEffect(() => {
+    if (pin) navigate(`/host/${pin}`, { replace: true });
+  }, [pin]);
+  return pin ? null : <Problem message={text.host.noRoom} />;
 }

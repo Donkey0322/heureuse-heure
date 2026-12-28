@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
-import { enterNickname, openPhone, openRoom } from "./helpers.ts";
+import { enterNickname, openPhone, openRoom, roomPath } from "./helpers.ts";
 
 /** Reads the code from the pixels on screen, as a phone's camera would. */
 async function scanQrCode(page: Page): Promise<string> {
@@ -145,4 +145,38 @@ test("a short network loss covers nothing, and a long one loses nothing", async 
   await expect(room).toBeVisible({ timeout: 15_000 });
   await expect(picture).toBeHidden();
   await expect(host.getByLabel("Names per person")).toHaveValue("3");
+});
+
+test("one browser hosts several rooms, each at its own address", async ({
+  page: host,
+  context,
+  browser,
+}) => {
+  await openRoom(host);
+  const first = new URL(host.url()).pathname;
+  expect(first).toBe((await roomPath(host)).replace("/r/", "/host/"));
+
+  // A room that fails to open must not cost the host the one they have.
+  const other = await context.newPage();
+  await other.goto("/new/fishbowl");
+  await other.route("**/api/rooms", (route) => route.abort(), { times: 1 });
+  await other.getByRole("button", { name: "Open room" }).click();
+  await expect(other.getByRole("alert")).toContainText("Could not reach the server");
+  await other.goto("/host");
+  await expect(other).toHaveURL(first);
+
+  await openRoom(other);
+  const second = new URL(other.url()).pathname;
+  expect(second).not.toBe(first);
+  for (const [page, path] of [[host, first], [other, second]] as const) {
+    await page.reload();
+    await expect(page.getByText(path.replace("/host/", "/r/"))).toBeVisible();
+  }
+  await host.goto("/host");
+  await expect(host).toHaveURL(second);
+
+  // The PIN is on the TV for everyone, so it must not be enough to take over.
+  const guest = await openPhone(browser);
+  await guest.goto(second);
+  await expect(guest.getByRole("alert")).toContainText("Only the browser that opened");
 });
