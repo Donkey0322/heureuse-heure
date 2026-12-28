@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import type { Settings } from "../../modules/games/fishbowl/commands.ts";
-import type { ErrorCode } from "../../types/protocol.ts";
+import type { Settings } from "@/modules/games/fishbowl/commands.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 
-import { catalog } from "../../constants/catalog.ts";
+import { catalog } from "@/constants/catalog.ts";
 
-import { Problem } from "../components/Scenes.tsx";
+import { Problem } from "@/app/components/Scenes.tsx";
 import {
   Button,
   Card,
@@ -14,13 +14,17 @@ import {
   LargeText,
   Page,
   Title,
-} from "../components/ui.tsx";
-import { SettingsForm } from "../games/fishbowl/SettingsForm.tsx";
-import { createRoom, errorCodeOf } from "../lib/api.ts";
-import { behindCurtain } from "../lib/curtain.ts";
-import { enterRoom } from "../lib/router.ts";
-import { readLatestHost, saveHost, tokenForNewRoom } from "../lib/session.ts";
-import { text } from "../text.ts";
+} from "@/app/components/ui.tsx";
+import { SettingsForm } from "@/app/games/fishbowl/SettingsForm.tsx";
+import { createRoom, errorCodeOf } from "@/app/lib/api.ts";
+import { behindCurtain } from "@/app/lib/curtain.ts";
+import { enterRoom } from "@/app/lib/router.ts";
+import {
+  readLatestHost,
+  saveHost,
+  tokenForNewRoom,
+} from "@/app/lib/session.ts";
+import { text } from "@/app/text.ts";
 
 export function NewRoom({ gameId }: { gameId: string }) {
   const [busy, setBusy] = useState(false);

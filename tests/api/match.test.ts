@@ -5,7 +5,7 @@ import {
   executeCommand,
   replayMatch,
   startNextMatch,
-} from "../../src/api/index.ts";
+} from "@/api/index.ts";
 
 import {
   createTestDatabase,

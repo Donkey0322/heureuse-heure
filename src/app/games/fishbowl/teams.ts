@@ -1,4 +1,4 @@
-import { TEAM_COUNT } from "../../../modules/games/fishbowl/limits.ts";
+import { TEAM_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
 export const teamColors = ["#a31e56", "#00675e"] as const;
 

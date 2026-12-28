@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import Terminal from "vite-plugin-terminal";
 import { defineConfig } from "vitest/config";
@@ -19,6 +20,9 @@ export default defineConfig(({ command, mode }) => {
     throw new Error("Set VITE_API_URL to the address of the API.");
   }
   return {
+    resolve: {
+      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    },
     plugins: [
       react(),
       // Prints the slideshow's hints in the terminal. Its virtual console module

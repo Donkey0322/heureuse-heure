@@ -1,11 +1,19 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  // Oxlint has no match for this one. JS plugin support is in alpha.
+  "jsPlugins": ["eslint-plugin-no-relative-import-paths"],
   "categories": { "correctness": "error" },
   "options": { "typeAware": true },
   "env": { "es2024": true },
   "ignorePatterns": ["dist"],
   "rules": {
+    // "@/" stands for src/. Files in the same directory stay "./".
+    "no-relative-import-paths/no-relative-import-paths": [
+      "error",
+      { "allowSameFolder": true, "prefix": "@", "rootDir": "src" }
+    ],
+
     // Promises: a forgotten await in the server can lose or repeat a write.
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
@@ -41,6 +49,19 @@
   // A later match replaces the whole rule, so each block repeats every ban
   // that applies to its files.
   "overrides": [
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "group": ["**/../src/**"], "message": "write @/ for src/" }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["src/app/**"],
       "rules": {

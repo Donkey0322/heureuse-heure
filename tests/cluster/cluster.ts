@@ -4,7 +4,7 @@ import { once } from "node:events";
 import type { Fault, Instruction } from "./replica.ts";
 import type { ChildProcess } from "node:child_process";
 
-import { createDatabase, migrate } from "../../src/api/index.ts";
+import { createDatabase, migrate } from "@/api/index.ts";
 
 import { startProxy } from "./proxy.ts";
 
@@ -23,6 +23,7 @@ class Replica {
   async start() {
     const child = fork(new URL("./replica.ts", import.meta.url), {
       env: { ...process.env, ...this.env },
+      execArgv: ["--import", "tsx"],
       stdio: ["ignore", "ignore", "inherit", "ipc"],
     });
     this.child = child;

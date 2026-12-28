@@ -1,11 +1,11 @@
 import { Server } from "socket.io";
 
-import type { Actor } from "../types/game.ts";
-import type { ClientEvents, ServerEvents } from "../types/realtime.ts";
 import type { Database } from "./db/database.ts";
+import type { Actor } from "@/types/game.ts";
+import type { ClientEvents, ServerEvents } from "@/types/realtime.ts";
 import type { Server as HttpServer } from "node:http";
 
-import { GameError } from "../modules/games/error.ts";
+import { GameError } from "@/modules/games/error.ts";
 
 import { executeCommand } from "./services/commands.ts";
 import { getRevisions } from "./services/outbox.ts";

@@ -1,4 +1,4 @@
-import type { ErrorCode, ErrorDetails } from "../types/protocol.ts";
+import type { ErrorCode, ErrorDetails } from "@/types/protocol.ts";
 
 /**
  * Every text that the web client shows, apart from the game catalog. Another

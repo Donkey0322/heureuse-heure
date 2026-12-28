@@ -27,7 +27,7 @@ The first release is 1.0.0. After that a fix raises the last number, a feature t
 - **Prepare release failed, or `main` has newer commits:** run it again. It replaces the release that has not shipped, including any newer commits.
 - **The live site is broken:** roll back in Vercel and Render, then ship a fix through `main`. Database migrations are not rolled back, so the previous version must still work with the new tables.
 - **A Render deployment timed out:** the previous version keeps running. Read the end of its log:
-  - Without the line `Running 'node src/api/main.ts'`, Render never started the server. Choose **Manual Deploy** to try again. This happened once, on 2026-12-27.
+  - Without the line `Running 'node --import tsx src/api/main.ts'`, Render never started the server. Choose **Manual Deploy** to try again. This happened once, on 2026-12-27.
   - After `Connecting to the database`, the log says why each attempt failed. The server gives up after five attempts, about a minute.
   - After `Updating the tables`, a migration is still running or waits for a lock.
 - **Publish release failed after a successful deployment:** rerun it. It never tags a version twice.

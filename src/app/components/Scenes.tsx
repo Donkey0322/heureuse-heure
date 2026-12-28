@@ -15,10 +15,10 @@ import {
   readWaiting,
   SWEEP_MS,
   watchCurtain,
-} from "../lib/curtain.ts";
-import { navigate } from "../lib/router.ts";
-import { readAsleepSince, watchAsleep } from "../lib/server.ts";
-import { text } from "../text.ts";
+} from "@/app/lib/curtain.ts";
+import { navigate } from "@/app/lib/router.ts";
+import { readAsleepSince, watchAsleep } from "@/app/lib/server.ts";
+import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
 import { Button, ErrorNotice, Page, Title } from "./ui.tsx";

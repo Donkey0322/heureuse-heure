@@ -1,4 +1,4 @@
-import type { AnyGame, MatchEvent } from "../../types/game.ts";
+import type { AnyGame, MatchEvent } from "@/types/game.ts";
 
 /** Rebuilds a match's state from its log. */
 export function replay(

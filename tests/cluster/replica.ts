@@ -1,7 +1,7 @@
 import pg from "pg";
 
-import { createDatabase } from "../../src/api/index.ts";
-import { startServer } from "../../src/api/server.ts";
+import { createDatabase } from "@/api/index.ts";
+import { startServer } from "@/api/server.ts";
 
 /**
  * One API process that tests can kill at an exact moment. The faults live

@@ -1,9 +1,9 @@
 import styled, { createGlobalStyle, keyframes } from "styled-components";
 
-import type { Rejected } from "../../types/protocol.ts";
+import type { Rejected } from "@/types/protocol.ts";
 import type { ReactNode } from "react";
 
-import { text } from "../text.ts";
+import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
 

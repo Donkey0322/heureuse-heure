@@ -1,12 +1,12 @@
 import { useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 
-import type { ErrorCode } from "../../types/protocol.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 import type { FormEvent } from "react";
 
-import { catalog } from "../../constants/catalog.ts";
+import { catalog } from "@/constants/catalog.ts";
 
-import { Corner } from "../components/RoomMenu.tsx";
+import { Corner } from "@/app/components/RoomMenu.tsx";
 import {
   Button,
   Card,
@@ -15,12 +15,16 @@ import {
   Friends,
   Page,
   Title,
-} from "../components/ui.tsx";
-import { errorCodeOf, findRoom } from "../lib/api.ts";
-import { behindCurtainIfAsleep, LeftError } from "../lib/curtain.ts";
-import { enterRoom, navigate } from "../lib/router.ts";
-import { readGuest, readLatestGuest, readLatestHost } from "../lib/session.ts";
-import { text } from "../text.ts";
+} from "@/app/components/ui.tsx";
+import { errorCodeOf, findRoom } from "@/app/lib/api.ts";
+import { behindCurtainIfAsleep, LeftError } from "@/app/lib/curtain.ts";
+import { enterRoom, navigate } from "@/app/lib/router.ts";
+import {
+  readGuest,
+  readLatestGuest,
+  readLatestHost,
+} from "@/app/lib/session.ts";
+import { text } from "@/app/text.ts";
 
 /** Grows with the screen, but never so much that the page has to scroll. */
 const ScreenSize = createGlobalStyle`

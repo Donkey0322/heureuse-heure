@@ -1,12 +1,12 @@
 import { useState } from "react";
 import styled from "styled-components";
 
-import type { Send } from "../../lib/useAction.ts";
 import type { Snapshot } from "./participants.ts";
+import type { Send } from "@/app/lib/useAction.ts";
 import type { ReactNode } from "react";
 
-import { Columns, Friends, Title } from "../../components/ui.tsx";
-import { text } from "../../text.ts";
+import { Columns, Friends, Title } from "@/app/components/ui.tsx";
+import { text } from "@/app/text.ts";
 
 import { HostPlay } from "./HostPlay.tsx";
 import { CollectingCard, LobbyCard, SettingsCard } from "./HostSetup.tsx";

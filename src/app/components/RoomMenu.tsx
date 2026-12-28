@@ -1,13 +1,13 @@
 import { useState } from "react";
 import styled from "styled-components";
 
-import type { ErrorCode } from "../../types/protocol.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 
-import { closeRoom, errorCodeOf } from "../lib/api.ts";
-import { behindCurtain } from "../lib/curtain.ts";
-import { navigate } from "../lib/router.ts";
-import { clearHost } from "../lib/session.ts";
-import { text } from "../text.ts";
+import { closeRoom, errorCodeOf } from "@/app/lib/api.ts";
+import { behindCurtain } from "@/app/lib/curtain.ts";
+import { navigate } from "@/app/lib/router.ts";
+import { clearHost } from "@/app/lib/session.ts";
+import { text } from "@/app/text.ts";
 
 import { Button, ErrorNotice, PlainButton } from "./ui.tsx";
 

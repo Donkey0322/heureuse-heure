@@ -1,15 +1,15 @@
 import { useState } from "react";
 import styled from "styled-components";
 
-import type { View } from "../../../modules/games/fishbowl/view.ts";
-import type { Send } from "../../lib/useAction.ts";
 import type { Snapshot } from "./participants.ts";
+import type { Send } from "@/app/lib/useAction.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
 
 import {
   MIN_TEAM_SIZE,
   promptsNeeded,
   TEAM_COUNT,
-} from "../../../modules/games/fishbowl/limits.ts";
+} from "@/modules/games/fishbowl/limits.ts";
 
 import {
   Button,
@@ -17,10 +17,10 @@ import {
   PlainButton,
   RejectionNotice,
   StatusNotice,
-} from "../../components/ui.tsx";
-import { readTeams, saveTeams } from "../../lib/session.ts";
-import { useAction } from "../../lib/useAction.ts";
-import { text } from "../../text.ts";
+} from "@/app/components/ui.tsx";
+import { readTeams, saveTeams } from "@/app/lib/session.ts";
+import { useAction } from "@/app/lib/useAction.ts";
+import { text } from "@/app/text.ts";
 
 import { guestsOf, nicknameOf } from "./participants.ts";
 import { SettingsForm } from "./SettingsForm.tsx";

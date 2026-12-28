@@ -2,9 +2,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 import { expect } from "vitest";
 
-import type { Database } from "../../src/api/index.ts";
-import type { fishbowl } from "../../src/modules/games/index.ts";
-import type { CommandResult } from "../../src/types/protocol.ts";
+import type { Database } from "@/api/index.ts";
+import type { fishbowl } from "@/modules/games/index.ts";
+import type { CommandResult } from "@/types/protocol.ts";
+
+import { GRACE_MS } from "@/modules/games/fishbowl/limits.ts";
 
 import {
   createDatabase,
@@ -14,8 +16,8 @@ import {
   joinRoom,
   migrate,
   replayMatch,
-} from "../../src/api/index.ts";
-import { GRACE_MS } from "../../src/modules/games/fishbowl/limits.ts";
+} from "@/api/index.ts";
+
 import fixture from "../fixtures/fishbowl-prompts.json" with { type: "json" };
 
 const SERVER_URL =

@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { AddressInfo } from "node:net";
 
-import { createDatabase, waitForDatabase } from "../../src/api/db/database.ts";
+import { createDatabase, waitForDatabase } from "@/api/db/database.ts";
+
 import { startProxy } from "../cluster/proxy.ts";
 
 import { createTestDatabase } from "./harness.ts";
@@ -41,7 +42,7 @@ it("starts as soon as the database can be reached, and logs every step", async (
   proxy.cut();
   url.hostname = "127.0.0.1";
   url.port = String(proxy.port);
-  const server = spawn("node", ["src/api/main.ts"], {
+  const server = spawn("node", ["--import", "tsx", "src/api/main.ts"], {
     env: { ...process.env, DATABASE_URL: url.href, REDIS_URL: "", PORT: "0" },
   });
   let output = "";

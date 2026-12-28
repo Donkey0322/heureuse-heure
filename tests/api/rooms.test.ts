@@ -9,7 +9,7 @@ import {
   getSnapshot,
   joinRoom,
   startNextMatch,
-} from "../../src/api/index.ts";
+} from "@/api/index.ts";
 
 import { createTestDatabase, newToken, Room } from "./harness.ts";
 

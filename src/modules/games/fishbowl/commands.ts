@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { typedLine } from "../../protocol/schemas.ts";
+import { typedLine } from "@/modules/protocol/schemas.ts";
 
 import { MAX_PROMPT_CHARACTERS, settingsLimits } from "./limits.ts";
 

@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import type { Accepted, CommandResult } from "../../types/protocol.ts";
-import type { Database } from "../db/database.ts";
+import type { Database } from "@/api/db/database.ts";
+import type { Accepted, CommandResult } from "@/types/protocol.ts";
 
-import { GameError } from "../../modules/games/error.ts";
-import { commandEnvelope } from "../../modules/protocol/schemas.ts";
+import { GameError } from "@/modules/games/error.ts";
+import { commandEnvelope } from "@/modules/protocol/schemas.ts";
 
-import { transaction } from "../db/database.ts";
+import { transaction } from "@/api/db/database.ts";
 
 import { commitEvent, lockMatch, reconcileMatch } from "./matches.ts";
 import { authenticate, listPlayers, requireOpen } from "./rooms.ts";

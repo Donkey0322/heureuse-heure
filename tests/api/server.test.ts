@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 
-import type { CreatedRoom } from "../../src/types/room.ts";
 import type { Snapshot } from "./device.ts";
+import type { CreatedRoom } from "@/types/room.ts";
 
-import { transaction } from "../../src/api/db/database.ts";
-import { joinRoom } from "../../src/api/index.ts";
-import { startServer } from "../../src/api/server.ts";
-import { notifyRoom } from "../../src/api/services/outbox.ts";
+import { transaction } from "@/api/db/database.ts";
+import { joinRoom } from "@/api/index.ts";
+import { startServer } from "@/api/server.ts";
+import { notifyRoom } from "@/api/services/outbox.ts";
 
 import { Device } from "./device.ts";
 import { createTestDatabase, newToken, Room } from "./harness.ts";

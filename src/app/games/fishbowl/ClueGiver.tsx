@@ -1,18 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 
-import type { TurnView, View } from "../../../modules/games/fishbowl/view.ts";
-import type { Send } from "../../lib/useAction.ts";
+import type { Send } from "@/app/lib/useAction.ts";
+import type { TurnView, View } from "@/modules/games/fishbowl/view.ts";
 
-import { KeepAwake } from "../../components/KeepAwake.tsx";
+import { KeepAwake } from "@/app/components/KeepAwake.tsx";
 import {
   Button,
   Card,
   PlainButton,
   RejectionNotice,
-} from "../../components/ui.tsx";
-import { useAction } from "../../lib/useAction.ts";
-import { text } from "../../text.ts";
+} from "@/app/components/ui.tsx";
+import { useAction } from "@/app/lib/useAction.ts";
+import { text } from "@/app/text.ts";
 
 import { Clock } from "./Stage.tsx";
 import { useSecondsLeft } from "./useSecondsLeft.ts";

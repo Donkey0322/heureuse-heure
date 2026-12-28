@@ -1,18 +1,18 @@
 import { useState } from "react";
 
-import type { ErrorCode } from "../../../types/protocol.ts";
-import type { Send } from "../../lib/useAction.ts";
 import type { Snapshot } from "./participants.ts";
+import type { Send } from "@/app/lib/useAction.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 
 import {
   Button,
   ErrorNotice,
   PlainButton,
   RejectionNotice,
-} from "../../components/ui.tsx";
-import { errorCodeOf } from "../../lib/api.ts";
-import { useAction } from "../../lib/useAction.ts";
-import { text } from "../../text.ts";
+} from "@/app/components/ui.tsx";
+import { errorCodeOf } from "@/app/lib/api.ts";
+import { useAction } from "@/app/lib/useAction.ts";
+import { text } from "@/app/text.ts";
 
 import { FinalResult } from "./FinalResult.tsx";
 import { Choices, FixScore } from "./FixScore.tsx";

@@ -1,29 +1,40 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 
-import type { View } from "../../modules/games/fishbowl/view.ts";
-import type { ErrorCode } from "../../types/protocol.ts";
-import type { GuestSession } from "../lib/session.ts";
+import type { GuestSession } from "@/app/lib/session.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 import type { FormEvent } from "react";
 
-import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
-import { tidySpaces } from "../../utils/text.ts";
+import { MAX_NICKNAME_CHARACTERS } from "@/constants/room.ts";
+import { tidySpaces } from "@/utils/text.ts";
 
-import { HomeButton } from "../components/RoomMenu.tsx";
+import { HomeButton } from "@/app/components/RoomMenu.tsx";
 import {
   Connecting,
   Problem,
   Puppy,
   RoomConnection,
-} from "../components/Scenes.tsx";
-import { Button, ErrorNotice, Field, Page, Title } from "../components/ui.tsx";
-import { GuestView } from "../games/fishbowl/GuestView.tsx";
-import { errorCodeOf, findRoom, joinRoom } from "../lib/api.ts";
-import { behindCurtain, behindCurtainIfAsleep } from "../lib/curtain.ts";
-import { enterRoom, navigate } from "../lib/router.ts";
-import { clearGuest, newToken, readGuest, saveGuest } from "../lib/session.ts";
-import { useRoom } from "../lib/useRoom.ts";
-import { text } from "../text.ts";
+} from "@/app/components/Scenes.tsx";
+import {
+  Button,
+  ErrorNotice,
+  Field,
+  Page,
+  Title,
+} from "@/app/components/ui.tsx";
+import { GuestView } from "@/app/games/fishbowl/GuestView.tsx";
+import { errorCodeOf, findRoom, joinRoom } from "@/app/lib/api.ts";
+import { behindCurtain, behindCurtainIfAsleep } from "@/app/lib/curtain.ts";
+import { enterRoom, navigate } from "@/app/lib/router.ts";
+import {
+  clearGuest,
+  newToken,
+  readGuest,
+  saveGuest,
+} from "@/app/lib/session.ts";
+import { useRoom } from "@/app/lib/useRoom.ts";
+import { text } from "@/app/text.ts";
 
 const Retry = styled.div`
   max-width: 25rem;

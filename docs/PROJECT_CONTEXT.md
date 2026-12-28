@@ -43,7 +43,7 @@ The following observations describe the working tree on 2026-12-27, after M0, th
 - The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
 - **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
-- The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. Section 5 describes the directories.
+- The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. [tsx](https://tsx.is) resolves its `@/` paths. Section 5 describes the directories.
 - All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
 - Picture Quiz, a pack editor and the live site are planned work. Recovery and load were measured on one computer only.
 
@@ -158,7 +158,7 @@ heureuse-heure/
     └── FISHBOWL_SPEC.md
 ```
 
-`app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. [Prettier](../.prettierrc.json) decides the layout and the order of imports, and `pnpm check` fails if a file does not follow it. Add subdirectories as they gain runnable code.
+`app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. [Prettier](../.prettierrc.json) decides the layout and the order of imports, and `pnpm check` fails if a file does not follow it. Write `@/` for `src/` instead of `../`, and `./` within a directory. Oxlint rejects anything else and corrects it in `src`. Add subdirectories as they gain runnable code.
 
 ## 6. First release roadmap
 

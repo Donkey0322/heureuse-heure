@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
-import { countCharacters, tidySpaces } from "../../utils/text.ts";
+import { MAX_NICKNAME_CHARACTERS } from "@/constants/room.ts";
+import { countCharacters, tidySpaces } from "@/utils/text.ts";
 
 const id = z.string().min(1).max(64);
 

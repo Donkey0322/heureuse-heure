@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const load = () => import("../../src/app/lib/curtain");
+const load = () => import("@/app/lib/curtain");
 const reduceMotion = (matches: boolean) =>
   vi.stubGlobal("window", { matchMedia: () => ({ matches }) });
 

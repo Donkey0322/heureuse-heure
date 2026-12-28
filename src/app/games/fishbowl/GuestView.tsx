@@ -1,11 +1,11 @@
 import styled from "styled-components";
 
-import type { Send } from "../../lib/useAction.ts";
 import type { Snapshot } from "./participants.ts";
+import type { Send } from "@/app/lib/useAction.ts";
 
-import { Art } from "../../components/Scenes.tsx";
-import { Card, Columns, StatusNotice, Title } from "../../components/ui.tsx";
-import { text } from "../../text.ts";
+import { Art } from "@/app/components/Scenes.tsx";
+import { Card, Columns, StatusNotice, Title } from "@/app/components/ui.tsx";
+import { text } from "@/app/text.ts";
 
 import { GiveClues, StartTurn } from "./ClueGiver.tsx";
 import { FinalResult } from "./FinalResult.tsx";

@@ -8,13 +8,14 @@ import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { io } from "socket.io-client";
 
-import type { RoomSocket } from "../../src/app/lib/deliver.ts";
-import type { State } from "../../src/modules/games/fishbowl/state.ts";
-import type { View } from "../../src/modules/games/fishbowl/view.ts";
-import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
+import type { RoomSocket } from "@/app/lib/deliver.ts";
+import type { State } from "@/modules/games/fishbowl/state.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
+import type { CreatedRoom, RoomSnapshot } from "@/types/room.ts";
 
-import { createDatabase, replayMatch } from "../../src/api/index.ts";
-import { deliver } from "../../src/app/lib/deliver.ts";
+import { createDatabase, replayMatch } from "@/api/index.ts";
+import { deliver } from "@/app/lib/deliver.ts";
+
 import { startCluster } from "../cluster/cluster.ts";
 import { recreateDatabase } from "../cluster/database.ts";
 

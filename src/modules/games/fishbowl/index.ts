@@ -1,12 +1,11 @@
-import type { Actor, Context, GameDefinition } from "../../../types/game.ts";
 import type { Command, Settings } from "./commands.ts";
 import type { Phase, State, Turn } from "./state.ts";
 import type { View } from "./view.ts";
+import type { Actor, Context, GameDefinition } from "@/types/game.ts";
 
-import { createRandom, shuffle } from "../../../utils/random.ts";
-import { tidySpaces } from "../../../utils/text.ts";
-
-import { GameError } from "../error.ts";
+import { GameError } from "@/modules/games/error.ts";
+import { createRandom, shuffle } from "@/utils/random.ts";
+import { tidySpaces } from "@/utils/text.ts";
 
 import { commandSchema, settingsSchema } from "./commands.ts";
 import { GRACE_MS, MIN_TEAM_SIZE, promptsNeeded } from "./limits.ts";

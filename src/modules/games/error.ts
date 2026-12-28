@@ -1,4 +1,4 @@
-import type { ErrorCode, ErrorDetails } from "../../types/protocol.ts";
+import type { ErrorCode, ErrorDetails } from "@/types/protocol.ts";
 
 export class GameError extends Error {
   readonly code: ErrorCode;

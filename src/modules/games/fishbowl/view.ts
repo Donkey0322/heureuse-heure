@@ -1,6 +1,6 @@
-import type { Actor } from "../../../types/game.ts";
 import type { Settings } from "./commands.ts";
 import type { Phase, Prompt, State, Turn } from "./state.ts";
+import type { Actor } from "@/types/game.ts";
 
 import { ROUND_COUNT } from "./limits.ts";
 import {

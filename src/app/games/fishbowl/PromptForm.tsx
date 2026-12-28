@@ -1,16 +1,16 @@
 import { useState } from "react";
 import styled from "styled-components";
 
-import type { View } from "../../../modules/games/fishbowl/view.ts";
-import type { Send } from "../../lib/useAction.ts";
+import type { Send } from "@/app/lib/useAction.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
 import type { FormEvent } from "react";
 
-import { MAX_PROMPT_CHARACTERS } from "../../../modules/games/fishbowl/limits.ts";
-import { countCharacters, tidySpaces } from "../../../utils/text.ts";
+import { MAX_PROMPT_CHARACTERS } from "@/modules/games/fishbowl/limits.ts";
+import { countCharacters, tidySpaces } from "@/utils/text.ts";
 
-import { Button, Field, RejectionNotice } from "../../components/ui.tsx";
-import { useAction } from "../../lib/useAction.ts";
-import { text } from "../../text.ts";
+import { Button, Field, RejectionNotice } from "@/app/components/ui.tsx";
+import { useAction } from "@/app/lib/useAction.ts";
+import { text } from "@/app/text.ts";
 
 /** A new name gets the most room. What was sent stays compact below it. */
 const Row = styled.form<{ $isNew: boolean }>`

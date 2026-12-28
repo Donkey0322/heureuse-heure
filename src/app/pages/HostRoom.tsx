@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 
-import type { View } from "../../modules/games/fishbowl/view.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
 
-import { JoinCard } from "../components/JoinCard.tsx";
-import { KeepAwake } from "../components/KeepAwake.tsx";
-import { HostMenu } from "../components/RoomMenu.tsx";
-import { Connecting, Problem, RoomConnection } from "../components/Scenes.tsx";
-import { Button, LargeText, Page } from "../components/ui.tsx";
-import { HostView } from "../games/fishbowl/HostView.tsx";
-import { startNextMatch } from "../lib/api.ts";
-import { navigate, redirect } from "../lib/router.ts";
-import { clearHost, readHost, readLatestHost } from "../lib/session.ts";
-import { useRoom } from "../lib/useRoom.ts";
-import { text } from "../text.ts";
+import { JoinCard } from "@/app/components/JoinCard.tsx";
+import { KeepAwake } from "@/app/components/KeepAwake.tsx";
+import { HostMenu } from "@/app/components/RoomMenu.tsx";
+import {
+  Connecting,
+  Problem,
+  RoomConnection,
+} from "@/app/components/Scenes.tsx";
+import { Button, LargeText, Page } from "@/app/components/ui.tsx";
+import { HostView } from "@/app/games/fishbowl/HostView.tsx";
+import { startNextMatch } from "@/app/lib/api.ts";
+import { navigate, redirect } from "@/app/lib/router.ts";
+import { clearHost, readHost, readLatestHost } from "@/app/lib/session.ts";
+import { useRoom } from "@/app/lib/useRoom.ts";
+import { text } from "@/app/text.ts";
 
 function Room({ pin, token }: { pin: string; token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);

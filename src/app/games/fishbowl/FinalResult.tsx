@@ -4,8 +4,8 @@ import styled, { keyframes } from "styled-components";
 import type { Snapshot } from "./participants.ts";
 import type { ReactNode } from "react";
 
-import { Button, Card, Title } from "../../components/ui.tsx";
-import { text } from "../../text.ts";
+import { Button, Card, Title } from "@/app/components/ui.tsx";
+import { text } from "@/app/text.ts";
 
 import { TeamBoard } from "./TeamBoard.tsx";
 

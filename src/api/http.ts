@@ -1,13 +1,13 @@
-import type { ErrorCode } from "../types/protocol.ts";
 import type { Bus } from "./bus.ts";
 import type { Database } from "./db/database.ts";
+import type { ErrorCode } from "@/types/protocol.ts";
 import type {
   IncomingMessage,
   RequestListener,
   ServerResponse,
 } from "node:http";
 
-import { GameError } from "../modules/games/error.ts";
+import { GameError } from "@/modules/games/error.ts";
 
 import { createRateLimit } from "./rateLimit.ts";
 import {

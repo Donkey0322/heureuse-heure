@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const load = () => import("../../src/app/lib/server");
+const load = () => import("@/app/lib/server");
 let answer: (ok: boolean) => void;
 const fetch = vi.fn(
   () =>

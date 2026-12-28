@@ -3,7 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 
 import type { Snapshot } from "../api/device.ts";
 
-import { addDisplay, startNextMatch } from "../../src/api/index.ts";
+import { addDisplay, startNextMatch } from "@/api/index.ts";
+
 import { Device } from "../api/device.ts";
 import {
   codes,
