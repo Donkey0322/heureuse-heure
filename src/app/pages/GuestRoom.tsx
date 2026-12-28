@@ -53,13 +53,11 @@ function Room({ pin, session, onLeave }: RoomProps) {
     );
   }
 
-  const { phase, secret, teams } = snapshot.view;
-  const writing =
-    phase === "COLLECTING" && teams.flat().includes(snapshot.me.id);
+  const { phase, secret } = snapshot.view;
   return (
     <Page
-      wide={!writing}
-      beside={!writing}
+      wide
+      beside
       // Keep the way home from a clue giver's hurried thumb.
       bare={secret !== null}
     >

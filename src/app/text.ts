@@ -200,25 +200,26 @@ export const text = {
     lock: "Start the game",
     lockHint: "Names and settings cannot change after this.",
     teammates: (names: string) => `with ${names}`,
-    howTo:
-      "Famous people, characters, or someone in this room. Pick names that others will know.",
+    writeOne: "Write a name",
+    howTo: "Famous people, characters, or someone in this room",
+    another: "Another one?",
+    orWait: "Or wait for the host to start",
+    allDone: "All done!",
+    wait: "Wait for the host to start",
     own: "Your names",
-    progress: (own: number, maximum: number) =>
-      `${own} sent · up to ${maximum}`,
-    private: "Nobody sees them until they are played.",
-    others: (sent: number, total: number) =>
-      `${sent} of ${total} players have sent something.`,
+    onlyYou: "Only you see these",
     written: (done: number, total: number) =>
       `${done} of ${total} players have written names`,
     prompt: (n: number) => `Name ${n}`,
-    example: "e.g. Sherlock Holmes",
+    /** Below the number of the name. */
+    ofMaximum: (maximum: number) => `of ${maximum}`,
+    example: "e.g. Yoda",
     tooLong: (maximum: number, length: number) =>
       `Too long: at most ${maximum} characters, this has ${length}.`,
-    send: "Send",
+    drop: "Drop it in the bowl",
+    changeName: "Change name",
+    change: "Change it",
     sending: "Sending…",
-    update: "Update",
-    stored: "Sent",
-    edited: "Not sent yet",
   },
 
   play: {

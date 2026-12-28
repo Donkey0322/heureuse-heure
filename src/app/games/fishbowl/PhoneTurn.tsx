@@ -26,7 +26,14 @@ export const Top = styled.header`
     border-radius: 2rem;
     background: var(--lemon);
     font-size: 1.2rem;
-    white-space: nowrap;
+    /* Clear of the way home. */
+    max-width: calc(100% - 6.4rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The page balances every other title over its lines. */
+  && h1 {
+    text-wrap: nowrap;
   }
   && p {
     margin: 0;
@@ -41,6 +48,9 @@ export const Top = styled.header`
     align-items: center;
     gap: 1rem;
     padding: 0;
+    h1 {
+      max-width: 60vw;
+    }
   }
 `;
 

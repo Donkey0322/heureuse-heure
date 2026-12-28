@@ -50,10 +50,18 @@ export async function joinAll(
   return phones;
 }
 
-/** Writes the name in this slot, or changes what was sent before. */
+/** Writes the name in this slot, which is the next empty one. */
 export async function submitName(phone: Page, number: number, name: string) {
   const field = phone.getByLabel(`Name ${number}`);
   await field.fill(name);
+  await field.press("Enter");
+}
+
+/** Changes a name that was sent before. */
+export async function changeName(phone: Page, from: string, to: string) {
+  await button(phone, from).click();
+  const field = phone.getByRole("dialog").getByRole("textbox");
+  await field.fill(to);
   await field.press("Enter");
 }
 

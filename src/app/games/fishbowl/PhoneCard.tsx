@@ -127,6 +127,14 @@ export const Scene = styled(Art)`
 `;
 
 const Heading = styled(Top)`
+  h1[data-long="true"] {
+    padding: 0.1rem 0.75rem;
+    font-size: 1.05rem;
+    @media (max-width: 23rem) {
+      max-width: calc(100% - 3.4rem);
+      margin-right: 0;
+    }
+  }
   /* Clear of the way home, which stands in this corner. */
   @media ${sideways} {
     min-height: 2.3rem;
@@ -345,16 +353,20 @@ export function ScoreBar({ snapshot: { me, view }, winners }: ScoreBarProps) {
 }
 
 type FrameProps = {
-  title: string;
+  title: ReactNode;
+  /** The color behind the title. */
+  fill?: string;
   hint?: string;
   children: ReactNode;
 };
 
 /** One large card, and what else is good to know below or beside it. */
-export const Frame = ({ title, hint, children }: FrameProps) => (
+export const Frame = ({ title, fill, hint, children }: FrameProps) => (
   <Layout>
     <Heading>
-      <h1>{title}</h1>
+      <h1 data-long={fill !== undefined} style={{ background: fill }}>
+        {title}
+      </h1>
       {hint && <p>{hint}</p>}
     </Heading>
     {children}

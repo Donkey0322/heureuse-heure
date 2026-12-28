@@ -146,7 +146,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(host.getByText("4 joined")).toBeVisible();
   await expect(an.getByText("you are in")).toBeVisible();
   await lockTeams(host);
-  await expect(an.getByText("0 sent · up to 5")).toBeVisible();
+  await expect(an.getByText("1 of 5")).toBeVisible();
 });
 
 test("nobody has to scroll while waiting", async ({ page: host, browser }) => {

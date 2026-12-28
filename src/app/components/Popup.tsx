@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { Fragment, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 import type { ReactNode } from "react";
@@ -31,7 +31,7 @@ const pop = keyframes`
   65% { transform: scale(1.03); }
 `;
 
-const Dialog = styled.dialog<{ $wide: boolean }>`
+const Dialog = styled.dialog<{ $wide: boolean; $high: boolean }>`
   width: min(${({ $wide }) => ($wide ? 60 : 38)}rem, 92vw);
   max-height: 86svh;
   padding: 0;
@@ -41,6 +41,10 @@ const Dialog = styled.dialog<{ $wide: boolean }>`
   border-radius: 1.8rem;
   box-shadow: 0 0.4rem var(--ink);
   text-align: center;
+  /* A phone's keyboard covers the lower half. */
+  @media (max-width: 48rem) {
+    ${({ $high }) => $high && "margin-top: 4rem;"}
+  }
   &[open] {
     animation: ${pop} 0.32s ease-out;
   }
@@ -88,12 +92,18 @@ const Close = styled(Button)`
 
 type Props = {
   /** On the button that opens it. */
-  label: string;
+  label: ReactNode;
   title: string;
   /** Opening it is the next step for most, not an extra. */
   main?: boolean;
   /** For a lot of content. */
   wide?: boolean;
+  /** For something to type in. */
+  high?: boolean;
+  /** Forgets on closing what someone did in it. */
+  fresh?: boolean;
+  /** Replaces the button that opens it. */
+  opener?: typeof Trigger;
   disabled?: boolean;
   children: ReactNode;
 };
@@ -104,11 +114,15 @@ export function Popup({
   title,
   main = false,
   wide = false,
+  high = false,
+  fresh = false,
+  opener,
   disabled = false,
   children,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const Opener = main ? Main : Trigger;
+  const [closed, setClosed] = useState(0);
+  const Opener = opener ?? (main ? Main : Trigger);
   return (
     <>
       <Opener
@@ -121,6 +135,8 @@ export function Popup({
       <Dialog
         ref={dialog}
         $wide={wide}
+        $high={high}
+        onClose={() => setClosed(closed + 1)}
         aria-label={title}
         onClick={({ target, currentTarget }) => {
           if (target === currentTarget) currentTarget.close();
@@ -128,7 +144,7 @@ export function Popup({
       >
         <Inside>
           <h2>{title}</h2>
-          {children}
+          <Fragment key={fresh ? closed : 0}>{children}</Fragment>
           <form method="dialog">
             <Close type="submit" aria-label={text.home.close}>
               <svg aria-hidden="true" viewBox="0 0 24 24">
