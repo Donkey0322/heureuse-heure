@@ -1,8 +1,8 @@
-import styled, { createGlobalStyle, keyframes } from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 
-import type { Rejected } from "@/types/protocol.ts";
 import type { ReactNode } from "react";
 
+import { navigate } from "@/app/lib/router.ts";
 import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
@@ -101,10 +101,82 @@ export const LargeText = createGlobalStyle`
   html { font-size: clamp(16px, min(1.4vw, 2.25vh), 48px); }
 `;
 
-type PageProps = { children: ReactNode; wide?: boolean };
+const Navigation = styled.nav<{ $beside: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.5rem 0 0.5rem;
+  a {
+    display: block;
+    transition: transform 0.16s;
+  }
+  a:hover {
+    transform: rotate(-7deg) scale(1.06);
+  }
+  img {
+    display: block;
+    width: max(44px, 2.8rem);
+  }
+  ${({ $beside }) =>
+    $beside &&
+    `
+    position: absolute;
+    inset: calc(clamp(1rem, 3vh, 3rem) - 0.5rem) 4vw auto;
+    z-index: 6;
+    margin: 0;
+  `}
+  @media (min-width: 75rem) {
+    position: absolute;
+    inset: 1rem 2vw auto;
+    z-index: 6;
+    margin: 0;
+    pointer-events: none;
+    > * {
+      pointer-events: auto;
+    }
+  }
+`;
 
-export const Page = ({ children, wide = false }: PageProps) => (
+type PageProps = {
+  children: ReactNode;
+  wide?: boolean;
+  action?: ReactNode;
+  /** Leaves out the way home and the action. */
+  bare?: boolean;
+  /** Puts the way home beside a short heading, also where space is scarce. */
+  beside?: boolean;
+};
+
+export const Page = ({
+  children,
+  wide = false,
+  action,
+  bare = false,
+  beside = false,
+}: PageProps) => (
   <Background>
+    {!bare && (
+      <Navigation $beside={beside}>
+        <a
+          href="/"
+          aria-label={text.backHome}
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            navigate("/");
+          }}
+        >
+          <img src="/favicon.svg" alt="" />
+        </a>
+        {action}
+      </Navigation>
+    )}
     <Content $wide={wide}>{children}</Content>
   </Background>
 );
@@ -147,14 +219,6 @@ export const Card = styled.section`
   }
 `;
 
-export const Columns = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1rem;
-  align-items: start;
-  margin-top: 1.5rem;
-`;
-
 export const Button = styled.button`
   min-height: 3rem;
   padding: 0.5rem 1.5rem;
@@ -186,6 +250,12 @@ export const Button = styled.button`
     box-shadow: none;
   }
 `;
+
+export const Arrow = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M4 12h16M13 5l7 7-7 7" />
+  </svg>
+);
 
 export const PlainButton = styled(Button)`
   width: 100%;
@@ -225,53 +295,3 @@ export const Field = styled.label`
     font-weight: 400;
   }
 `;
-
-const nudge = keyframes`
-  25%, 75% { transform: translateX(-3px); }
-  50% { transform: translateX(3px); }
-`;
-
-const Notice = styled.p`
-  padding: 0.75rem 1rem;
-  border-left: 4px solid #743cb5;
-  background: #f4e6ff;
-  border-radius: 0.5rem;
-  &[role="alert"] {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    text-align: left;
-    background: #ffe2ea;
-    border-color: #ad1d53;
-    animation: ${nudge} 0.28s ease-out;
-    &::before {
-      content: "!" / "";
-      text-align: center;
-      font-weight: 700;
-      color: white;
-      background: #ad1d53;
-      border-radius: 50%;
-      border: var(--edge);
-      flex: 0 0 1.55em;
-      line-height: 1.55;
-    }
-  }
-`;
-
-export const ErrorNotice = ({ children }: { children: ReactNode }) => (
-  <Notice role="alert">{children}</Notice>
-);
-
-export const StatusNotice = ({ children }: { children: ReactNode }) => (
-  <Notice role="status">{children}</Notice>
-);
-
-/** Explains why the server refused a command. Renders nothing without one. */
-export const RejectionNotice = ({
-  rejection,
-}: {
-  rejection: Rejected | null;
-}) =>
-  rejection && (
-    <ErrorNotice>{text.error(rejection.code, rejection.details)}</ErrorNotice>
-  );

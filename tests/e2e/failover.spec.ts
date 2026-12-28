@@ -29,7 +29,7 @@ test("a turn survives losing each server in turn", async ({
     await expect(score(page, "A")).toHaveText("2");
     await expect(page.getByText("Connection lost")).toBeHidden();
   }
-  await expect(an.getByText("2 guessed so far")).toBeVisible();
+  await expect(an.getByText("2 guessed")).toBeVisible();
   await host.reload();
   await expect(score(host, "A")).toHaveText("2");
 });

@@ -13,7 +13,7 @@ export async function openRoom(
   }
   await page.getByRole("button", { name: "Open room" }).click();
   await expect(
-    page.getByRole("heading", { name: "Waiting for players" })
+    page.getByRole("heading", { name: "Join the game!" })
   ).toBeVisible();
 }
 
@@ -29,10 +29,9 @@ export async function enterNickname(page: Page, nickname: string) {
   await expect(page.getByText("you are in")).toBeVisible();
 }
 
-/** The path that the QR code and the link under it lead to. */
+/** The path that the QR code leads to, from the PIN beside it. */
 export async function roomPath(host: Page) {
-  const link = await host.getByText(/\/r\/\d{6}$/).textContent();
-  return new URL(link!).pathname;
+  return `/r/${await host.getByText(/^\d{6}$/).textContent()}`;
 }
 
 export async function joinAll(
@@ -51,10 +50,18 @@ export async function joinAll(
   return phones;
 }
 
-/** Writes the name in this slot, or changes what was sent before. */
+/** Writes the name in this slot, which is the next empty one. */
 export async function submitName(phone: Page, number: number, name: string) {
   const field = phone.getByLabel(`Name ${number}`);
   await field.fill(name);
+  await field.press("Enter");
+}
+
+/** Changes a name that was sent before. */
+export async function changeName(phone: Page, from: string, to: string) {
+  await button(phone, from).click();
+  const field = phone.getByRole("dialog").getByRole("textbox");
+  await field.fill(to);
   await field.press("Enter");
 }
 
@@ -63,6 +70,31 @@ export const button = (page: Page, name: string) =>
 export const score = (page: Page, team: "A" | "B") =>
   page.getByRole("region", { name: `Score: Team ${team}` }).getByRole("status");
 export const secret = (phone: Page) => phone.getByLabel("Name to describe");
+
+/** Whether nobody has to scroll, once whatever comes in has landed. */
+export const expectToFit = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        "document.documentElement.scrollHeight <= window.innerHeight"
+      )
+    )
+    .toBe(true);
+
+/** The host confirms, because nobody can join a team after this. */
+export async function lockTeams(host: Page) {
+  await button(host, "Start with").click();
+  await button(host, "Lock teams").click();
+}
+
+/** The host confirms, because the names cannot change after this. */
+export async function startGame(host: Page) {
+  await button(host, "Start with").click();
+  await host
+    .getByRole("dialog")
+    .getByRole("button", { name: "Start with" })
+    .click();
+}
 
 /** Brings a host and four phones to the point where the first turn can begin. */
 export async function prepare(
@@ -74,11 +106,11 @@ export async function prepare(
   await openRoom(host, { "Seconds per turn": seconds });
   const names = ["安", "寶", "彩", "丁"];
   const phones = await joinAll(browser, await roomPath(host), names);
-  await button(host, "Lock teams").click();
+  await lockTeams(host);
   await Promise.all(
     phones.map((phone, index) => submitName(phone, 1, prompts[index]!))
   );
-  await button(host, "Start the game").click();
+  await startGame(host);
   // Guests alternate between the teams in the order they joined.
   const [an, bao, cai, ding] = phones as [Page, Page, Page, Page];
   return { an, bao, cai, ding };

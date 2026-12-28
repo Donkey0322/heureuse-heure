@@ -387,6 +387,7 @@ describe("three rounds", () => {
       round: 1,
       prompts: { total: 4, left: 4 },
       next: { round: 1, team: 0, performerId: "p2" },
+      follower: null,
     });
     record(2);
     record(0);
@@ -415,6 +416,17 @@ describe("three rounds", () => {
     expect(codeOf(() => game.guarded(player("p4"), "start"))).toBe(
       "WRONG_PHASE"
     );
+  });
+
+  it("tells who follows the running turn", () => {
+    const game = ready();
+    const followers: (string | null)[] = [];
+    for (let turn = 0; turn < 4; turn++) {
+      const { follower } = game.open().view(player("p1"));
+      followers.push(follower);
+      expect(game.timeOut().view().next!.performerId).toBe(follower);
+    }
+    expect(followers).toEqual(["p3", "p2", "p4", "p1"]);
   });
 
   it("plays only the names left in the round", () => {

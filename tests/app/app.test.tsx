@@ -10,5 +10,6 @@ it("lists every game and marks unfinished ones", () => {
   const html = renderToStaticMarkup(<App />);
   for (const game of catalog) expect(html).toContain(game.title);
   const unfinished = catalog.filter((game) => !game.available).length;
-  expect(html.split(text.home.comingSoon).length - 1).toBe(unfinished);
+  // On the card and in its preview.
+  expect(html.split(text.home.comingSoon).length - 1).toBe(unfinished * 2);
 });

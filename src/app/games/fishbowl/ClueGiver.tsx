@@ -1,64 +1,174 @@
-import { useLayoutEffect, useRef } from "react";
-import styled from "styled-components";
+import { useLayoutEffect, useRef, useState } from "react";
+import styled, { keyframes } from "styled-components";
 
 import type { Send } from "@/app/lib/useAction.ts";
 import type { TurnView, View } from "@/modules/games/fishbowl/view.ts";
 
+import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
-import {
-  Button,
-  Card,
-  PlainButton,
-  RejectionNotice,
-} from "@/app/components/ui.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { Clock } from "./Stage.tsx";
+import { Countdown, sideways, Top } from "./PhoneTurn.tsx";
+import { Sticker } from "./Sticker.tsx";
 import { useSecondsLeft } from "./useSecondsLeft.ts";
 
-/** The screens of the one player who gives the clues. */
+/** What the one player who gives the clues needs. */
 
-const Center = styled(Card)`
-  margin-top: 1rem;
-  text-align: center;
-`;
-
-const PlayCard = styled(Center)`
+/** Fills the screen exactly, so that no button is ever out of reach. */
+const Play = styled.section`
   display: grid;
-  grid-template-rows: auto minmax(9rem, 1fr) auto auto;
-  height: max(29rem, calc(100svh - 13.6rem));
-  padding: clamp(0.5rem, 1.3svh, 1rem) 1rem 0.5rem;
-  > div:nth-child(3) {
-    min-height: 10.5rem;
-    align-content: start;
-    button + button {
-      font-size: 1rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  max-width: 30rem;
+  /* What the padding of the page leaves. */
+  height: calc(100svh - clamp(1rem, 3vh, 3rem) - 1.5rem);
+  min-height: 24rem;
+  margin: 0 auto;
+  @media ${sideways} {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 14.5rem;
+    gap: 0.6rem 1.75rem;
+    max-width: 56rem;
+    min-height: 15rem;
+  }
+  /* A notice lies over the lower edge of the paper, and the name moves up. */
+  &:has([role="alert"]) ${() => Slip} {
+    padding-bottom: 3.4rem;
+    @media ${sideways} {
+      padding-bottom: 2.6rem;
     }
   }
-  > p:last-child {
-    margin: 0.35rem 0;
+`;
+
+const GiverTop = styled(Top)`
+  /* The name needs the height more. The rule was there before the start. */
+  @media (max-height: 37rem) {
+    && p {
+      display: none;
+    }
+  }
+`;
+
+const Desk = styled.div`
+  position: relative;
+  margin: 0.8rem 0.4rem 0.6rem;
+`;
+
+/** More paper below the one in play. */
+const Pile = styled.div`
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: var(--edge);
+    border-radius: 1.5rem;
+    background: #ffc4da;
+    rotate: 3deg;
+  }
+  &::after {
+    background: #c3f5e3;
+    rotate: -4deg;
+  }
+  @media ${sideways} {
+    &::before {
+      rotate: 1.6deg;
+    }
+    &::after {
+      rotate: -2.2deg;
+    }
+  }
+`;
+
+/** Small enough for the next name to be readable from the first moment. */
+const draw = keyframes`
+  from { transform: translateY(0.6rem) scale(0.95) rotate(3deg); }
+  60% { transform: scale(1.02) rotate(-0.6deg); }
+`;
+
+const Slip = styled.div`
+  position: absolute;
+  inset: 0;
+  /* Stays clear of the count, which hangs over a corner. */
+  padding: 3.1rem 0.3rem 0.4rem;
+  border: var(--edge);
+  border-radius: 1.5rem;
+  background: #fffdf6;
+  box-shadow: 0 0.35rem var(--ink);
+  rotate: -1.2deg;
+  animation: ${draw} 0.24s ease-out;
+  @media ${sideways} {
+    padding: 0.6rem 2.8rem 0.4rem;
+  }
+`;
+
+const flyAway = keyframes`
+  from { opacity: 1; transform: none; }
+  45% { opacity: 1; transform: translateY(-55%) rotate(-12deg) scale(0.6); }
+  to { opacity: 0; transform: translateY(-120%) rotate(-24deg) scale(0.4); }
+`;
+
+const Guessed = styled.div`
+  position: absolute;
+  z-index: 2;
+  inset: -1rem 22% auto 6%;
+  display: grid;
+  place-items: center;
+  height: 4.2rem;
+  padding: 0 1rem;
+  border: var(--edge);
+  border-radius: 1.25rem;
+  background: var(--mint);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: ${flyAway} 0.55s ease-in;
+`;
+
+const Count = styled(Sticker)`
+  top: -2.1rem;
+  right: -0.8rem;
+  strong {
+    font-size: 2.1rem;
+  }
+  small {
+    font-size: 0.8rem;
+  }
+  @media ${sideways} {
+    top: -1.4rem;
+    right: -1.4rem;
   }
 `;
 
 const Secret = styled.p`
   display: block;
+  height: 100%;
   align-content: safe center;
-  min-height: 0;
-  margin: 0.7rem 0;
+  text-align: center;
+  && {
+    margin: 0;
+  }
   /* Not padding: a word that runs into padding does not count as too wide. */
   border: 0.6rem solid transparent;
-  background: #fff8df;
-  border-radius: 1rem;
   font-size: 3.75rem;
   text-wrap: balance;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 `;
 
-const LARGEST = 68;
-const SMALLEST_WHOLE_WORDS = 24;
+const LARGEST = 100;
+/** From largest to smallest: a name in Chinese may break anywhere by itself. */
+const attempts = [
+  { smallest: 44, wordBreak: "keep-all", overflowWrap: "normal" },
+  { smallest: 24, wordBreak: "normal", overflowWrap: "normal" },
+  { smallest: 12, wordBreak: "normal", overflowWrap: "anywhere" },
+];
 
 // Measure rendered lines so Chinese names and wide Latin letters both fit.
 function NameCard({ name }: { name: string }) {
@@ -74,11 +184,11 @@ function NameCard({ name }: { name: string }) {
     };
     const fit = () => {
       // Shrink before splitting a word: "Voldemor-t" is hard to read at a glance.
-      card.style.overflowWrap = "normal";
-      let low = SMALLEST_WHOLE_WORDS;
-      if (!fits(low)) {
-        card.style.overflowWrap = "anywhere";
-        low = 12;
+      let low = LARGEST;
+      for (const { smallest, wordBreak, overflowWrap } of attempts) {
+        Object.assign(card.style, { wordBreak, overflowWrap });
+        low = smallest;
+        if (fits(low)) break;
       }
       let high = LARGEST;
       while (low < high) {
@@ -104,24 +214,105 @@ function NameCard({ name }: { name: string }) {
   );
 }
 
+/** Keeps the place of the second button, so that the first never moves. */
 const Actions = styled.div`
+  position: relative;
   display: grid;
+  grid-template-rows: auto 3.4rem;
   gap: 0.75rem;
+  @media ${sideways} {
+    grid-template-rows: minmax(0, 1fr) 3.4rem;
+    margin: 0.6rem 0;
+  }
+`;
+
+/** Moves no button while someone is about to tap it. */
+const OverPaper = styled.div`
+  position: absolute;
+  bottom: calc(100% + 1.2rem);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  > * {
+    margin-top: 0;
+  }
+  @media ${sideways} {
+    right: calc(100% + 2.2rem);
+    bottom: 0.4rem;
+    left: auto;
+    width: max-content;
+    > * {
+      max-width: none;
+    }
+  }
 `;
 
 const LargeButton = styled(Button)`
   width: 100%;
-  background: var(--mint);
   min-height: 5rem;
   font-size: 1.5rem;
 `;
 
+const GuessedButton = styled(LargeButton)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 5.8rem;
+  border-radius: 1.6rem;
+  background: var(--mint);
+  font-size: 2rem;
+  svg {
+    flex: none;
+    width: 2.6rem;
+  }
+  @media ${sideways} {
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    font-size: 1.8rem;
+    svg {
+      width: 3.4rem;
+    }
+  }
+`;
+
+const SecondButton = styled(PlainButton)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 1.2rem;
+  font-size: 1.15rem;
+  svg {
+    flex: none;
+    width: 1.5rem;
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const Icon = ({ path, width = 2.8 }: { path: string; width?: number }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={width}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d={path} />
+  </svg>
+);
+
 export function StartTurn({ version, send }: { version: number; send: Send }) {
   const { busy, done, rejection, run } = useAction(send);
   return (
-    <Center>
-      <h2>{text.play.yourTurn}</h2>
-      <p>{text.play.howToStart}</p>
+    <>
       <LargeButton
         disabled={busy || done}
         onClick={() =>
@@ -131,7 +322,7 @@ export function StartTurn({ version, send }: { version: number; send: Send }) {
         {text.play.start}
       </LargeButton>
       <RejectionNotice rejection={rejection} />
-    </Center>
+    </>
   );
 }
 
@@ -154,20 +345,25 @@ function PromptActions({
     void run({ type: `fishbowl.${type}`, turnId, promptId: prompt.id });
   return (
     <Actions>
-      <LargeButton disabled={busy || done} onClick={() => act("guess")}>
+      <GuessedButton disabled={busy || done} onClick={() => act("guess")}>
+        <Icon path="M4 13l5.5 5.5L20 6" width={4} />
         {text.play.guessed}
-      </LargeButton>
+      </GuessedButton>
       {canSkip && (
-        <PlainButton disabled={busy || done} onClick={() => act("skip")}>
-          {text.play.skip}
-        </PlainButton>
+        <SecondButton disabled={busy || done} onClick={() => act("skip")}>
+          <Icon path="M4 16C6 8 15 6 19 13M20 6v8h-8" />
+          <span>{text.play.skip}</span>
+        </SecondButton>
       )}
       {other && (
-        <PlainButton disabled={busy || done} onClick={() => act("switch")}>
-          {text.play.goBack(other.text)}
-        </PlainButton>
+        <SecondButton disabled={busy || done} onClick={() => act("switch")}>
+          <Icon path="M20 16C18 8 9 6 5 13M4 6v8h8" />
+          <span>{text.play.goBack(other.text)}</span>
+        </SecondButton>
       )}
-      <RejectionNotice rejection={rejection} />
+      <OverPaper>
+        <RejectionNotice rejection={rejection} />
+      </OverPaper>
     </Actions>
   );
 }
@@ -183,25 +379,56 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
   const seconds = useSecondsLeft(turn, serverNow);
   // The name disappears on time even if the server cannot be reached.
   const prompt = seconds > 0 ? secret.prompt : null;
+  const [seen, setSeen] = useState({
+    prompt: secret.prompt,
+    points: turn.points,
+  });
+  const [guessed, setGuessed] = useState<Prompt | null>(null);
+  if (seen.prompt.id !== secret.prompt.id || seen.points !== turn.points) {
+    setSeen({ prompt: secret.prompt, points: turn.points });
+    setGuessed(turn.points > seen.points ? seen.prompt : null);
+  }
+  const { name, rule } = text.rounds[turn.round]!;
+
   return (
-    <PlayCard aria-label={text.play.yourTurn}>
+    <Play aria-label={text.play.yourTurn}>
       <KeepAwake />
-      <Clock seconds={seconds} small />
-      {prompt ? (
-        <>
-          <NameCard name={prompt.text} />
-          <PromptActions
-            key={prompt.id}
-            turnId={turn.id}
-            prompt={prompt}
-            secret={secret}
-            send={send}
-          />
-        </>
-      ) : (
-        <Secret>{text.play.timeUp}</Secret>
+      <GiverTop>
+        <h1>{name}</h1>
+        <p>{rule}</p>
+        <Countdown turn={turn} seconds={seconds} />
+      </GiverTop>
+      <Desk>
+        <Pile />
+        <Slip key={prompt?.id}>
+          {prompt ? (
+            <NameCard name={prompt.text} />
+          ) : (
+            <Secret>{text.play.timeUp}</Secret>
+          )}
+        </Slip>
+        {prompt && guessed && (
+          <Guessed
+            key={guessed.id}
+            aria-hidden="true"
+            onAnimationEnd={() => setGuessed(null)}
+          >
+            {guessed.text}
+          </Guessed>
+        )}
+        <Count key={turn.points}>
+          <strong>{turn.points}</strong> <small>{text.play.soFar}</small>
+        </Count>
+      </Desk>
+      {prompt && (
+        <PromptActions
+          key={prompt.id}
+          turnId={turn.id}
+          prompt={prompt}
+          secret={secret}
+          send={send}
+        />
       )}
-      <p>{text.play.soFar(turn.points)}</p>
-    </PlayCard>
+    </Play>
   );
 }

@@ -42,7 +42,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(tidying(page)).toBeVisible();
     wake();
     await expect(
-      page.getByRole("heading", { name: "Waiting for players" })
+      page.getByRole("heading", { name: "Join the game!" })
     ).toBeVisible();
     await expect(tidying(page)).toBeHidden();
   });
@@ -90,8 +90,12 @@ test("someone can stop waiting for a sleeping server", async ({ page }) => {
   await page.clock.fastForward(3000);
   await expect(tidying(page)).toBeVisible();
   await expect(page.getByText("about a minute")).toBeVisible();
+  // The rules of each round pass by in the meantime.
+  await expect(page.getByText("Round 1 of 3")).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(page.getByText("Round 2 of 3")).toBeVisible();
   await expect(button(page, "Back to home")).toBeHidden();
-  await page.clock.fastForward(60_000);
+  await page.clock.fastForward(54_000);
   await expect(page.getByText("Almost there…")).toBeVisible();
   await button(page, "Back to home").click();
   await expect(tidying(page)).toBeHidden();

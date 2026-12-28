@@ -1,42 +1,21 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { TurnView } from "@/modules/games/fishbowl/view.ts";
-import type { ReactNode } from "react";
 
 import { ROUND_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
-import { Card, Title } from "@/app/components/ui.tsx";
+import { Title } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
-import { nicknameOf } from "./participants.ts";
+import { bounce } from "./bounce.ts";
 import { teamColors } from "./teams.ts";
-import { useSecondsLeft } from "./useSecondsLeft.ts";
+import { LAST_SECONDS, urgentColor } from "./useSecondsLeft.ts";
 
-/** What every screen in the room may show while a match is being played. */
-
-const bounce = keyframes`
-  0% { transform: scale(.65, 1.32) rotate(-9deg); }
-  28% { transform: scale(1.18, .83) rotate(5deg); }
-  62% { transform: scale(.94, 1.1); }
-  100% { transform: scale(1); }
-`;
+/** What the big screen shows in every part of a match. */
 
 const Heading = styled.header`
   text-align: center;
-  position: relative;
-  @media (min-width: 56rem) {
-    &::before {
-      content: "";
-      position: absolute;
-      left: 9%;
-      top: 8%;
-      width: 14%;
-      height: 90%;
-      background: url(/cheer.webp) center / contain no-repeat;
-      transform: rotate(-8deg);
-    }
-  }
   > div:first-child {
     display: inline-block;
     border: var(--edge);
@@ -50,6 +29,12 @@ const Heading = styled.header`
   }
   > div:last-child {
     font-size: 1rem;
+    @media (min-width: 75rem) {
+      /* Also without a last result, so that nothing moves as a turn starts. */
+      min-height: 1.4em;
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
   }
   /* Room to breathe on a phone, as far as its height allows. */
   @media (max-width: 48rem) {
@@ -61,200 +46,68 @@ const Heading = styled.header`
   }
 `;
 
-const Digits = styled.div<{ $urgent: boolean }>`
-  position: relative;
-  isolation: isolate;
-  /* The full width, so that the burst behind the digits is not squeezed. */
-  width: 100%;
+const Digits = styled.div<{ $color?: string }>`
   margin: 0.12em 0;
   font-size: var(--clock-size, min(6rem, 21vw));
-  color: ${({ $urgent }) => ($urgent ? "#ff689f" : "var(--ink)")};
+  color: ${({ $color }) => $color ?? "var(--ink)"};
   letter-spacing: 0.045em;
   white-space: nowrap;
-  &[data-wide="true"] {
-    font-size: min(10rem, 13vw, 22cqw);
-  }
-  -webkit-text-stroke: ${({ $urgent }) => ($urgent ? ".045em" : "0")} var(--ink);
+  -webkit-text-stroke: ${({ $color }) => ($color ? ".045em" : "0")} var(--ink);
   paint-order: stroke fill;
   text-shadow: 0 0.034em
-    ${({ $urgent }) => ($urgent ? "var(--ink)" : "var(--lilac)")};
+    ${({ $color }) => ($color ? "var(--ink)" : "var(--lilac)")};
   span {
     display: inline-block;
   }
-  &[data-last="true"] {
-    span {
-      animation: ${bounce} 0.44s ease-out;
-    }
-    &::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: -0.12em 0;
-      margin: auto;
-      max-width: 2em;
-      background: var(--lemon);
-      clip-path: polygon(
-        0 45%,
-        21% 35%,
-        12% 5%,
-        40% 16%,
-        53% 0,
-        63% 15%,
-        86% 3%,
-        80% 31%,
-        100% 39%,
-        84% 57%,
-        98% 85%,
-        69% 78%,
-        54% 100%,
-        39% 82%,
-        8% 96%,
-        19% 65%
-      );
-      animation: ${bounce} 0.5s ease-out;
-    }
+  &[data-last="true"] span {
+    animation: ${bounce} 0.44s ease-out;
   }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 `;
 
-const RoundBanner = styled.div`
-  background: var(--lemon);
-  border-radius: 1rem;
-  padding: 0.35rem;
-  animation: ${bounce} 0.6s ease-out;
-`;
-
-const URGENT_SECONDS = 10;
-
-type ClockProps = { seconds: number; small?: boolean };
-
-export const Clock = ({ seconds, small = false }: ClockProps) => (
+export const Clock = ({ seconds }: { seconds: number }) => (
   <Digits
-    data-wide={seconds >= 100}
-    data-last={seconds <= 5}
+    data-last={seconds <= LAST_SECONDS}
     role="timer"
     aria-label={text.play.secondsLeft}
-    $urgent={seconds <= URGENT_SECONDS}
-    style={small ? { fontSize: "3.5rem" } : undefined}
+    $color={urgentColor(seconds)}
   >
     <span key={seconds}>{seconds}</span>
   </Digits>
 );
 
-const Center = styled(Card)`
-  container-type: inline-size;
-  text-align: center;
+/** What the last turn earned, in one line. */
+function LastTurn({ turn }: { turn: TurnView }) {
+  return (
+    <>
+      <strong style={{ color: teamColors[turn.team] }}>
+        {text.result.earned(text.teamNames[turn.team]!, turn.points)}
+      </strong>
+      {turn.closeReason === "deadline" && <> · {text.result.deadline}</>}
+    </>
+  );
+}
 
-  & + & {
-    margin-top: 1rem;
-  }
+type HeadingProps = {
+  snapshot: Snapshot;
+  /** The rule is shown elsewhere, so the last result takes its place. */
+  ready?: boolean;
+};
 
-  p {
-    margin: 0.25rem 0;
-  }
-`;
-
-const Large = styled.p`
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-`;
-
-export function RoundHeading({ snapshot: { view } }: { snapshot: Snapshot }) {
+export function RoundHeading({
+  snapshot: { view },
+  ready = false,
+}: HeadingProps) {
   const round = text.rounds[view.round]!;
   return (
     <Heading>
       <div>{text.play.round(view.round + 1, ROUND_COUNT)}</div>
       <Title>{round.name}</Title>
-      <div>{round.rule}</div>
+      <div>
+        {ready ? view.turn && <LastTurn turn={view.turn} /> : round.rule}
+      </div>
     </Heading>
-  );
-}
-
-type Props = { snapshot: Snapshot; serverNow: () => number };
-
-function Countdown({ snapshot, serverNow, turn }: Props & { turn: TurnView }) {
-  const { me, view } = snapshot;
-  const seconds = useSecondsLeft(turn, serverNow);
-  const team = view.teams.findIndex((ids) => ids.includes(me.id));
-  const teamName = text.teamNames[turn.team]!;
-  return (
-    <Center>
-      <Large>
-        <span style={{ color: teamColors[turn.team] }}>
-          {nicknameOf(snapshot, turn.performerId)}
-        </span>{" "}
-        {text.play.givesClues}
-      </Large>
-      <Clock seconds={seconds} />
-      <p>
-        {seconds === 0
-          ? text.play.timeUp
-          : team === -1
-            ? text.play.guessing(teamName)
-            : team === turn.team
-              ? text.play.yourTeamGuesses
-              : text.play.otherTeamGuesses(teamName)}
-      </p>
-      <p>{text.play.left(view.prompts.left, view.prompts.total)}</p>
-    </Center>
-  );
-}
-
-/** What the turn that just ended earned. */
-export function TurnResult({ snapshot: { view } }: { snapshot: Snapshot }) {
-  const { turn } = view;
-  if (!turn) return null;
-  // Taking back a mistaken tap may have put a name into the bowl again.
-  const roundOver = view.round > turn.round;
-  return (
-    <Center>
-      {roundOver && (
-        <RoundBanner>
-          <Large>{text.result.roundOver(turn.round + 1)}</Large>
-        </RoundBanner>
-      )}
-      <Large style={{ color: teamColors[turn.team] }}>
-        {text.result.earned(text.teamNames[turn.team]!, turn.points)}
-      </Large>
-      {roundOver && <p>{text.result.empty}</p>}
-      {turn.closeReason === "deadline" && <p>{text.result.deadline}</p>}
-    </Center>
-  );
-}
-
-/** The turn in progress, or the last result and who is next. */
-export function Stage({
-  snapshot,
-  serverNow,
-  children,
-}: Props & { children?: ReactNode }) {
-  const { turn, next } = snapshot.view;
-  if (!next) {
-    return (
-      turn && (
-        <Countdown
-          key={turn.id}
-          snapshot={snapshot}
-          serverNow={serverNow}
-          turn={turn}
-        />
-      )
-    );
-  }
-  const name = nicknameOf(snapshot, next.performerId);
-  return (
-    <>
-      <TurnResult snapshot={snapshot} />
-      <Center>
-        <p>{text.play.nextTeam(text.teamNames[next.team]!)}</p>
-        <Large style={{ color: teamColors[next.team] }}>{name}</Large>
-        <p>{text.play.waitingForStart(name)}</p>
-        {children}
-      </Center>
-    </>
   );
 }

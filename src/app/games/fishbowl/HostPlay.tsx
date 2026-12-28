@@ -1,26 +1,43 @@
 import { useState } from "react";
+import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { ErrorCode } from "@/types/protocol.ts";
 
-import {
-  Button,
-  ErrorNotice,
-  PlainButton,
-  RejectionNotice,
-} from "@/app/components/ui.tsx";
+import { ErrorNotice, RejectionNotice } from "@/app/components/ErrorNotice.tsx";
+import { Popup } from "@/app/components/Popup.tsx";
+import { Names, Question } from "@/app/components/Question.tsx";
+import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { errorCodeOf } from "@/app/lib/api.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { FinalResult } from "./FinalResult.tsx";
-import { Choices, FixScore } from "./FixScore.tsx";
+import { FixScore } from "./FixScore.tsx";
+import { HostFinal } from "./HostFinal.tsx";
+import { HostReady } from "./HostReady.tsx";
+import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
-import { RoundHeading, Stage } from "./Stage.tsx";
-import { TeamBoard } from "./TeamBoard.tsx";
+import { RoundOver } from "./RoundOver.tsx";
+import { TeamIcon } from "./TeamIcon.tsx";
+import { teamFills, teamTints } from "./teams.ts";
 
-/** Folded away, because it is only needed when a clue giver is missing. */
+const Again = styled(Button)`
+  min-height: 3.6rem;
+  padding-inline: 2.4rem;
+  border-radius: 1.25rem;
+  font-size: 1.65rem;
+`;
+
+const Stand = styled(PlainButton)`
+  min-height: 44px;
+  padding: 0.25em 1em 0.3em;
+  border-radius: 0.6em;
+  font-size: 1.4em;
+  font-weight: 700;
+`;
+
+/** In a dialog, because it is only needed when a clue giver is missing. */
 function ReplaceClueGiver({
   snapshot,
   send,
@@ -31,31 +48,40 @@ function ReplaceClueGiver({
   const { next, teams, version } = snapshot.view;
   const { busy, rejection, run } = useAction(send);
   if (!next) return null;
+  const absent = nicknameOf(snapshot, next.performerId);
+  const others = teams[next.team]!.filter((id) => id !== next.performerId);
   return (
-    <details>
-      <summary>
-        {text.play.replace(nicknameOf(snapshot, next.performerId))}
-      </summary>
-      <p>{text.play.replaceHint}</p>
-      <Choices>
-        {teams[next.team]!.filter((id) => id !== next.performerId).map((id) => (
-          <PlainButton
-            key={id}
-            disabled={busy}
-            onClick={() =>
-              void run({
-                type: "fishbowl.substitute",
-                expectedVersion: version,
-                performerId: id,
-              })
-            }
-          >
-            {nicknameOf(snapshot, id)}
-          </PlainButton>
-        ))}
-      </Choices>
+    <Popup
+      label={text.play.replace(absent)}
+      title={text.play.replaceTitle}
+      width={48}
+      color={teamFills[next.team]!}
+      icon={<TeamIcon team={next.team} />}
+    >
+      <Question>
+        <p>{text.play.replaceHint(absent)}</p>
+        <Names $count={others.length}>
+          {others.map((id) => (
+            <li key={id}>
+              <Stand
+                style={{ background: teamTints[next.team] }}
+                disabled={busy}
+                onClick={() =>
+                  void run({
+                    type: "fishbowl.substitute",
+                    expectedVersion: version,
+                    performerId: id,
+                  })
+                }
+              >
+                {nicknameOf(snapshot, id)}
+              </Stand>
+            </li>
+          ))}
+        </Names>
+      </Question>
       <RejectionNotice rejection={rejection} />
-    </details>
+    </Popup>
   );
 }
 
@@ -77,11 +103,10 @@ function PlayAgain({ playAgain }: { playAgain: () => Promise<unknown> }) {
 
   return (
     <>
-      <Button disabled={busy} onClick={() => void start()}>
+      <Again disabled={busy} onClick={() => void start()}>
         {busy ? text.result.starting : text.result.again}
-      </Button>{" "}
-      <small>{text.result.againHint}</small>
-      {error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+      </Again>
+      {error && <ErrorNotice large {...text.error(error)} />}
     </>
   );
 }
@@ -95,11 +120,16 @@ type Props = {
 
 /** The scoreboard for the whole room. The game itself runs on the phones. */
 export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
-  const { guesses, phase, turn, version } = snapshot.view;
+  const { guesses, next, phase, round, turn, version } = snapshot.view;
+  const over = next && turn && round > turn.round ? turn : null;
+  // After a reload, nobody needs to see the end of the round again.
+  const [celebrated, setCelebrated] = useState(over?.id);
+
   const fixScore = turn && guesses && guesses.length > 0 && (
     <FixScore
       key={turn.id}
       turnId={turn.id}
+      team={turn.team}
       guesses={guesses}
       finished={phase === "FINISHED"}
       send={send}
@@ -107,23 +137,39 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
   );
   if (phase === "FINISHED") {
     return (
-      <>
-        <FinalResult snapshot={snapshot}>
-          <PlayAgain playAgain={playAgain} />
-        </FinalResult>
+      <HostFinal
+        snapshot={snapshot}
+        playAgain={<PlayAgain playAgain={playAgain} />}
+        fixScore={fixScore}
+      />
+    );
+  }
+  if (over && over.id !== celebrated) {
+    return (
+      <RoundOver
+        key={over.id}
+        view={snapshot.view}
+        round={over.round}
+        onDone={() => setCelebrated(over.id)}
+      />
+    );
+  }
+  if (next) {
+    return (
+      <HostReady snapshot={snapshot} next={next}>
+        <ReplaceClueGiver key={version} snapshot={snapshot} send={send} />
         {fixScore}
-      </>
+      </HostReady>
     );
   }
   return (
-    <>
-      <RoundHeading snapshot={snapshot} />
-      <TeamBoard snapshot={snapshot}>
-        <Stage snapshot={snapshot} serverNow={serverNow}>
-          <ReplaceClueGiver key={version} snapshot={snapshot} send={send} />
-        </Stage>
-      </TeamBoard>
-      {fixScore}
-    </>
+    turn && (
+      <HostTurn
+        key={turn.id}
+        snapshot={snapshot}
+        turn={turn}
+        serverNow={serverNow}
+      />
+    )
   );
 }

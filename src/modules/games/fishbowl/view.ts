@@ -47,6 +47,8 @@ export type View = {
   turn: TurnView | null;
   /** Who gives clues next. Present between turns. */
   next: { round: number; team: number; performerId: string } | null;
+  /** Who gives clues after the running turn, unless that turn ends the game. */
+  follower: string | null;
   /** Present for the clue giver during their turn only. */
   secret: ClueGiverView | null;
   /** The guesses of the latest turn, for the host to correct between turns. */
@@ -118,6 +120,7 @@ export function view(state: State, viewer: Actor): View {
         }
       : null,
     next: state.phase === "WAITING" ? nextTurn(state) : null,
+    follower: active ? (nextTurn(state)?.performerId ?? null) : null,
     // By ID alone, so no host or shared screen can ever receive it.
     secret:
       active && turn?.performerId === viewer.id

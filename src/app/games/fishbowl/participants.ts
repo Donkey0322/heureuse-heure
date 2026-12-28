@@ -8,3 +8,7 @@ export const guestsOf = ({ participants }: Snapshot) =>
 
 export const nicknameOf = ({ participants }: Snapshot, id: string) =>
   participants.find((participant) => participant.id === id)?.nickname ?? "";
+
+/** The teams in first place. More than one means a tie. */
+export const winnersOf = ({ view }: Snapshot) =>
+  (view.ranks ?? []).flatMap((rank, team) => (rank === 1 ? [team] : []));

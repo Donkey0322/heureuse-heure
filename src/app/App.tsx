@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
-import { Curtain, Problem } from "./components/Scenes.tsx";
+import { Curtain } from "./components/Scenes.tsx";
+import { PageNotFound } from "./components/WrongPlace.tsx";
 import { usePath } from "./lib/router.ts";
 import { wakeServer } from "./lib/server.ts";
 import { GuestRoom } from "./pages/GuestRoom.tsx";
@@ -12,7 +13,14 @@ export default function App() {
   const path = usePath();
   useEffect(() => {
     // The first curtain would close before its pictures could load.
-    for (const picture of ["/scenes.webp", "/sweep.svg", "/tidying-up.webp"]) {
+    for (const picture of [
+      "/scenes.webp",
+      "/sweep.svg",
+      "/tidying-up.webp",
+      "/swimming-fish.webp",
+      "/rule-icons.webp",
+      "/team-icons.webp",
+    ]) {
       new Image().src = picture;
     }
   }, []);
@@ -37,5 +45,5 @@ function Route({ path }: { path: string }) {
   if (page === "r" && argument)
     return <GuestRoom key={argument} pin={argument} />;
 
-  return <Problem />;
+  return <PageNotFound />;
 }

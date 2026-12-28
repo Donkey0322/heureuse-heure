@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+
+### Features
+
+- give the teams, the crown and errors a face ([33e91a1](https://github.com/Donkey0322/heureuse-heure/commit/33e91a1ab26f86afa2f1000b809897c384175f18))
+- explain the rules with friendlier pictures ([16af99c](https://github.com/Donkey0322/heureuse-heure/commit/16af99cc1d3f6dbb6f1d71b5a3332d8a02088da3))
+- let the new room page grow with the screen ([6f04c9a](https://github.com/Donkey0322/heureuse-heure/commit/6f04c9adc1242bd6c308a040e8304e3d5c88c7fd))
+- fit phones held sideways and tidy the small signs ([ee13195](https://github.com/Donkey0322/heureuse-heure/commit/ee131952badb473663950e4a7e8c1036eb0505bd))
+- say what went wrong and what to do in every error ([13e1955](https://github.com/Donkey0322/heureuse-heure/commit/13e19556e4c2534be681adda2febdae2be784edb))
+- teach the rounds while the server wakes up ([5ffbd54](https://github.com/Donkey0322/heureuse-heure/commit/5ffbd54cab63b7842a0e854ea357515490bfc39b))
+- explain each game in pictures and enlarge the game settings ([4371f45](https://github.com/Donkey0322/heureuse-heure/commit/4371f45f3dbc98bb199c5f07d1ee6baebfeec2d9))
+- show the host who is meant in every dialog ([c32ca3c](https://github.com/Donkey0322/heureuse-heure/commit/c32ca3c9db10fd42260cebe51eabbbebc99cc85e))
+- show the way on when someone ends up in the wrong place ([f5da68d](https://github.com/Donkey0322/heureuse-heure/commit/f5da68df141e4031b623aae74bf04df626559432))
+- say goodbye when a room closes and stay calm when the connection drops ([eaf0d4b](https://github.com/Donkey0322/heureuse-heure/commit/eaf0d4b57e8961a392185eafa09487c9e877c31b))
+- write names on a paper that drops into the bowl ([f075d2e](https://github.com/Donkey0322/heureuse-heure/commit/f075d2e33afdd99070d9b784815c2dc33a34fdd5))
+- welcome players on their phone and show the rules at a glance ([36f71be](https://github.com/Donkey0322/heureuse-heure/commit/36f71be22c8a9f5317e85286f69f0d4609934b35))
+- tell each player how the match ended for them ([786333b](https://github.com/Donkey0322/heureuse-heure/commit/786333bc86447bea6e2aaf4ce19e0a220caaa9dd))
+- put the winners on a stage at the end of a match ([b56f4b3](https://github.com/Donkey0322/heureuse-heure/commit/b56f4b3b405fadb795e55014191c6e2a52a14f93))
+- tell each waiting player at a glance what to do now ([a289e2b](https://github.com/Donkey0322/heureuse-heure/commit/a289e2baccda63374ad9266d21ccf12794d03c12))
+- let the whole room watch a fish swim the turn away ([832a7c2](https://github.com/Donkey0322/heureuse-heure/commit/832a7c23e22dee0371c6ed355b8f12bc2c57a21f))
+- draw names from a pile of paper and time the turn with a fish ([90a66ee](https://github.com/Donkey0322/heureuse-heure/commit/90a66ee22cbe71b2fff47ff6feaa41eb5f47a1fe))
+- show players their name on a small TV as they join ([324a5e1](https://github.com/Donkey0322/heureuse-heure/commit/324a5e1206ad6d97f41959c89f3c84cea9112398))
+- let the room watch the bowl fill up with names ([b87b5ab](https://github.com/Donkey0322/heureuse-heure/commit/b87b5abee3b62231ba73495a55a2c1cd1eabb78c))
+- redesign the lobby on the big screen ([2c12abc](https://github.com/Donkey0322/heureuse-heure/commit/2c12abc56c8086ed2200bd6cb03c49400f1321c9))
+- celebrate the end of a round and show who is next ([fb13997](https://github.com/Donkey0322/heureuse-heure/commit/fb13997c1f717448bec56f6739f45d471c836f1a))
+- let the cards jump in on the setup page ([691875b](https://github.com/Donkey0322/heureuse-heure/commit/691875bd478dbdb9150d05186cc8a3d1836d5f8c))
+- redesign the page that sets up a room ([298d7a6](https://github.com/Donkey0322/heureuse-heure/commit/298d7a6c7d6f4c755eeaad048762cd6d6e7220b7))
+- redesign the home page and put the way home on every page ([6fb036f](https://github.com/Donkey0322/heureuse-heure/commit/6fb036fe52b143d947b742aff8fda69921b2379c))
+
 ## 1.0.0 (2026-12-28)
 
 ### Features

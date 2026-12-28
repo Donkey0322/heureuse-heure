@@ -45,6 +45,9 @@ export function tokenForNewRoom(): string {
   write(NEW_HOST_KEY, token);
   return token;
 }
+/** Whether this could be the PIN of a room, open or not. */
+export const isPin = (pin: string) => /^\d{6}$/.test(pin);
+
 export const readHost = (pin: string) => read<HostSession>(hostKey(pin));
 export const readLatestHost = () => read<string>(LATEST_HOST_KEY);
 export function saveHost(pin: string, session: HostSession) {

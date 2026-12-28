@@ -12,10 +12,14 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 1 : 3,
   use: {
-    baseURL: `http://localhost:${WEB_PORT}`,
+    // On plain localhost, a warning covers the QR code.
+    baseURL: `http://play.localhost:${WEB_PORT}`,
     channel: "chrome",
     locale: "en-US",
-    trace: "retain-on-failure",
+    // Without pictures: filming pages that never stand still, on several phones
+    // at once, takes longer than the tests themselves.
+    trace: { mode: "retain-on-failure", screenshots: false },
+    screenshot: "only-on-failure",
     // Everything is local, so waiting longer only delays a failure.
     actionTimeout: 8_000,
   },
@@ -33,7 +37,12 @@ export default defineConfig({
     {
       command: "node --import tsx tests/e2e/server.ts",
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { PORT: String(API_PORT), CONTROL_PORT: String(CONTROL_PORT) },
+      env: {
+        PORT: String(API_PORT),
+        CONTROL_PORT: String(CONTROL_PORT),
+        // All tests share one address, and together open more than usual.
+        ROOMS_PER_MINUTE: "1000",
+      },
       gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
     },
     {

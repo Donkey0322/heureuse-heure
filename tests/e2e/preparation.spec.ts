@@ -4,10 +4,14 @@ import type { Page } from "@playwright/test";
 
 import {
   button,
+  changeName,
+  expectToFit,
   joinAll,
+  lockTeams,
   openPhone,
   openRoom,
   roomPath,
+  startGame,
   submitName as submit,
 } from "./helpers.ts";
 
@@ -26,13 +30,23 @@ test("four guests form teams and write names", async ({
 
   await expect(team(host, "Team A")).toHaveText(["安", "彩"]);
   await button(host, "彩").click();
-  const start = button(host, "Lock teams and collect names");
+  const start = button(host, "Start");
   await expect(start).toBeDisabled();
   await button(host, "寶").click();
   await host.reload();
   await expect(team(host, "Team A")).toHaveText(["安", "寶"]);
   await expect(team(host, "Team B")).toHaveText(["丁", "彩"]);
+  // Starting asks first, and those who are late can still get in.
   await start.click();
+  await expect(host.getByRole("dialog").getByRole("listitem")).toHaveText([
+    "安",
+    "寶",
+    "丁",
+    "彩",
+  ]);
+  await button(host, "Wait for more").click();
+  await expect(start).toHaveText("Start with 4 players");
+  await lockTeams(host);
 
   await expect(an.getByText("Team A · with 寶")).toBeVisible();
   await expect(cai.getByText("Team B · with 丁")).toBeVisible();
@@ -41,39 +55,65 @@ test("four guests form teams and write names", async ({
   await late.goto(path);
   await late.getByLabel("Your nickname").fill("戊");
   await button(late, "Join").click();
-  await expect(late.getByText("You are watching this game")).toBeVisible();
+  await expect(
+    late.getByRole("heading", { name: "You are watching" })
+  ).toBeVisible();
+  await expect(
+    late.getByText("0 of 4 players have written names")
+  ).toBeVisible();
+  await expectToFit(late);
 
   await submit(an, 1, "哆啦A夢");
-  await expect(an.getByText("1 sent · up to 2")).toBeVisible();
+  await expect(an.getByRole("heading", { name: "Another one?" })).toBeVisible();
+  await expect(an.getByText("2 of 2")).toBeVisible();
+  await expect(an.getByLabel("Name 2")).toHaveValue("");
+  await expectToFit(an);
   await submit(bao, 1, "哆啦a夢");
   await expect(bao.getByRole("alert")).toHaveText(
-    "Someone already wrote this name. Try another one."
+    "Someone already wrote this Try another name"
   );
+  await bao.getByLabel("Name 1").fill("皮卡丘");
+  await expect(bao.getByRole("alert")).toBeHidden();
   await submit(bao, 1, "皮卡丘");
-  await expect(host.getByText("丁: nothing yet")).toBeVisible();
-  await expect(host.getByText("寶: 1 sent")).toBeVisible();
+  const progress = (name: string) =>
+    host.getByRole("listitem").filter({ hasText: name }).getByRole("img");
+  await expect(progress("丁")).toHaveAccessibleName("0 of 2 sent");
+  await expect(progress("寶")).toHaveAccessibleName("1 of 2 sent");
   await submit(cai, 1, "哈利波特");
 
   // Changing a name keeps its slot, and survives a reload.
-  await submit(an, 1, "大雄");
-  await expect(button(an, "Update")).toBeHidden();
+  await changeName(an, "哆啦A夢", "大雄");
+  await expect(an.getByRole("dialog")).toBeHidden();
   await an.reload();
-  await expect(an.getByLabel("Name 1")).toHaveValue("大雄");
+  await expect(button(an, "大雄")).toBeVisible();
+  await expect(button(an, "哆啦A夢")).toBeHidden();
 
-  const begin = button(host, "Start the game");
-  await expect(host.getByText("You need at least 4 names")).toBeVisible();
-  await expect(begin).toBeDisabled();
+  await expect(host.getByText("1 more name to start")).toBeVisible();
+  await expect(start).toBeDisabled();
+  await expect(
+    late.getByText("3 of 4 players have written names")
+  ).toBeVisible();
   await submit(ding, 1, "安");
   await expect(host.getByText("4 names in the bowl")).toBeVisible();
   for (const name of ["大雄", "皮卡丘", "哈利波特"]) {
     await expect(host.getByText(name)).toBeHidden();
   }
-  await begin.click();
+  // Starting asks first, and shows who has yet to send something.
+  await start.click();
+  await expect(host.getByText("Nothing in the bowl yet from")).toBeHidden();
+  await button(host, "Wait for more").click();
+  await submit(ding, 2, "小叮噹");
+  await expect(ding.getByRole("heading", { name: "All done!" })).toBeVisible();
+  await expect(start).toHaveText("Start with 5 names");
+  await startGame(host);
   for (const phone of [...phones, late]) {
-    await expect(phone.getByText("Round 1 of 3")).toBeVisible();
+    await expect(
+      phone.getByRole("heading", { name: "Describe it" })
+    ).toBeVisible();
   }
   await expect(button(an, "Start the clock")).toBeVisible();
-  await expect(bao.getByText("Team A is next")).toBeVisible();
+  await expect(bao.getByText("Get ready to guess!")).toBeVisible();
+  await expect(cai.getByText("Team A is next")).toBeVisible();
 });
 
 test("a higher maximum opens more slots without losing a draft", async ({
@@ -83,7 +123,7 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await openRoom(host, { "Names per person": "2" });
   const phones = await joinAll(browser, await roomPath(host), names);
   const an = phones[0]!;
-  await button(host, "Lock teams").click();
+  await lockTeams(host);
 
   // Only the next empty slot is offered.
   await expect(an.getByLabel("Name 1")).toBeVisible();
@@ -91,24 +131,37 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await submit(an, 1, "大雄");
   await an.getByLabel("Name 2").fill("胖虎");
 
-  await host.getByText("Game settings").click();
+  await button(host, "Game settings").click();
   await host.getByLabel("Names per person").fill("3");
   await button(host, "Save settings").click();
-  await expect(an.getByText("up to 3")).toBeVisible();
+  await expect(an.getByText("2 of 3")).toBeVisible();
   await expect(an.getByLabel("Name 2")).toHaveValue("胖虎");
+  // A pasted line break is only a space, and never ends up in the name.
+  await an.getByLabel("Name 2").fill("胖虎\n技安");
+  await expect(an.getByLabel("Name 2")).toHaveValue("胖虎 技安");
   await submit(an, 2, "胖虎");
   await expect(an.getByLabel("Name 3")).toBeVisible();
 
   await host.getByLabel("Names per person").fill("1");
   await button(host, "Save settings").click();
   await expect(host.getByRole("alert")).toHaveText(
-    "Someone already sent 2 names, so the maximum cannot be lower than that."
+    "Someone already sent 2 names Choose 2 or more"
   );
+  // Closing the settings without saving keeps the game from starting.
+  await host.keyboard.press("Escape");
+  await expect(host.getByText("not saved yet")).toBeVisible();
+  await expect(button(host, "Start")).toBeInViewport({ ratio: 1 });
+  await button(host, "Game settings").click();
   await host.getByLabel("Names per person").fill("2");
   await button(host, "Save settings").click();
   await expect(an.getByLabel("Name 3")).toBeHidden();
 
+  await button(an, "大雄").click();
   await an.getByLabel("Name 1").fill("字".repeat(41));
-  await expect(an.getByRole("alert")).toContainText("at most 40 characters");
-  await expect(button(an, "Update")).toBeDisabled();
+  await expect(an.getByRole("alert")).toContainText("At most 40 characters");
+  await expect(button(an, "Change it")).toBeDisabled();
+  // Closing the dialog leaves the name as it was.
+  await button(an, "Close").click();
+  await button(an, "大雄").click();
+  await expect(an.getByLabel("Name 1")).toHaveValue("大雄");
 });
