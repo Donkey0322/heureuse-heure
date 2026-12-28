@@ -9,7 +9,7 @@ import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
 import { Screen, Tools } from "./HostScreen.tsx";
-import { nicknameOf } from "./participants.ts";
+import { nicknameOf, widthOf } from "./participants.ts";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";
@@ -157,15 +157,6 @@ const pictures = [
   [oneWord, again],
   [noWords, noSounds],
 ];
-
-/** Roughly how many times its font size a name is wide. */
-const widthOf = (name: string) =>
-  Array.from(name).reduce(
-    (sum, letter) =>
-      sum +
-      (/[ -~À-ɏ]/.test(letter) ? (/[A-Zmw@%]/.test(letter) ? 0.85 : 0.6) : 1.1),
-    0
-  );
 
 type Props = {
   snapshot: Snapshot;

@@ -8,28 +8,14 @@ import type { ReactNode } from "react";
 import { MIN_TEAM_SIZE, TEAM_COUNT } from "@/modules/games/fishbowl/limits.ts";
 
 import { Popup } from "@/app/components/Popup.tsx";
-import {
-  Button,
-  PlainButton,
-  RejectionNotice,
-  StatusNotice,
-  Title,
-} from "@/app/components/ui.tsx";
+import { Button, PlainButton, RejectionNotice } from "@/app/components/ui.tsx";
 import { readTeams, saveTeams } from "@/app/lib/session.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
-import { bounce } from "./bounce.ts";
-import { Screen, Tools } from "./HostScreen.tsx";
+import { Answers, Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
-import { Team } from "./TeamBoard.tsx";
 import { placeGuests, switchTeam, teamFills, teamIcons } from "./teams.ts";
-
-const Heading = styled(Title)`
-  font-size: clamp(2.2rem, 8vw, 4.4rem);
-  line-height: 1.1;
-  animation: ${bounce} 0.5s ease-out;
-`;
 
 const Cards = styled.div`
   display: grid;
@@ -64,32 +50,13 @@ const layouts = [
 ] as const;
 type Layout = (typeof layouts)[number];
 
-const Squad = styled(Team)<{ $layout: Layout }>`
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.8rem;
-  h2 {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35em;
-    border-radius: 0;
-    font-size: clamp(1.1rem, 9cqw, 1.75rem);
-    small {
-      padding: 0 0.6em;
-      border: var(--edge);
-      border-radius: 1em;
-      background: #fffdf6;
-      font-size: 0.78em;
-    }
-  }
-  ul {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: 0.65rem;
-    margin: 0;
-    padding: 0.5rem 0.2rem 0.3rem;
+const Members = styled(Squad)<{ $layout: Layout }>`
+  small {
+    padding: 0 0.6em;
+    border: var(--edge);
+    border-radius: 1em;
+    background: #fffdf6;
+    font-size: 0.78em;
   }
   li {
     white-space: normal;
@@ -109,12 +76,6 @@ const Squad = styled(Team)<{ $layout: Layout }>`
     animation: ${land} 5s ease-out;
   }
   @media (min-width: 60rem) {
-    ul {
-      grid-template-columns: repeat(
-        ${({ $layout }) => $layout.columns},
-        minmax(0, 1fr)
-      );
-    }
     button {
       min-height: max(44px, ${({ $layout }) => $layout.height});
       font-size: ${({ $layout }) => $layout.size};
@@ -134,29 +95,6 @@ const Mascot = styled.div<{ $team: number }>`
     center / 200% auto no-repeat;
   @media (max-width: 60rem) {
     display: none;
-  }
-`;
-
-const LobbyTools = styled(Tools)`
-  @media (min-width: 60rem) {
-    justify-content: flex-start;
-    > div {
-      margin-left: auto;
-    }
-  }
-`;
-
-const Answers = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.9rem;
-  margin-top: 1.5rem;
-  button {
-    width: auto;
-    min-height: 3rem;
-    padding-inline: 1.4rem;
-    font-weight: 700;
   }
 `;
 
@@ -203,11 +141,12 @@ export function HostLobby({
       <Cards>
         {joinCard}
         {teams.map((team, index) => (
-          <Squad
+          <Members
             key={text.teamNames[index]}
             aria-label={text.teamNames[index]}
             $color={teamFills[index]!}
             $playing={false}
+            $columns={layout.columns}
             $layout={layout}
           >
             <h2>
@@ -229,20 +168,21 @@ export function HostLobby({
               ))}
             </ul>
             {layout.columns === 1 && <Mascot $team={index} />}
-          </Squad>
+          </Members>
         ))}
       </Cards>
-      {unsaved && <StatusNotice>{text.settings.unsaved}</StatusNotice>}
-      <LobbyTools>
+      <StepTools>
         <span>{text.play.forHost}</span>
         {settings}
-        <span>
+        <span role="status">
           {text.lobby.joined(ids.length)} ·{" "}
-          {enough
-            ? text.lobby.howToSwitch
-            : wanted > 0
-              ? text.lobby.wanted(wanted)
-              : text.lobby.teamTooSmall(MIN_TEAM_SIZE)}
+          {unsaved
+            ? text.settings.unsaved
+            : enough
+              ? text.lobby.howToSwitch
+              : wanted > 0
+                ? text.lobby.wanted(wanted)
+                : text.lobby.teamTooSmall(MIN_TEAM_SIZE)}
         </span>
         <div>
           <Popup
@@ -272,7 +212,7 @@ export function HostLobby({
             <RejectionNotice rejection={rejection} />
           </Popup>
         </div>
-      </LobbyTools>
+      </StepTools>
     </Screen>
   );
 }

@@ -128,8 +128,7 @@ export const text = {
     },
     save: "Save settings",
     saved: "Saved.",
-    unsaved:
-      "You changed the settings but have not saved them. Save them first.",
+    unsaved: "The new settings are not saved yet",
   },
 
   teamNames: ["Team A", "Team B"],
@@ -178,13 +177,19 @@ export const text = {
 
   collecting: {
     title: "Write your names",
-    total: (n: number) => `${count(n, "name")} in the bowl`,
-    sent: (n: number) => (n === 0 ? "nothing yet" : `${n} sent`),
-    enough: "There are enough names to play.",
-    missing: (n: number) =>
-      `${n} ${n === 1 ? "person has" : "people have"} not sent any. You can wait for them.`,
-    notEnough: (needed: number) =>
-      `You need at least ${count(needed, "name")}. Ask everyone to send more.`,
+    onPhone: (maximum: number) => `On your phone · up to ${maximum} each`,
+    inBowl: (n: number) => `${n === 1 ? "name" : "names"} in the bowl`,
+    nothing: "nothing yet",
+    sent: (n: number, maximum: number) => `${n} of ${maximum} sent`,
+    wanted: (n: number) => `${count(n, "more name")} to start`,
+    missing: (names: string[]) =>
+      names.length === 1
+        ? `${names[0]} has not sent any yet`
+        : `${names.length} people have not sent any yet`,
+    start: "Start",
+    startWith: (n: number) => `Start with ${count(n, "name")}`,
+    everyoneDone: "Is everyone done?",
+    without: (names: string) => `Nothing yet from ${names}.`,
     lock: "Start the game",
     lockHint: "Names and settings cannot change after this.",
     teammates: (names: string) => `with ${names}`,

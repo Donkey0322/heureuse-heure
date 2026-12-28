@@ -1,43 +1,13 @@
 import { useState } from "react";
-import styled from "styled-components";
 
 import type { Snapshot } from "./participants.ts";
 import type { Send } from "@/app/lib/useAction.ts";
 import type { ReactNode } from "react";
 
-import { Friends, Title } from "@/app/components/ui.tsx";
-import { text } from "@/app/text.ts";
-
+import { HostCollecting } from "./HostCollecting.tsx";
 import { HostLobby } from "./HostLobby.tsx";
 import { HostPlay } from "./HostPlay.tsx";
-import { CollectingCard, SettingsPopup } from "./HostSetup.tsx";
-
-const Toolbar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-`;
-
-const Invite = styled(Friends)`
-  width: fit-content;
-  margin: auto;
-  --friend-size: min(12vw, 7rem);
-  &::before {
-    right: 97%;
-  }
-  &::after {
-    left: 97%;
-  }
-  @media (max-width: 52em) {
-    &::before,
-    &::after {
-      display: none;
-    }
-  }
-`;
+import { SettingsPopup } from "./SettingsPopup.tsx";
 
 type Props = {
   snapshot: Snapshot;
@@ -84,16 +54,13 @@ export function HostView({
   }
   if (view.phase === "COLLECTING") {
     return (
-      <>
-        <Invite>
-          <Title>{text.collecting.title}</Title>
-        </Invite>
-        <Toolbar>
-          <p>{text.join.room(snapshot.pin)}</p>
-          {settings}
-        </Toolbar>
-        <CollectingCard snapshot={snapshot} send={send} unsaved={unsaved} />
-      </>
+      <HostCollecting
+        key={matchId}
+        snapshot={snapshot}
+        send={send}
+        unsaved={unsaved}
+        settings={settings}
+      />
     );
   }
   return (

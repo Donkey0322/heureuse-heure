@@ -9,6 +9,7 @@ import {
   openPhone,
   openRoom,
   roomPath,
+  startGame,
   submitName as submit,
 } from "./helpers.ts";
 
@@ -55,8 +56,10 @@ test("four guests form teams and write names", async ({
     "Someone already wrote this name. Try another one."
   );
   await submit(bao, 1, "皮卡丘");
-  await expect(host.getByText("丁: nothing yet")).toBeVisible();
-  await expect(host.getByText("寶: 1 sent")).toBeVisible();
+  const progress = (name: string) =>
+    host.getByRole("listitem").filter({ hasText: name }).getByRole("img");
+  await expect(progress("丁")).toHaveAccessibleName("0 of 2 sent");
+  await expect(progress("寶")).toHaveAccessibleName("1 of 2 sent");
   await submit(cai, 1, "哈利波特");
 
   // Changing a name keeps its slot, and survives a reload.
@@ -65,15 +68,20 @@ test("four guests form teams and write names", async ({
   await an.reload();
   await expect(an.getByLabel("Name 1")).toHaveValue("大雄");
 
-  const begin = button(host, "Start the game");
-  await expect(host.getByText("You need at least 4 names")).toBeVisible();
-  await expect(begin).toBeDisabled();
+  await expect(host.getByText("1 more name to start")).toBeVisible();
+  await expect(start).toBeDisabled();
   await submit(ding, 1, "安");
   await expect(host.getByText("4 names in the bowl")).toBeVisible();
   for (const name of ["大雄", "皮卡丘", "哈利波特"]) {
     await expect(host.getByText(name)).toBeHidden();
   }
-  await begin.click();
+  // Starting asks first, and shows who has yet to send something.
+  await start.click();
+  await expect(host.getByText("Nothing yet from")).toBeHidden();
+  await button(host, "Wait for more").click();
+  await submit(ding, 2, "小叮噹");
+  await expect(start).toHaveText("Start with 5 names");
+  await startGame(host);
   for (const phone of [...phones, late]) {
     await expect(phone.getByText("Round 1 of 3")).toBeVisible();
   }
@@ -109,6 +117,11 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await expect(host.getByRole("alert")).toHaveText(
     "Someone already sent 2 names, so the maximum cannot be lower than that."
   );
+  // Closing the settings without saving keeps the game from starting.
+  await host.keyboard.press("Escape");
+  await expect(host.getByText("not saved yet")).toBeVisible();
+  await expect(button(host, "Start")).toBeInViewport({ ratio: 1 });
+  await button(host, "Game settings").click();
   await host.getByLabel("Names per person").fill("2");
   await button(host, "Save settings").click();
   await expect(an.getByLabel("Name 3")).toBeHidden();

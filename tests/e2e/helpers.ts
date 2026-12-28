@@ -69,6 +69,12 @@ export async function lockTeams(host: Page) {
   await button(host, "Lock teams").click();
 }
 
+/** The host confirms, because the names cannot change after this. */
+export async function startGame(host: Page) {
+  await button(host, "Start with").click();
+  await button(host, "Start the game").click();
+}
+
 /** Brings a host and four phones to the point where the first turn can begin. */
 export async function prepare(
   host: Page,
@@ -83,7 +89,7 @@ export async function prepare(
   await Promise.all(
     phones.map((phone, index) => submitName(phone, 1, prompts[index]!))
   );
-  await button(host, "Start the game").click();
+  await startGame(host);
   // Guests alternate between the teams in the order they joined.
   const [an, bao, cai, ding] = phones as [Page, Page, Page, Page];
   return { an, bao, cai, ding };

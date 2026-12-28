@@ -1,5 +1,10 @@
 import styled from "styled-components";
 
+import { Title } from "@/app/components/ui.tsx";
+
+import { bounce } from "./bounce.ts";
+import { Team } from "./TeamBoard.tsx";
+
 /** Fills the screen, so that the host's tools stay at its lower edge. */
 export const Screen = styled.div`
   display: flex;
@@ -23,5 +28,65 @@ export const Tools = styled.div`
     color: #76596e;
     font-size: 1rem;
     font-weight: 600;
+  }
+`;
+
+export const Heading = styled(Title)`
+  font-size: clamp(2.2rem, 8vw, 4.4rem);
+  line-height: 1.1;
+  animation: ${bounce} 0.5s ease-out;
+`;
+
+/** The tools, with the step that goes on at the right. */
+export const StepTools = styled(Tools)`
+  @media (min-width: 60rem) {
+    justify-content: flex-start;
+    > div {
+      margin-left: auto;
+    }
+  }
+`;
+
+/** The ways out of a question, side by side. */
+export const Answers = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+  button {
+    width: auto;
+    min-height: 3rem;
+    padding-inline: 1.4rem;
+    font-weight: 700;
+  }
+`;
+
+/** A team as a tall card, with its members in columns. */
+export const Squad = styled(Team)<{ $columns: number }>`
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.8rem;
+  h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    border-radius: 0;
+    font-size: clamp(1.1rem, 9cqw, 1.75rem);
+  }
+  ul {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0.5rem 0.2rem 0.3rem;
+    @media (min-width: 60rem) {
+      grid-template-columns: repeat(
+        ${({ $columns }) => $columns},
+        minmax(0, 1fr)
+      );
+    }
   }
 `;
