@@ -1,28 +1,43 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
-import { enterNickname, openPhone, openRoom } from "./helpers.ts";
 
-/** Reads the code from the pixels on screen, as a phone's camera would. */
-async function scanQrCode(page: Page): Promise<string> {
-  const image = PNG.sync.read(
-    await page.getByRole("img", { name: /QR code/ }).screenshot()
-  );
-  const code = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
-  return code!.data;
+import type { Page } from "@playwright/test";
+
+import { enterNickname, openPhone, openRoom, roomPath } from "./helpers.ts";
+
+/**
+ * Reads the code from the pixels on screen, as a phone's camera would, and
+ * keeps looking until the curtain has opened.
+ */
+async function scanQrCode(page: Page) {
+  let found = "";
+  await expect(async () => {
+    const image = PNG.sync.read(
+      await page.getByRole("img", { name: /QR code/ }).screenshot()
+    );
+    const code = jsQR(
+      new Uint8ClampedArray(image.data),
+      image.width,
+      image.height
+    );
+    expect(code).not.toBeNull();
+    found = code!.data;
+  }).toPass({ timeout: 8_000 });
+  return found;
 }
 
 test("guests join by QR code and by PIN, and survive a reload", async ({
   page: host,
   browser,
 }) => {
-  await openRoom(host, { "Prompts per person": "3" });
+  await openRoom(host, { "Names per person": "3" });
 
   const scanned = await openPhone(browser);
   const link = await scanQrCode(host);
   await scanned.goto(link);
   await enterNickname(scanned, "小明");
-  await expect(scanned.getByText("Up to 3 prompts per person")).toBeVisible();
+  await expect(scanned.getByText("writes up to 3 names")).toBeVisible();
   await expect(host.getByText("1 joined")).toBeVisible();
 
   const typed = await openPhone(browser);
@@ -34,10 +49,11 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   await expect(host.getByRole("listitem")).toHaveText(["小明", "小華"]);
 
   // The host changes a setting while everyone watches.
+  await host.getByText("Game settings").click();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
   await expect(host.getByText("Saved.")).toBeVisible();
-  await expect(scanned.getByText("60 seconds per turn")).toBeVisible();
+  await expect(scanned.getByText("in 60 seconds")).toBeVisible();
 
   await Promise.all([host.reload(), scanned.reload()]);
   await expect(host.getByText("2 joined")).toBeVisible();
@@ -63,7 +79,9 @@ test("a lost answer does not create a second guest or room", async ({
   await loseFirstAnswer(host, "**/api/rooms");
   await host.goto("/new/fishbowl");
   await host.getByRole("button", { name: "Open room" }).click();
-  await expect(host.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(host.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await host.getByRole("button", { name: "Open room" }).click();
   await expect(host.getByText("0 joined")).toBeVisible();
 
@@ -72,7 +90,9 @@ test("a lost answer does not create a second guest or room", async ({
   await guest.goto(await scanQrCode(host));
   await guest.getByLabel("Your nickname").fill("小明");
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(guest.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await expect(host.getByText("1 joined")).toBeVisible();
   await enterNickname(guest, "小明");
   await expect(guest.getByText("1 joined")).toBeVisible();
@@ -82,7 +102,9 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
   page,
 }) => {
   await page.goto("/new/chess");
-  await expect(page.getByRole("alert")).toHaveText("This game does not exist or is not ready yet.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "This game does not exist or is not ready yet."
+  );
 
   await page.goto("/new/fishbowl");
   await page.getByLabel("Seconds per turn").fill("5");
@@ -95,4 +117,214 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
 
   await page.goto("/r/abc");
   await expect(page.getByRole("alert")).toContainText("There is no such room");
+});
+
+test("the home page checks the code before asking for a nickname", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
+  const guest = await openPhone(browser);
+  await guest.goto("/");
+  const tryCode = async (code: string) => {
+    await guest.getByLabel("Room code").fill(code);
+    await guest.getByRole("button", { name: "Join room" }).click();
+  };
+
+  await tryCode(pin === "000000" ? "111111" : "000000");
+  await expect(guest.getByRole("alert")).toContainText("There is no such room");
+  await expect(guest).toHaveURL("/");
+
+  // A lost connection must not look like a wrong code.
+  await guest.route("**/api/rooms/find", (route) => route.abort(), {
+    times: 1,
+  });
+  await tryCode(pin);
+  await expect(guest.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
+
+  await tryCode(pin);
+  await expect(guest).toHaveURL(path);
+  await enterNickname(guest, "小明");
+});
+
+test("an old link says so at once, and the code can be fixed there", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
+  const guest = await openPhone(browser);
+  await guest.goto(pin === "000000" ? "/r/111111" : "/r/000000");
+  await expect(guest.getByRole("alert")).toContainText("Room not found");
+  await guest.getByLabel("Room code").fill(pin);
+  await guest.getByLabel("Your nickname").fill("Amy");
+  await guest.getByRole("button", { name: "Try again" }).click();
+  await expect(guest).toHaveURL(path);
+  await expect(guest.getByText("Waiting for the host")).toBeVisible();
+  await expect(host.getByText("Amy")).toBeVisible();
+});
+
+test("a room that closes meanwhile does not cost the nickname", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const guest = await openPhone(browser);
+  const checked = guest.waitForResponse("**/api/rooms/find");
+  await guest.goto(await roomPath(host));
+  await checked;
+  await guest.getByLabel("Your nickname").fill("Amy");
+
+  await host.getByText("Menu").click();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Yes, close it" }).click();
+  await expect(host.getByLabel("Room code")).toBeVisible();
+
+  await guest.getByRole("button", { name: "Join" }).click();
+  await expect(guest.getByRole("alert")).toContainText("Room not found");
+  await expect(guest.getByLabel("Your nickname")).toHaveValue("Amy");
+});
+
+test("unknown paths lead back home with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/missing");
+  await expect(
+    page.getByRole("heading", { name: "Page not found" })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.getByLabel("Room code")).toBeVisible();
+});
+
+test("a short network loss covers nothing, and a long one loses nothing", async ({
+  page: host,
+}) => {
+  await openRoom(host);
+  const room = host.getByRole("heading", { name: "Waiting for players" });
+  const picture = host.getByRole("heading", { name: "Connection lost" });
+  await host.getByText("Game settings").click();
+  await host.getByLabel("Names per person").fill("3");
+
+  await host.context().setOffline(true);
+  await expect(host.getByText("Connection lost. Reconnecting…")).toBeVisible();
+  await expect(room).toBeVisible();
+  await expect(picture).toBeVisible();
+  await expect(room).toBeHidden();
+
+  await host.context().setOffline(false);
+  await expect(room).toBeVisible({ timeout: 15_000 });
+  await expect(picture).toBeHidden();
+  await expect(host.getByLabel("Names per person")).toHaveValue("3");
+});
+
+test("someone can leave a room that never connects", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const guest = await openPhone(browser);
+  await guest.clock.install();
+  let silent = false;
+  await guest.routeWebSocket(/socket\.io/, (socket) => {
+    if (!silent) socket.connectToServer();
+  });
+  await guest.goto(path);
+  await enterNickname(guest, "小明");
+  const home = guest.getByRole("button", { name: "Back to home" });
+  await home.click();
+  silent = true;
+
+  // First behind the curtain, then on the page of a link.
+  for (const enter of [
+    () => guest.getByRole("button", { name: "Return to room" }).click(),
+    () => guest.goto(path),
+  ]) {
+    await enter();
+    await expect(guest.getByText("Connecting…")).toBeVisible();
+    await expect(home).toBeHidden();
+    await guest.clock.fastForward(10_000);
+    await home.click();
+    await expect(guest.getByLabel("Room code")).toBeVisible();
+    await expect(guest).toHaveURL("/");
+  }
+});
+
+test("one browser hosts several rooms, each at its own address", async ({
+  page: host,
+  context,
+  browser,
+}) => {
+  await openRoom(host);
+  const first = new URL(host.url()).pathname;
+  expect(first).toBe((await roomPath(host)).replace("/r/", "/host/"));
+
+  // A room that fails to open must not cost the host the one they have.
+  const other = await context.newPage();
+  await other.goto("/new/fishbowl");
+  await other.route("**/api/rooms", (route) => route.abort(), { times: 1 });
+  await other.getByRole("button", { name: "Open room" }).click();
+  await expect(other.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
+  await other.goto("/host");
+  await expect(other).toHaveURL(first);
+
+  await openRoom(other);
+  const second = new URL(other.url()).pathname;
+  expect(second).not.toBe(first);
+  for (const [page, path] of [
+    [host, first],
+    [other, second],
+  ] as const) {
+    await page.reload();
+    await expect(page.getByText(path.replace("/host/", "/r/"))).toBeVisible();
+  }
+  await host.goto("/host");
+  await expect(host).toHaveURL(second);
+
+  // The PIN is on the TV for everyone, so it must not be enough to take over.
+  const guest = await openPhone(browser);
+  await guest.goto(second);
+  await expect(guest.getByRole("alert")).toContainText(
+    "Only the browser that opened"
+  );
+});
+
+test("host and guest can go home and return, until the host closes the room", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const pin = path.split("/").at(-1)!;
+  const guest = await openPhone(browser);
+  await guest.goto(path);
+  await enterNickname(guest, "小明");
+
+  await host.getByText("Menu").click();
+  for (const page of [host, guest]) {
+    await page.getByRole("button", { name: "Back to home" }).click();
+    await page.getByRole("button", { name: `Return to room ${pin}` }).click();
+  }
+  await expect(host.getByText("1 joined")).toBeVisible();
+  await expect(guest.getByText("you are in")).toBeVisible();
+
+  await host.getByText("Menu").click();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Keep it open" }).click();
+  await expect(guest.getByText("you are in")).toBeVisible();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Yes, close it" }).click();
+
+  await expect(guest.getByRole("alert")).toContainText("This room has closed.");
+  await guest.getByRole("button", { name: "Back to home" }).click();
+  for (const page of [host, guest]) {
+    await expect(page.getByLabel("Room code")).toBeVisible();
+    await expect(page.getByText("Return to room")).toBeHidden();
+  }
 });

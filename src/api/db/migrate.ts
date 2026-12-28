@@ -1,5 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
-import { createDatabase, type Database, transaction } from "./database.ts";
+
+import type { Database } from "./database.ts";
+
+import { createDatabase, transaction } from "./database.ts";
 
 const directory = new URL("./migrations/", import.meta.url);
 
@@ -37,7 +40,9 @@ if (import.meta.main) {
   const database = createDatabase(url);
   try {
     const applied = await migrate(database);
-    console.log(applied.length ? `Applied ${applied.join(", ")}` : "Up to date");
+    console.log(
+      applied.length ? `Applied ${applied.join(", ")}` : "Up to date"
+    );
   } finally {
     await database.pool.end();
   }

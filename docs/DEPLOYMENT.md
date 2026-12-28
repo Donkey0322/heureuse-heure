@@ -2,15 +2,15 @@
 
 Releases follow the same order as the [portfolio](https://github.com/Donkey0322/Donkey0322/blob/main/portfolio/docs/deployment.md).
 
-| | Staging | Live |
-|---|---|---|
-| Branch | `main` | `production` |
-| Website on Vercel | `staging.heureuse.donkeylee.com` | `heureuse.donkeylee.com` |
-| API on Render | `api.staging.heureuse.donkeylee.com` | `api.heureuse.donkeylee.com` |
-| Render settings | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
-| Monthly cost | $0 | About $6, or $13 for events |
+|                   | Staging                                      | Live                                               |
+| ----------------- | -------------------------------------------- | -------------------------------------------------- |
+| Branch            | `main`                                       | `production`                                       |
+| Website on Vercel | `staging.heureuse.donkeylee.com`             | `heureuse.donkeylee.com`                           |
+| API on Render     | `api.staging.heureuse.donkeylee.com`         | `api.heureuse.donkeylee.com`                       |
+| Render settings   | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
+| Monthly cost      | $0                                           | About $6, or $13 for events                        |
 
-Each side has its own database. Nothing has been deployed yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+Each side has its own database. Staging has been online since 2026-12-27. The live website and API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
 ## Release
 
@@ -26,6 +26,10 @@ The first release is 1.0.0. After that a fix raises the last number, a feature t
 
 - **Prepare release failed, or `main` has newer commits:** run it again. It replaces the release that has not shipped, including any newer commits.
 - **The live site is broken:** roll back in Vercel and Render, then ship a fix through `main`. Database migrations are not rolled back, so the previous version must still work with the new tables.
+- **A Render deployment timed out:** the previous version keeps running. Read the end of its log:
+  - Without the line `Running 'node --import tsx src/api/main.ts'`, Render never started the server. Choose **Manual Deploy** to try again. This happened once, on 2026-12-27.
+  - After `Connecting to the database`, the log says why each attempt failed. The server gives up after five attempts, about a minute.
+  - After `Updating the tables`, a migration is still running or waits for a lock.
 - **Publish release failed after a successful deployment:** rerun it. It never tags a version twice.
 
 ## One-time setup
@@ -50,12 +54,13 @@ Keep this order. The version on `main` before Fishbowl bundles every local photo
 
 1. In Vercel, import the repository with these variables:
 
-   | Name | Environment | Value |
-   |---|---|---|
-   | `VITE_API_URL` | Preview | `https://api.staging.heureuse.donkeylee.com` |
-   | `VITE_API_URL` | Production | `https://api.heureuse.donkeylee.com` |
+   | Name           | Environment | Value                                        |
+   | -------------- | ----------- | -------------------------------------------- |
+   | `VITE_API_URL` | Preview     | `https://api.staging.heureuse.donkeylee.com` |
+   | `VITE_API_URL` | Production  | `https://api.heureuse.donkeylee.com`         |
 
-   The first build fails on purpose, because it tries to publish `main` as the live site.
+   Deploy once and let it fail. Vercel treats a project's [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) as the live site, whatever its branch, and the build refuses to publish `main` there. Later pushes to `main` go to staging.
+
 2. In **Settings > Environments > Production > Branch Tracking**, choose `production`.
 3. In **Settings > Domains**, add `heureuse.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows.
 4. Keep **Enable access to System Environment Variables** on. The build and the release checks use them.
@@ -73,7 +78,7 @@ Staging is enough for playtests. Stop here until you want a live site.
 
 ### 5. Live site
 
-The database costs money from this step on.
+The database costs money from this step on. Render should show a total of $6.30 per month before you deploy. If it shows $10.50, `diskSizeGB` is missing on `production`, and a disk cannot be made smaller later.
 
 1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
 2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.
@@ -81,18 +86,18 @@ The database costs money from this step on.
 
 ## Variables
 
-| Where | Name | Meaning |
-|---|---|---|
-| Vercel | `VITE_API_URL` | Address of the API, built into the website. |
-| Render | `DATABASE_URL` | Set by the Blueprint. |
-| Render | `CLIENT_ORIGIN` | Addresses of the website, separated by commas. |
-| Render | `CLIENT_IP_HEADER` | Header that holds the client's address. See below. |
-| Render | `REDIS_URL` | Only needed for more than one API instance. |
-| GitHub | `RELEASE_TOKEN` | Optional secret. A token for this repository with write access to contents, pull requests and workflows. Add it only if GitHub refuses the release branch or the PR. |
+| Where  | Name               | Meaning                                                                                                                                                              |
+| ------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel | `VITE_API_URL`     | Address of the API, built into the website.                                                                                                                          |
+| Render | `DATABASE_URL`     | Set by the Blueprint.                                                                                                                                                |
+| Render | `CLIENT_ORIGIN`    | Addresses of the website, separated by commas.                                                                                                                       |
+| Render | `CLIENT_IP_HEADER` | Header that holds the client's address. See below.                                                                                                                   |
+| Render | `REDIS_URL`        | Only needed for more than one API instance.                                                                                                                          |
+| GitHub | `RELEASE_TOKEN`    | Optional secret. A token for this repository with write access to contents, pull requests and workflows. Add it only if GitHub refuses the release branch or the PR. |
 
 ### Client addresses
 
-The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. Two things can go wrong:
+The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. On staging, Cloudflare refused requests that forged it, and other forged headers had no effect. If that changes:
 
 - **`--limits` reports that wrong PINs were let through.** Clients can forge the header. Change `CLIENT_IP_HEADER`.
 - **The phone on mobile data is refused too.** Everyone shares one address, so the header is missing. Change `CLIENT_IP_HEADER`.
@@ -114,9 +119,16 @@ Checked on 2026-12-25 and 2026-12-26 on macOS, with the install, build and start
 - With the production website and the API on different origins, seven browser tests passed in Chrome.
 - `check:deployment` passed. It also reported a forgeable address header, a website built for another API and a website missing from `CLIENT_ORIGIN`.
 
-Not checked, because it needs the hosted services:
+Checked on 2026-12-27 on the hosted services:
 
-- The workflows on GitHub, and the browser tests on its slower Linux machines.
-- Whether Render sends `CF-Connecting-IP` and replaces forged values.
-- Whether `npx` can fetch the pinned pnpm version in both build environments.
-- Waking a sleeping server, response times from Taiwan and real phones.
+- The Verify workflow passed on GitHub.
+- Render built and started the staging API from its Blueprint. A room opened, a guest joined and live updates arrived.
+- Forged addresses did not evade the limit on wrong PINs.
+- Vercel deploys `main` to the staging website. In Chrome, a host and four simulated players played a round there, fixed a score, left and returned, and closed the room.
+- Commands took about 250 ms from the development computer.
+
+Not checked yet:
+
+- The Prepare release and Publish release workflows on GitHub.
+- That guests on different networks have separate limits.
+- Waking a sleeping server, response times on mobile networks and real phones.

@@ -11,7 +11,8 @@ services:
     autoDeployTrigger: commit
     # Uses the pnpm version pinned in package.json, whatever Render provides.
     buildCommand: npx --yes "$(node -p 'require("./package.json").packageManager')" install --prod --frozen-lockfile
-    startCommand: node src/api/main.ts
+    # tsx resolves the "@/" paths, which Node.js does not know.
+    startCommand: node --import tsx src/api/main.ts
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
@@ -30,6 +31,8 @@ databases:
     region: singapore
     # Paid. Render allows one free database, and staging uses it.
     plan: 0.1c-256mb
+    # Render defaults to 15 GB, billed per GB. It can grow but never shrink.
+    diskSizeGB: 1
     postgresMajorVersion: "17"
     # Reachable from Render's private network only.
     ipAllowList: []

@@ -18,11 +18,54 @@ const databaseClock: Clock = async (client) => {
   return rows[0]!.ms;
 };
 
+/** Without a limit, a silent database would keep the server waiting forever. */
+const CONNECT_TIMEOUT_MS = 10_000;
+
 export function createDatabase(
   connectionString: string,
-  clock: Clock = databaseClock
+  clock: Clock = databaseClock,
+  connectionTimeoutMillis = CONNECT_TIMEOUT_MS
 ): Database {
-  return { pool: new pg.Pool({ connectionString, max: 20 }), clock };
+  const pool = new pg.Pool({
+    connectionString,
+    max: 20,
+    connectionTimeoutMillis,
+  });
+  // The database closes connections when it restarts. Without these listeners
+  // that would stop the server. The pool replaces a lost connection, and a
+  // query that was using it fails by itself.
+  pool.on("connect", (client) => client.on("error", () => undefined));
+  pool.on("error", (error) =>
+    console.error("Lost a database connection:", error.message)
+  );
+  return { pool, clock };
+}
+
+/**
+ * Resolves once the database answers. It may start later than the server, so
+ * one failure is no reason to stop.
+ */
+export async function waitForDatabase(
+  { pool }: Database,
+  { attempts = 5, pauseMs = 3000 } = {}
+) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await pool.query("SELECT 1");
+      return;
+    } catch (error) {
+      const { message, code } = error as Error & { code?: string };
+      console.error(
+        `No answer from the database (attempt ${attempt} of ${attempts}):`,
+        // A refused connection has only a code.
+        message || code
+      );
+      if (attempt === attempts) {
+        throw new Error("Gave up waiting for the database.", { cause: error });
+      }
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    }
+  }
 }
 
 export async function transaction<T>(

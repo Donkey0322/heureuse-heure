@@ -1,58 +1,45 @@
 import type { Settings } from "./commands.ts";
-import type { Part } from "./limits.ts";
 
 export type Phase =
   | "LOBBY"
   | "COLLECTING"
-  | "READY"
-  | "TURN_READY"
+  /** Between turns, until the next clue giver starts the clock. */
+  | "WAITING"
   | "ACTIVE"
-  | "REVIEW"
   | "FINISHED";
 
 export type Submission = {
   contributorId: string;
   slot: number;
   revision: number;
-  place: string;
-  action: string;
+  text: string;
 };
 
-export type Scene = {
-  id: string;
-  place: string;
-  placeContributorId: string;
-  action: string;
-  actionContributorId: string;
-};
+export type Prompt = { id: string; text: string };
 
-export type Credit = {
-  /** When the host accepted it during play. Null if granted during review. */
-  acceptedAt: number | null;
-  revoked: boolean;
-};
-
-export type Correction = {
-  part: Part;
-  credited: boolean;
-  reason: string;
+export type Guess = {
+  promptId: string;
   at: number;
+  /** False once the clue giver took back a mistaken tap. */
+  counted: boolean;
 };
 
 export type Turn = {
   id: string;
+  round: number;
   team: number;
   performerId: string;
-  sceneId: string;
-  sceneRevision: number;
-  retiredSceneIds: string[];
-  ready: boolean;
-  openedAt: number | null;
-  deadlineAt: number | null;
+  openedAt: number;
+  deadlineAt: number;
   closedAt: number | null;
-  closeReason: "complete" | "deadline" | "host" | null;
-  credits: Record<Part, Credit | null>;
-  corrections: Correction[];
+  closeReason: "deadline" | "empty" | null;
+  /** Names still to be guessed. See `shownPrompts` for the one on screen. */
+  queue: string[];
+  /** The one name set aside. It must be guessed before the next skip. */
+  skipped: string | null;
+  /** Whether the clue giver went back to the skipped name. */
+  returned: boolean;
+  guesses: Guess[];
 };
 
 export type State = {
@@ -61,11 +48,10 @@ export type State = {
   settings: Settings;
   teams: string[][];
   submissions: Submission[];
-  scenes: Scene[];
-  /** Planned turns, fixed when the pool locks. */
-  schedule: { team: number; performerId: string; sceneId: string }[];
-  /** One reserved scene per team. Null once used. */
-  spares: (string | null)[];
-  /** Turns created so far. The last one is current. */
+  /** The names in the bowl, fixed when the game starts. */
+  prompts: Prompt[];
+  /** Turns started so far. */
   turns: Turn[];
+  /** Replaces the next clue giver, for example because they are away. */
+  substituteId: string | null;
 };

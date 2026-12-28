@@ -1,11 +1,11 @@
 {
-  "id": "fishbowl-five-v1",
-  "source": "Written for this repository. Contains no photos, names or guest submissions.",
+  "id": "fishbowl-five-v2",
+  "source": "Characters from old tales, chosen for this repository. Contains no photos, private names or guest submissions.",
   "submissions": [
-    { "contributorId": "p1", "place": "夜市", "action": "練瑜伽" },
-    { "contributorId": "p2", "place": "圖書館", "action": "吃火鍋" },
-    { "contributorId": "p3", "place": "捷運車廂", "action": "打太極拳" },
-    { "contributorId": "p4", "place": "游泳池", "action": "包水餃" },
-    { "contributorId": "p5", "place": "山頂", "action": "燙衣服" }
+    { "contributorId": "p1", "text": "福爾摩斯" },
+    { "contributorId": "p2", "text": "孫悟空" },
+    { "contributorId": "p3", "text": "灰姑娘" },
+    { "contributorId": "p4", "text": "小飛俠" },
+    { "contributorId": "p5", "text": "白雪公主" }
   ]
 }

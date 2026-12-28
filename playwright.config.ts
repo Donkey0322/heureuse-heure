@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node tests/e2e/server.ts",
+      command: "node --import tsx tests/e2e/server.ts",
       url: `http://localhost:${API_PORT}/api/health`,
       env: { PORT: String(API_PORT), CONTROL_PORT: String(CONTROL_PORT) },
       gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },

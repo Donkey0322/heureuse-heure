@@ -1,5 +1,5 @@
-import type { View } from "../../../modules/games/fishbowl/view.ts";
-import type { RoomSnapshot } from "../../../types/room.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
+import type { RoomSnapshot } from "@/types/room.ts";
 
 export type Snapshot = RoomSnapshot<View>;
 

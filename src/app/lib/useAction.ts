@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { CommandResult, Rejected } from "../../types/protocol.ts";
+
 import type { Command } from "./useRoom.ts";
+import type { CommandResult, Rejected } from "@/types/protocol.ts";
 
 export type Send = (command: Command) => Promise<CommandResult | null>;
 

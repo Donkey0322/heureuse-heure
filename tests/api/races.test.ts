@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import {
   codes,
   createTestDatabase,
@@ -16,56 +17,54 @@ const prepared = async () => (await Room.open(test.database)).prepare();
 const RACES = 25;
 
 describe("races", () => {
-  it("credits a part once when two host tabs tap together", async () => {
+  it("counts a name once when two taps arrive together", async () => {
     await Promise.all(
       Array.from({ length: RACES }, async () => {
         const room = await prepared();
-        const { turnId } = await room.startTurn();
-        const fields = { turnId, sceneRevision: 1, part: "place" };
+        const { performer } = await room.startTurn();
+        const shown = await room.shown(performer);
         const results = await Promise.all([
-          room.send(room.host, "credit", fields),
-          room.send(room.host, "credit", fields),
+          room.send(performer, "guess", shown),
+          room.send(performer, "guess", shown),
         ]);
-        expect(codes(results)).toEqual(["ALREADY_CREDITED", "accepted"]);
+        expect(codes(results)).toEqual(["STALE_PROMPT", "accepted"]);
         expect((await room.view()).scores).toEqual([1, 0]);
         await expectReplayMatches(room);
       })
     );
   });
 
-  it("resolves a pass against a credit in either order", async () => {
+  it("resolves a skip against a guess in either order", async () => {
     const outcomes = await Promise.all(
       Array.from({ length: RACES }, async (_, index) => {
         const room = await prepared();
-        const { turnId, performer } = await room.startTurn();
-        const scene = { turnId, sceneRevision: 1 };
-        const pass = () => room.send(performer, "pass", scene);
-        const credit = () =>
-          room.send(room.host, "credit", { ...scene, part: "place" });
+        const { performer } = await room.startTurn();
+        const shown = await room.shown(performer);
+        const skip = () => room.send(performer, "skip", shown);
+        const guess = () => room.send(performer, "guess", shown);
         const results = await Promise.all(
-          index % 2 ? [pass(), credit()] : [credit(), pass()]
+          index % 2 ? [skip(), guess()] : [guess(), skip()]
         );
-        const view = await room.view();
-        const passed = view.passesLeft[0] === 0;
-        expect(codes(results)).toEqual(
-          passed ? ["STALE_SCENE", "accepted"] : ["PASS_UNAVAILABLE", "accepted"]
-        );
-        expect(view.scores).toEqual([passed ? 0 : 1, 0]);
-        expect(view.turns[0]!.sceneRevision).toBe(passed ? 2 : 1);
+        expect(codes(results)).toEqual(["STALE_PROMPT", "accepted"]);
+        const { scores, prompts } = await room.view();
+        const skipped = scores[0] === 0;
+        expect(prompts.left).toBe(skipped ? 4 : 3);
+        expect((await room.shown(performer)).promptId).not.toBe(shown.promptId);
         await expectReplayMatches(room);
-        return passed;
+        return skipped;
       })
     );
     expect(new Set(outcomes)).toEqual(new Set([true, false]));
   });
 
-  it("starts one turn when advance is tapped twice", async () => {
+  it("starts one turn when the clue giver taps twice", async () => {
     const room = await prepared();
-    const { version } = room;
-    const advance = () =>
-      room.send(room.host, "advance", { expectedVersion: version });
-    const results = await room.whileLocked(() => [advance(), advance()]);
+    const { next, version } = await room.view();
+    const performer = room.tokens.get(next!.performerId)!;
+    const start = () =>
+      room.send(performer, "start", { expectedVersion: version });
+    const results = await room.whileLocked(() => [start(), start()]);
     expect(codes(results)).toEqual(["STALE_VERSION", "accepted"]);
-    expect((await room.view()).turns).toHaveLength(1);
+    expect((await room.view()).turn!.id).toBe("turn-1");
   });
 });

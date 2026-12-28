@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { placeGuests, switchTeam } from "../../src/app/games/fishbowl/teams";
+
+import { placeGuests, switchTeam } from "@/app/games/fishbowl/teams";
 
 it("adds each newcomer to the smaller team", () => {
   expect(placeGuests([], ["1", "2", "3", "4", "5"])).toEqual([

@@ -1,6 +1,6 @@
+import type { CommandResult } from "@/types/protocol.ts";
+import type { ClientEvents, ServerEvents } from "@/types/realtime.ts";
 import type { Socket } from "socket.io-client";
-import type { CommandResult } from "../../types/protocol.ts";
-import type { ClientEvents, ServerEvents } from "../../types/realtime.ts";
 
 export type RoomSocket = Socket<ServerEvents, ClientEvents>;
 

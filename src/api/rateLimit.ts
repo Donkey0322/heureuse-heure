@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+
 import type { SharedCounters } from "./bus.ts";
 
 export type RateLimit = {

@@ -2,35 +2,36 @@
   "name": "heureuse-heure",
   "repository": "https://github.com/Donkey0322/heureuse-heure",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@11.1.2",
   "engines": {
-    "node": ">=22.12.0 <25"
+    "node": ">=22.18.0 <25"
   },
   "scripts": {
     "dev": "pnpm run \"/^dev:/\"",
     "dev:web": "vite --host",
-    "dev:api": "DATABASE_URL=${DATABASE_URL:-postgres://heureuse:heureuse@localhost:54329/heureuse} node --watch src/api/main.ts",
-    "start:api": "node src/api/main.ts",
+    "dev:api": "DATABASE_URL=${DATABASE_URL:-postgres://heureuse:heureuse@localhost:54329/heureuse} node --watch --import tsx src/api/main.ts",
+    "start:api": "node --import tsx src/api/main.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc -p tsconfig.server.json",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "format": "prettier --write .",
+    "check:format": "prettier --check .",
     "test": "vitest run",
     "build": "tsc && vite build",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:deployment": "node scripts/check-deployment.ts",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build && pnpm check:bundle",
+    "check": "pnpm check:format && pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build && pnpm check:bundle",
     "preview": "vite preview",
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
-    "test:load": "node tests/load/reconnect.ts",
+    "test:load": "node --import tsx tests/load/reconnect.ts",
     "db:up": "docker compose -f infra/compose.yaml up -d --wait",
     "db:down": "docker compose -f infra/compose.yaml down",
-    "db:migrate": "node src/api/db/migrate.ts"
+    "db:migrate": "node --import tsx src/api/db/migrate.ts"
   },
   "dependencies": {
-    "@emotion/react": "^11.11.1",
-    "@emotion/styled": "^11.11.0",
+    "@fontsource-variable/fredoka": "^6.0.0",
     "lodash": "^4.17.21",
     "pg": "^8.16.0",
     "qrcode.react": "^4.2.0",
@@ -40,9 +41,11 @@
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
     "styled-components": "^6.0.5",
+    "tsx": "4.23.16",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.7.1",
     "@playwright/test": "^1.66.1",
     "@types/lodash": "^4.14.196",
     "@types/node": "^22.0.0",
@@ -51,13 +54,14 @@
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
     "@vitejs/plugin-react": "^5.2.0",
+    "eslint-plugin-no-relative-import-paths": "1.7.3",
     "jsqr": "^1.4.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "pngjs": "^7.0.0",
+    "prettier": "3.10.3",
     "typescript": "^5.0.2",
     "vite": "^7.3.8",
-    "vite-plugin-svgr": "^4.5.0",
     "vite-plugin-terminal": "^1.4.0",
     "vitest": "^5.1.2"
   }

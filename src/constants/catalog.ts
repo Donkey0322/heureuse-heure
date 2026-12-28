@@ -12,15 +12,17 @@ export const catalog: Game[] = [
   {
     id: "fishbowl",
     title: "Fishbowl",
-    description: "Everyone secretly writes places and actions. Teams take turns acting out the mixed-up scenes for their teammates to guess.",
-    players: "1 host and at least 4 players",
-    equipment: "A phone each",
+    description:
+      "Everyone secretly writes down famous people and characters. Two teams guess the same names three times: described freely, in one word, then acted out.",
+    players: "4 or more, in two teams",
+    equipment: "A phone each, and a computer or TV for the scores",
     available: true,
   },
   {
     id: "picture-quiz",
     title: "Picture Quiz",
-    description: "A photo zooms out step by step. The sooner you guess it, the more you score.",
+    description:
+      "A photo zooms out step by step. The sooner you guess it, the more you score.",
     players: "1 host and players",
     equipment: "A projector and a phone each",
     available: false,

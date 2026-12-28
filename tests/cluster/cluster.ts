@@ -1,8 +1,12 @@
-import { type ChildProcess, fork } from "node:child_process";
+import { fork } from "node:child_process";
 import { once } from "node:events";
-import { createDatabase, migrate } from "../../src/api/index.ts";
-import { startProxy } from "./proxy.ts";
+
 import type { Fault, Instruction } from "./replica.ts";
+import type { ChildProcess } from "node:child_process";
+
+import { createDatabase, migrate } from "@/api/index.ts";
+
+import { startProxy } from "./proxy.ts";
 
 const REDIS_PORT = Number(process.env.TEST_REDIS_PORT ?? 56379);
 
@@ -19,6 +23,7 @@ class Replica {
   async start() {
     const child = fork(new URL("./replica.ts", import.meta.url), {
       env: { ...process.env, ...this.env },
+      execArgv: ["--import", "tsx"],
       stdio: ["ignore", "ignore", "inherit", "ipc"],
     });
     this.child = child;
@@ -37,6 +42,7 @@ class Replica {
     await once(this.child!, "message");
   }
   dieAt = (fault: Fault) => this.instruct({ fault });
+  setIdle = (idle: boolean) => this.instruct({ idle });
   setClockOffset = (clockOffsetMs: number) => this.instruct({ clockOffsetMs });
 
   get alive() {

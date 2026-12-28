@@ -1,6 +1,7 @@
 import pg from "pg";
-import { createDatabase } from "../../src/api/index.ts";
-import { startServer } from "../../src/api/server.ts";
+
+import { createDatabase } from "@/api/index.ts";
+import { startServer } from "@/api/server.ts";
 
 /**
  * One API process that tests can kill at an exact moment. The faults live
@@ -9,14 +10,24 @@ import { startServer } from "../../src/api/server.ts";
 export type Fault =
   /** After saving a command, before anyone is told. */
   | "after-commit"
-  /** After telling the other replicas, before recording that it did. */
+  /** After telling the other replicas of a command, before recording that. */
   | "after-broadcast";
-export type Instruction = { fault: Fault } | { clockOffsetMs: number };
+export type Instruction =
+  | { fault: Fault }
+  | { clockOffsetMs: number }
+  /** Whether this replica leaves all notifications to the other one. */
+  | { idle: boolean };
 
 let fault: Fault | undefined;
+/** Whether a command was saved since the fault was set. */
+let saved = false;
+let idle = false;
 let clockOffsetMs = 0;
 process.on("message", (instruction: Instruction) => {
-  if ("fault" in instruction) fault = instruction.fault;
+  if ("fault" in instruction) {
+    fault = instruction.fault;
+    saved = false;
+  } else if ("idle" in instruction) idle = instruction.idle;
   else clockOffsetMs = instruction.clockOffsetMs;
   process.send!("done");
 });
@@ -32,16 +43,21 @@ const query = prototype.query;
 const savedCommand = new WeakSet<object>();
 prototype.query = function (this: object, ...args: unknown[]) {
   const sql = String(args[0]);
-  if (sql.startsWith("UPDATE outbox") && fault === "after-broadcast") {
+  if (idle && sql.startsWith("SELECT id, room_id FROM outbox")) {
+    return Promise.resolve({ rows: [] });
+  }
+  // An older notification may still be on its way. Dying there would lose the
+  // command before it is saved.
+  if (sql.startsWith("UPDATE outbox") && fault === "after-broadcast" && saved) {
     return die();
   }
   if (sql.includes("INSERT INTO command_receipt")) savedCommand.add(this);
   const result = query.apply(this, args);
-  if (sql !== "COMMIT") return result;
-  const saved = savedCommand.delete(this);
-  return saved && fault === "after-commit"
-    ? (result as Promise<unknown>).then(die)
-    : result;
+  if (sql !== "COMMIT" || !savedCommand.delete(this)) return result;
+  return (result as Promise<unknown>).then((value) => {
+    saved = true;
+    return fault === "after-commit" ? die() : value;
+  });
 };
 
 const { DATABASE_URL, REDIS_URL } = process.env;

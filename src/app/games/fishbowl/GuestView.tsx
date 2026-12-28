@@ -1,44 +1,129 @@
-import type { TurnView } from "../../../modules/games/fishbowl/view.ts";
-import {
-  Button,
-  Card,
-  Columns,
-  RejectionNotice,
-  StatusNotice,
-  Title,
-} from "../../components/ui.tsx";
-import { type Send, useAction } from "../../lib/useAction.ts";
-import { text } from "../../text.ts";
-import { guestsOf, nicknameOf, type Snapshot } from "./participants.ts";
+import styled from "styled-components";
+
+import type { Snapshot } from "./participants.ts";
+import type { Send } from "@/app/lib/useAction.ts";
+
+import { Art } from "@/app/components/Scenes.tsx";
+import { Card, Columns, StatusNotice, Title } from "@/app/components/ui.tsx";
+import { text } from "@/app/text.ts";
+
+import { GiveClues, StartTurn } from "./ClueGiver.tsx";
+import { FinalResult } from "./FinalResult.tsx";
+import { guestsOf, nicknameOf } from "./participants.ts";
 import { PromptForm } from "./PromptForm.tsx";
-import {
-  FinalResult,
-  Scene,
-  Scoreboard,
-  Timer,
-  TurnHeading,
-  TurnResult,
-} from "./TurnParts.tsx";
+import { RoundHeading, Stage, TurnResult } from "./Stage.tsx";
+import { TeamBoard } from "./TeamBoard.tsx";
+import { teamFills, teamIcons } from "./teams.ts";
+
+const Standby = styled.header`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  > div:first-child {
+    width: min(43vw, 12rem);
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 2.7rem);
+  }
+  span {
+    display: inline-block;
+    padding: 0.1em 0.8em;
+    background: var(--mint);
+    border: var(--edge);
+    border-radius: 1em;
+    font-weight: 700;
+    margin-bottom: 0.45rem;
+  }
+  @media (max-width: 38rem) {
+    flex-direction: column;
+  }
+`;
+
+const LookUp = styled.div`
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  img {
+    display: block;
+    height: 13svh;
+    margin: 0.5rem auto;
+  }
+`;
+
+const YourTeam = styled.div<{ $color: string }>`
+  width: fit-content;
+  margin: 0.25rem auto 0.9rem;
+  padding: 0.25rem 1rem;
+  border: var(--edge);
+  border-radius: 1.25rem;
+  background: ${({ $color }) => $color};
+  text-align: center;
+`;
+
+const HowTo = styled.div`
+  max-width: 21rem;
+  margin: 0.6rem auto 1.4rem;
+  text-align: center;
+  text-wrap: balance;
+`;
+
+const YourNames = styled(Card)`
+  padding: 1.1rem 1.25rem 1.25rem;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  h2 {
+    margin: 0;
+  }
+  form + form {
+    margin-top: 1rem;
+  }
+`;
+
+const Below = styled.div`
+  /* Below a long list, this keeps the text clear of the waves. */
+  margin: 1.4rem 0 4rem;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.7;
+`;
 
 type StepProps = { snapshot: Snapshot; send: Send };
 type Props = StepProps & { serverNow: () => number };
-type TurnProps = { turn: TurnView; send: Send };
 
 function Lobby({ snapshot }: { snapshot: Snapshot }) {
-  const { maxPairs, turnsPerTeam, turnSeconds } = snapshot.view.settings;
+  const { maxPrompts, turnSeconds } = snapshot.view.settings;
   return (
     <>
-      <Title>Fishbowl</Title>
-      <p>
-        <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
-        {text.lobby.guestWaiting}
-      </p>
+      <Standby>
+        <Art $scene="waiting" />
+        <div>
+          <span>Fishbowl</span>
+          <Title>{text.lobby.waiting}</Title>
+          <p>
+            <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
+            {text.lobby.guestWaiting}
+          </p>
+        </div>
+      </Standby>
       <Columns>
         <Card>
           <h2>{text.lobby.rules}</h2>
-          <div>{text.lobby.maxPairs(maxPairs)}</div>
-          <div>{text.lobby.turns(turnsPerTeam)}</div>
-          <div>{text.lobby.seconds(turnSeconds)}</div>
+          <p>{text.lobby.write(maxPrompts)}</p>
+          <p>{text.lobby.play(turnSeconds)}</p>
+          <p>{text.lobby.threeRounds}</p>
+          <ol>
+            {text.rounds.map(({ name }) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ol>
         </Card>
         <Card>
           <h2>{text.lobby.joined(guestsOf(snapshot).length)}</h2>
@@ -50,32 +135,35 @@ function Lobby({ snapshot }: { snapshot: Snapshot }) {
 }
 
 function Collecting({ snapshot, send }: StepProps) {
-  const { matchId, view } = snapshot;
-  const { maxPairs } = view.settings;
+  const { matchId, me, view } = snapshot;
+  const { maxPrompts } = view.settings;
+  const team = view.teams.findIndex((ids) => ids.includes(me.id));
   const own = view.ownSubmissions;
   const counts = Object.values(view.submissionCounts);
   // Offer one empty slot at a time, so that submitting fewer feels normal.
-  const slots = Array.from({ length: maxPairs }, (_, slot) => slot);
-  const empty = slots.find((slot) => !own.some((pair) => pair.slot === slot));
+  const slots = Array.from({ length: maxPrompts }, (_, slot) => slot);
+  const empty = slots.find((slot) => !own.some((each) => each.slot === slot));
+  const teammates = view.teams[team]!.filter((id) => id !== me.id)
+    .map((id) => nicknameOf(snapshot, id))
+    .join(", ");
   return (
     <>
-      <p>{text.collecting.howTo}</p>
-      <p>
-        <strong>{text.collecting.progress(own.length, maxPairs)}</strong>
-        {own.length === 0 && ` ${text.collecting.private}`}
-        {own.length > 0 && empty !== undefined && ` ${text.collecting.optional}`}
-      </p>
-      <p>
-        {text.collecting.others(
-          counts.filter((n) => n > 0).length,
-          counts.length
-        )}
-      </p>
-      <Columns>
+      <YourTeam $color={teamFills[team]!}>
+        <span aria-hidden="true">{teamIcons[team]}</span>{" "}
+        <strong>{text.teamNames[team]}</strong> ·{" "}
+        {text.collecting.teammates(teammates)}
+      </YourTeam>
+      <Title>{text.collecting.title}</Title>
+      <HowTo>{text.collecting.howTo}</HowTo>
+      <YourNames>
+        <header>
+          <h2>{text.collecting.own}</h2>
+          <div>{text.collecting.progress(own.length, maxPrompts)}</div>
+        </header>
         {slots
           .filter((slot) => slot === empty || own.some((o) => o.slot === slot))
           .map((slot) => {
-            const stored = own.find((pair) => pair.slot === slot);
+            const stored = own.find((each) => each.slot === slot);
             return (
               <PromptForm
                 key={`${matchId}:${slot}:${stored?.revision ?? 0}`}
@@ -85,181 +173,91 @@ function Collecting({ snapshot, send }: StepProps) {
               />
             );
           })}
-      </Columns>
+      </YourNames>
+      <Below>
+        <div>
+          <span aria-hidden="true">🔒</span> {text.collecting.private}
+        </div>
+        <div>
+          {text.collecting.others(
+            counts.filter((n) => n > 0).length,
+            counts.length
+          )}
+        </div>
+      </Below>
     </>
   );
 }
 
-function GetReady({ turn, send }: TurnProps) {
-  const { busy, rejection, run } = useAction(send);
-  return (
-    <Card>
-      <h2>{text.play.yourTurn}</h2>
-      <p>{text.play.howToGive}</p>
-      {turn.ready ? (
-        <StatusNotice>{text.play.waitForHost}</StatusNotice>
-      ) : (
-        <Button
-          disabled={busy}
-          onClick={() => void run({ type: "fishbowl.ready", turnId: turn.id })}
-        >
-          {text.play.imReady}
-        </Button>
-      )}
-      <RejectionNotice rejection={rejection} />
-    </Card>
-  );
-}
-
-function GiveClues({
-  turn,
-  send,
-  canPass,
-}: TurnProps & { canPass: boolean }) {
-  const { busy, done, rejection, run } = useAction(send);
-  return (
-    <Card aria-label={text.play.scene}>
-      <Scene turn={turn} />
-      <p>{text.play.doNotSay}</p>
-      {canPass && (
-        <>
-          <Button
-            disabled={busy || done}
-            onClick={() =>
-              void run({
-                type: "fishbowl.pass",
-                turnId: turn.id,
-                sceneRevision: turn.sceneRevision,
-              })
-            }
-          >
-            {text.play.pass}
-          </Button>
-          <p>
-            <small>{text.play.passHint}</small>
-          </p>
-        </>
-      )}
-      <RejectionNotice rejection={rejection} />
-    </Card>
-  );
-}
-
-function CurrentTurn({
-  snapshot,
-  send,
-  serverNow,
-  turn,
-}: Props & { turn: TurnView }) {
+function Playing({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
-  const performing = turn.performerId === me.id;
-  const teamName = text.teamNames[turn.team]!;
+  const { next, secret, turn } = view;
+  const watching = !view.teams.flat().includes(me.id);
 
-  if (view.phase === "TURN_READY") {
-    return performing ? (
-      <GetReady turn={turn} send={send} />
-    ) : (
-      <Card>
-        {text.play.nextUp(nicknameOf(snapshot, turn.performerId), teamName)}
-      </Card>
-    );
-  }
-  if (view.phase === "ACTIVE") {
+  if (turn && secret && view.phase === "ACTIVE") {
     return (
       <>
-        <Timer turn={turn} serverNow={serverNow} />
-        {performing ? (
-          <GiveClues
-            turn={turn}
-            send={send}
-            canPass={
-              view.passesLeft[turn.team]! > 0 &&
-              !turn.credited.place &&
-              !turn.credited.action
-            }
-          />
-        ) : (
-          <Card aria-label={text.play.scene}>
-            <h2>
-              {view.teams[turn.team]!.includes(me.id)
-                ? text.play.guess
-                : text.play.listen(teamName)}
-            </h2>
-            <Scene turn={turn} />
-          </Card>
-        )}
+        <RoundHeading snapshot={snapshot} />
+        <GiveClues
+          key={turn.id}
+          turn={turn}
+          secret={secret}
+          send={send}
+          serverNow={serverNow}
+        />
       </>
     );
   }
   return (
-    <Card>
-      <TurnResult turn={turn} />
-    </Card>
+    <>
+      <RoundHeading snapshot={snapshot} />
+      {view.phase === "ACTIVE" && !watching && (
+        <LookUp>
+          <img src="/cheer.webp" alt="" />
+          {text.play.noPhone}
+        </LookUp>
+      )}
+      {watching && <StatusNotice>{text.play.watching}</StatusNotice>}
+      <div style={{ marginTop: "1rem" }}>
+        {next?.performerId === me.id ? (
+          <>
+            <TurnResult snapshot={snapshot} />
+            <StartTurn key={view.version} version={view.version} send={send} />
+          </>
+        ) : (
+          <Stage snapshot={snapshot} serverNow={serverNow} />
+        )}
+      </div>
+      {turn?.performerId === me.id && next && (
+        <p style={{ textAlign: "center" }}>{text.result.askHost}</p>
+      )}
+      <TeamBoard snapshot={snapshot} />
+    </>
   );
 }
 
 export function GuestView({ snapshot, send, serverNow }: Props) {
   const { me, view } = snapshot;
   if (view.phase === "LOBBY") return <Lobby snapshot={snapshot} />;
-
-  const team = view.teams.findIndex((ids) => ids.includes(me.id));
-  const turn = view.turns.at(-1);
-  const watching = team === -1 && (
-    <StatusNotice>{text.play.watching}</StatusNotice>
-  );
-
   if (view.phase === "FINISHED") {
     return (
       <>
         <FinalResult snapshot={snapshot} />
-        <Columns>
-          <Scoreboard snapshot={snapshot} />
-          <Card>{text.result.guestWaiting}</Card>
-        </Columns>
+        {view.turn?.performerId === me.id && <p>{text.result.askHost}</p>}
+        <p>{text.result.guestWaiting}</p>
       </>
     );
   }
-  if (turn) {
-    return (
-      <>
-        <TurnHeading snapshot={snapshot} />
-        {watching}
-        <Columns key={turn.id}>
-          <CurrentTurn
-            snapshot={snapshot}
-            send={send}
-            serverNow={serverNow}
-            turn={turn}
-          />
-          <Scoreboard snapshot={snapshot} />
-        </Columns>
-      </>
-    );
-  }
-  if (watching) {
+  if (view.phase === "COLLECTING") {
+    if (view.teams.flat().includes(me.id)) {
+      return <Collecting snapshot={snapshot} send={send} />;
+    }
     return (
       <>
         <Title>Fishbowl</Title>
-        {watching}
+        <StatusNotice>{text.play.watching}</StatusNotice>
       </>
     );
   }
-  return (
-    <>
-      <Title>{text.collecting.yourTeam(text.teamNames[team]!)}</Title>
-      <p>
-        {text.collecting.teammates(
-          view.teams[team]!
-            .filter((id) => id !== me.id)
-            .map((id) => nicknameOf(snapshot, id))
-            .join(", ")
-        )}
-      </p>
-      {view.phase === "COLLECTING" ? (
-        <Collecting snapshot={snapshot} send={send} />
-      ) : (
-        <p>{text.play.guestReady}</p>
-      )}
-    </>
-  );
+  return <Playing snapshot={snapshot} send={send} serverNow={serverNow} />;
 }

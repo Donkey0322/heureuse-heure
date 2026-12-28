@@ -32,7 +32,8 @@ type Change = {
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).trim();
 
-const versionIn = (json: string) => (JSON.parse(json) as { version: string }).version;
+const versionIn = (json: string) =>
+  (JSON.parse(json) as { version: string }).version;
 
 function changesIn(range: string): Change[] {
   return git("log", "--no-merges", "--format=%H%x1f%B%x1e", range)
@@ -41,8 +42,10 @@ function changesIn(range: string): Change[] {
       const [sha, message = ""] = entry.trim().split("\x1f");
       const title = /^(\w+)(?:\([^)]*\))?(!)?: (.+)/.exec(message);
       const type = title?.[1] ?? "";
-      const breaking = Boolean(title?.[2]) || /^BREAKING[ -]CHANGE: /m.test(message);
-      if (!sha || !title || (!Object.hasOwn(SECTIONS, type) && !breaking)) return [];
+      const breaking =
+        Boolean(title?.[2]) || /^BREAKING[ -]CHANGE: /m.test(message);
+      if (!sha || !title || (!Object.hasOwn(SECTIONS, type) && !breaking))
+        return [];
       return {
         sha,
         type: Object.hasOwn(SECTIONS, type) ? (type as Change["type"]) : "feat",
@@ -56,7 +59,8 @@ function nextVersion(current: string, changes: Change[]) {
   const [major = 0, minor = 0, patch = 0] = current.split(".").map(Number);
   if (major === 0) return "1.0.0";
   if (changes.some((change) => change.breaking)) return `${major + 1}.0.0`;
-  if (changes.some((change) => change.type === "feat")) return `${major}.${minor + 1}.0`;
+  if (changes.some((change) => change.type === "feat"))
+    return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;
 }
 
@@ -106,7 +110,9 @@ function prepare() {
 }
 
 function notes() {
-  const changelog = existsSync("CHANGELOG.md") ? readFileSync("CHANGELOG.md", "utf8") : "";
+  const changelog = existsSync("CHANGELOG.md")
+    ? readFileSync("CHANGELOG.md", "utf8")
+    : "";
   const latest = changelog.split(/^## .+$/m)[1]?.trim();
   if (!latest) throw new Error("CHANGELOG.md has no entry.");
   return latest;

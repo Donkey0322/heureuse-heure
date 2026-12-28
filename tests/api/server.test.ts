@@ -1,10 +1,14 @@
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
-import { joinRoom } from "../../src/api/index.ts";
-import { transaction } from "../../src/api/db/database.ts";
-import { notifyRoom } from "../../src/api/services/outbox.ts";
-import { startServer } from "../../src/api/server.ts";
-import type { CreatedRoom } from "../../src/types/room.ts";
-import { Device, type Snapshot } from "./device.ts";
+
+import type { Snapshot } from "./device.ts";
+import type { CreatedRoom } from "@/types/room.ts";
+
+import { transaction } from "@/api/db/database.ts";
+import { joinRoom } from "@/api/index.ts";
+import { startServer } from "@/api/server.ts";
+import { notifyRoom } from "@/api/services/outbox.ts";
+
+import { Device } from "./device.ts";
 import { createTestDatabase, newToken, Room } from "./harness.ts";
 
 let test: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -61,13 +65,13 @@ async function join(pin: string, nickname: string) {
 }
 
 it("shows the host each guest who joins, without a reload", async () => {
-  const { room, host } = await openRoom({ maxPairs: 3 });
+  const { room, host } = await openRoom({ maxPrompts: 3 });
   await host.until((snapshot) => countGuests(snapshot) === 0);
   expect(host.latest).toMatchObject({
     pin: room.pin,
     gameId: "fishbowl",
     me: { role: "host" },
-    view: { phase: "LOBBY", settings: { maxPairs: 3, turnSeconds: 45 } },
+    view: { phase: "LOBBY", settings: { maxPrompts: 3, turnSeconds: 45 } },
   });
 
   const first = await join(room.pin, "小明");
@@ -97,15 +101,17 @@ it("sends changed settings to every device", async () => {
   });
 
   expect(
-    await guest.device.command(room, configure({ maxPairs: 2 }))
+    await guest.device.command(room, configure({ maxPrompts: 2 }))
   ).toMatchObject({ code: "FORBIDDEN" });
-  expect(await host.command(room, configure({ maxPairs: 99 }))).toMatchObject({
-    code: "INVALID_COMMAND",
-  });
-  expect(await host.command(room, configure({ maxPairs: 2 }))).toMatchObject({
+  expect(await host.command(room, configure({ maxPrompts: 99 }))).toMatchObject(
+    {
+      code: "INVALID_COMMAND",
+    }
+  );
+  expect(await host.command(room, configure({ maxPrompts: 2 }))).toMatchObject({
     status: "accepted",
   });
-  await guest.device.until(({ view }) => view.settings.maxPairs === 2);
+  await guest.device.until(({ view }) => view.settings.maxPrompts === 2);
 });
 
 it("restores a guest who reconnects, as the same person", async () => {
@@ -154,8 +160,18 @@ it("updates several rooms that changed at the same moment", async () => {
 
 it.each([
   ["an unknown game", { gameId: "chess" }, 404, "GAME_UNAVAILABLE"],
-  ["a listed but unfinished game", { gameId: "picture-quiz" }, 404, "GAME_UNAVAILABLE"],
-  ["settings out of range", { settings: { turnSeconds: 5 } }, 400, "INVALID_SETTINGS"],
+  [
+    "a listed but unfinished game",
+    { gameId: "picture-quiz" },
+    404,
+    "GAME_UNAVAILABLE",
+  ],
+  [
+    "settings out of range",
+    { settings: { turnSeconds: 5 } },
+    400,
+    "INVALID_SETTINGS",
+  ],
   ["unknown settings", { settings: { teams: 9 } }, 400, "INVALID_SETTINGS"],
   ["a guessable token", { hostToken: "1234" }, 400, "INVALID_COMMAND"],
 ])("refuses to open a room with %s", async (_, fields, status, code) => {
@@ -172,11 +188,42 @@ it("rejects malformed, oversized and misplaced requests", async () => {
   expect((await post("/api/nothing", {})).status).toBe(404);
 });
 
+it("keeps running when the database closes its connections", async () => {
+  const { room, host } = await openRoom();
+  await host.until((snapshot) => countGuests(snapshot) === 0);
+  const closed = await test.database.pool.query(
+    `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+     WHERE datname = current_database() AND pid <> pg_backend_pid()`
+  );
+  expect(closed.rowCount).toBeGreaterThan(0);
+
+  // Also while a transaction holds the connection without a running query.
+  await expect(
+    transaction(test.database, async (client) => {
+      const { rows } = await client.query<{ pid: number }>(
+        "SELECT pg_backend_pid() AS pid"
+      );
+      await test.database.pool.query("SELECT pg_terminate_backend($1)", [
+        rows[0]!.pid,
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await client.query("SELECT 1");
+    })
+  ).rejects.toThrow();
+
+  await join(room.pin, "小明");
+  await host.until((snapshot) => countGuests(snapshot) === 1);
+});
+
 it("lets only the listed websites read its answers", async () => {
   const allowed = async (origin: string, method: string) => {
     const response = await fetch(
       `http://localhost:${server.port}/api/rooms/join`,
-      { method, headers: { Origin: origin }, body: method === "POST" ? "{}" : null }
+      {
+        method,
+        headers: { Origin: origin },
+        body: method === "POST" ? "{}" : null,
+      }
     );
     return response.headers.get("access-control-allow-origin");
   };
@@ -207,6 +254,42 @@ it("limits wrong PINs per address but not guests sharing one", async () => {
   expect(new Set(guesses.map(({ status }) => status))).toEqual(new Set([404]));
   expect((await attempt(room.pin, "attacker")).status).toBe(429);
   expect((await attempt(room.pin, "party")).status).toBe(200);
+
+  // Finding a room must not give anyone more guesses.
+  const find = (pin: string, address: string) =>
+    post("/api/rooms/find", { pin }, address);
+  expect((await find(room.pin, "attacker")).status).toBe(429);
+  for (let n = 0; n < 60; n++) await find(wrongPin, "finder");
+  expect((await attempt(room.pin, "finder")).status).toBe(429);
+  expect((await find(room.pin, "party")).status).toBe(200);
+});
+
+it("tells whether a guest could join, and nothing else", async () => {
+  const { room, host } = await openRoom();
+  const find = () => post("/api/rooms/find", { pin: room.pin });
+  expect(await find()).toEqual({ status: 200, body: { pin: room.pin } });
+  await host.until((snapshot) => countGuests(snapshot) === 0);
+
+  await Promise.all(
+    Array.from({ length: 50 }, (_, n) =>
+      joinRoom(test.database, {
+        pin: room.pin,
+        nickname: `P${n}`,
+        token: newToken(),
+      })
+    )
+  );
+  expect(await find()).toMatchObject({
+    status: 409,
+    body: { code: "ROOM_FULL" },
+  });
+
+  const { token } = host.socket.auth as { token: string };
+  await post("/api/rooms/close", { token });
+  expect(await find()).toMatchObject({
+    status: 404,
+    body: { code: "ROOM_NOT_FOUND" },
+  });
 });
 
 it("turns away unknown sessions and ended rooms", async () => {
@@ -225,31 +308,47 @@ it("turns away unknown sessions and ended rooms", async () => {
   await expect.poll(() => late.socket.connected).toBe(false);
 });
 
-it("shows a live scene to the host and performer only, until time runs out", async () => {
+it("lets only the host close the room, for everyone and for good", async () => {
+  const { room, host } = await openRoom();
+  const { token: guestToken, device: guest } = await join(room.pin, "小明");
+  await guest.until(() => true);
+  const close = (token: string) => post("/api/rooms/close", { token });
+
+  expect((await close(guestToken)).status).toBe(403);
+  const { token } = host.socket.auth as { token: string };
+  // The second request stands for a retry after a lost answer.
+  for (let i = 0; i < 2; i++) expect((await close(token)).status).toBe(200);
+  await expect.poll(() => host.ended).toBe("ROOM_EXPIRED");
+  await expect.poll(() => guest.ended).toBe("ROOM_EXPIRED");
+  const late = { pin: room.pin, nickname: "小華", token: newToken() };
+  expect((await post("/api/rooms/join", late)).status).toBe(404);
+});
+
+it("shows a name to the clue giver only, until time runs out", async () => {
   const room = await (await Room.open(test.database)).prepare();
   const host = connect(room.host);
-  const [performer, teammate, opponent] = [...room.tokens.values()].map(
-    (token) => connect(token)
-  ) as [Device, Device, Device];
-  const everyone = [host, performer, teammate, opponent];
-  const { deadlineAt } = await room.startTurn();
+  const [performer, ...others] = [...room.tokens.values()].map((token) =>
+    connect(token)
+  ) as [Device, ...Device[]];
+  const everyone = [host, performer, ...others];
+  const { closesAt } = await room.startTurn();
   const inPhase = (phase: string) =>
     Promise.all(
       everyone.map((device) => device.until(({ view }) => view.phase === phase))
     );
-  const sceneOf = ({ latest }: Device) => latest!.view.turns[0]!.scene;
 
   await inPhase("ACTIVE");
-  expect(Object.keys(sceneOf(host))).toEqual(["place", "action"]);
-  expect(sceneOf(performer)).toEqual(sceneOf(host));
-  expect(sceneOf(teammate)).toEqual({});
-  expect(sceneOf(opponent)).toEqual({});
+  const { id, text } = performer.latest!.view.secret!.prompt!;
+  expect(host.received.join()).not.toContain(text);
+  for (const { latest } of others) expect(latest!.view.secret).toBeNull();
 
   // Nobody sends anything. The server alone ends the turn.
-  test.time.now = deadlineAt;
-  await inPhase("REVIEW");
-  expect(sceneOf(opponent)).toEqual(sceneOf(host));
-  expect(opponent.latest!.view.turns[0]).toMatchObject({
+  test.time.now = closesAt;
+  await inPhase("WAITING");
+  expect(performer.latest!.view.secret).toBeNull();
+  expect(host.received.join()).not.toContain(text);
+  expect(host.received.join()).not.toContain(`"${id}"`);
+  expect(host.latest!.view.turn).toMatchObject({
     closeReason: "deadline",
     points: 0,
   });
@@ -263,17 +362,16 @@ it("starts another match in the same room, once", async () => {
     token: room.host,
     finishedMatchId: room.matchId,
     gameId: "fishbowl",
-    settings: { maxPairs: 2 },
+    settings: { maxPrompts: 2 },
   };
   const next = (fields: object = {}) =>
     post("/api/rooms/next-match", { ...request, ...fields });
 
   expect((await next()).body).toMatchObject({ code: "WRONG_PHASE" });
-  for (let turn = 0; turn < 2; turn++) {
-    const { turnId } = await room.startTurn();
-    await room.send(room.host, "close", { turnId });
+  for (let round = 0; round < 3; round++) {
+    const { performer } = await room.startTurn();
+    await room.guess(performer, 4);
   }
-  await room.hostSend("advance");
   expect((await next({ token: guestToken })).status).toBe(403);
   expect((await next({ token: "x" })).body).toMatchObject({
     code: "INVALID_COMMAND",
@@ -282,10 +380,12 @@ it("starts another match in the same room, once", async () => {
   const [first, again] = [await next(), await next()];
   expect(first.status).toBe(200);
   expect(again.body).toEqual(first.body);
-  await guest.until(({ matchId }) => matchId === (first.body as { matchId: string }).matchId);
+  await guest.until(
+    ({ matchId }) => matchId === (first.body as { matchId: string }).matchId
+  );
   expect(guest.latest).toMatchObject({
     pin: room.pin,
-    view: { phase: "LOBBY", settings: { maxPairs: 2 } },
+    view: { phase: "LOBBY", settings: { maxPrompts: 2 } },
   });
   expect(countGuests(guest.latest!)).toBe(4);
 });

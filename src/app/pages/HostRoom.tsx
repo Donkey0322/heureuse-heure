@@ -1,77 +1,89 @@
-import { useState } from "react";
-import type { View } from "../../modules/games/fishbowl/view.ts";
-import { JoinCard } from "../components/JoinCard.tsx";
-import { ProjectorCard } from "../components/ProjectorCard.tsx";
-import {
-  Button,
-  ErrorNotice,
-  Page,
-  StatusNotice,
-} from "../components/ui.tsx";
-import { HostView } from "../games/fishbowl/HostView.tsx";
-import { startNextMatch } from "../lib/api.ts";
-import { navigate } from "../lib/router.ts";
-import { clearHost, readHost } from "../lib/session.ts";
-import { useRoom } from "../lib/useRoom.ts";
-import { text } from "../text.ts";
+import { useEffect, useState } from "react";
 
-function Room({ token }: { token: string }) {
+import type { View } from "@/modules/games/fishbowl/view.ts";
+
+import { JoinCard } from "@/app/components/JoinCard.tsx";
+import { KeepAwake } from "@/app/components/KeepAwake.tsx";
+import { HostMenu } from "@/app/components/RoomMenu.tsx";
+import {
+  Connecting,
+  Problem,
+  RoomConnection,
+} from "@/app/components/Scenes.tsx";
+import { Button, LargeText, Page } from "@/app/components/ui.tsx";
+import { HostView } from "@/app/games/fishbowl/HostView.tsx";
+import { startNextMatch } from "@/app/lib/api.ts";
+import { navigate, redirect } from "@/app/lib/router.ts";
+import { clearHost, readHost, readLatestHost } from "@/app/lib/session.ts";
+import { useRoom } from "@/app/lib/useRoom.ts";
+import { text } from "@/app/text.ts";
+
+function Room({ pin, token }: { pin: string; token: string }) {
   const { snapshot, online, closed, send, serverNow } = useRoom<View>(token);
 
   if (closed) {
     return (
-      <Page>
-        <ErrorNotice>{text.error(closed)}</ErrorNotice>
+      <Problem message={text.error(closed)}>
         <Button
           onClick={() => {
-            clearHost();
+            clearHost(pin);
             navigate("/");
           }}
         >
           {text.backHome}
         </Button>
-      </Page>
+      </Problem>
     );
   }
   if (!snapshot) {
     return (
       <Page>
-        <StatusNotice>{text.connecting}</StatusNotice>
+        <LargeText />
+        <Connecting />
       </Page>
     );
   }
 
   return (
-    <Page>
-      {!online && <StatusNotice>{text.reconnecting}</StatusNotice>}
-      <HostView
-        snapshot={snapshot}
-        send={send}
-        serverNow={serverNow}
-        playAgain={() =>
-          startNextMatch({
-            token,
-            finishedMatchId: snapshot.matchId,
-            gameId: snapshot.gameId,
-            settings: snapshot.view.settings,
-          })
-        }
-        joinCard={<JoinCard pin={snapshot.pin} />}
-      />
-      <ProjectorCard token={token} />
+    <Page wide>
+      <LargeText />
+      <RoomConnection
+        online={online}
+        playing={snapshot.view.phase === "ACTIVE"}
+      >
+        <HostView
+          snapshot={snapshot}
+          send={send}
+          serverNow={serverNow}
+          playAgain={() =>
+            startNextMatch({
+              token,
+              finishedMatchId: snapshot.matchId,
+              gameId: snapshot.gameId,
+              settings: snapshot.view.settings,
+            })
+          }
+          joinCard={<JoinCard pin={snapshot.pin} />}
+        />
+      </RoomConnection>
+      <HostMenu pin={pin} token={token} />
+      <KeepAwake />
     </Page>
   );
 }
 
-export function HostRoom() {
-  const [session] = useState(readHost);
-  if (!session?.created) {
-    return (
-      <Page>
-        <ErrorNotice>{text.host.noRoom}</ErrorNotice>
-        <Button onClick={() => navigate("/")}>{text.backHome}</Button>
-      </Page>
-    );
-  }
-  return <Room token={session.token} />;
+/** The PIN only names the room. Managing it takes the token in this browser. */
+export function HostRoom({ pin }: { pin: string }) {
+  const [session] = useState(() => readHost(pin));
+  if (!session) return <Problem message={text.host.notYours} />;
+  return <Room pin={pin} token={session.token} />;
+}
+
+/** Leads from the short address to the room that this browser opened last. */
+export function LatestHostRoom() {
+  const [pin] = useState(readLatestHost);
+  useEffect(() => {
+    if (pin) redirect(`/host/${pin}`);
+  }, [pin]);
+  return pin ? null : <Problem message={text.host.noRoom} />;
 }

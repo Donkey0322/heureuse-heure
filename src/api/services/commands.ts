@@ -1,8 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import { GameError } from "../../modules/games/error.ts";
-import { commandEnvelope } from "../../modules/protocol/schemas.ts";
-import type { Accepted, CommandResult } from "../../types/protocol.ts";
-import { type Database, transaction } from "../db/database.ts";
+
+import type { Database } from "@/api/db/database.ts";
+import type { Accepted, CommandResult } from "@/types/protocol.ts";
+
+import { GameError } from "@/modules/games/error.ts";
+import { commandEnvelope } from "@/modules/protocol/schemas.ts";
+
+import { transaction } from "@/api/db/database.ts";
+
 import { commitEvent, lockMatch, reconcileMatch } from "./matches.ts";
 import { authenticate, listPlayers, requireOpen } from "./rooms.ts";
 
@@ -110,13 +115,7 @@ export async function executeCommand(
         `INSERT INTO command_receipt
            (actor_id, match_id, request_id, fingerprint, outcome)
          VALUES ($1, $2, $3, $4, $5)`,
-        [
-          actor.id,
-          match.id,
-          requestId,
-          fingerprint,
-          JSON.stringify(outcome),
-        ]
+        [actor.id, match.id, requestId, fingerprint, JSON.stringify(outcome)]
       );
       return outcome;
     });

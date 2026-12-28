@@ -1,7 +1,18 @@
 import { z } from "zod";
-import { countCharacters } from "../../utils/text.ts";
+
+import { MAX_NICKNAME_CHARACTERS } from "@/constants/room.ts";
+import { countCharacters, tidySpaces } from "@/utils/text.ts";
 
 const id = z.string().min(1).max(64);
+
+/** What a person typed into a field of one line. */
+export const typedLine = (maxCharacters: number) =>
+  z
+    .string()
+    .trim()
+    .refine((text) => !/\p{Cc}/u.test(text))
+    .transform(tidySpaces)
+    .refine((text) => text !== "" && countCharacters(text) <= maxCharacters);
 
 /**
  * A secret that the device generates and stores before its first request. A
@@ -17,14 +28,12 @@ export const commandEnvelope = z.strictObject({
   matchId: id,
   command: z.looseObject({ type: z.string() }),
 });
-export type CommandEnvelope = z.infer<typeof commandEnvelope>;
 
 export const createRoomRequest = z.strictObject({
   gameId: id,
   settings: z.unknown().optional(),
   hostToken: sessionToken,
 });
-export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 
 export const nextMatchRequest = z.strictObject({
   token: sessionToken,
@@ -33,19 +42,19 @@ export const nextMatchRequest = z.strictObject({
   settings: z.unknown().optional(),
 });
 
+export const closeRoomRequest = z.strictObject({ token: sessionToken });
+
 export const displayRequest = z.strictObject({
   token: sessionToken,
   displayToken: sessionToken,
 });
 
+const pin = z.string().regex(/^\d{6}$/);
+
+export const findRoomRequest = z.strictObject({ pin });
+
 export const joinRoomRequest = z.strictObject({
-  pin: z.string().regex(/^\d{6}$/),
-  nickname: z
-    .string()
-    .trim()
-    .min(1)
-    .refine((name) => countCharacters(name) <= 20)
-    .refine((name) => !/\p{Cc}/u.test(name)),
+  pin,
+  nickname: typedLine(MAX_NICKNAME_CHARACTERS),
   token: sessionToken,
 });
-export type JoinRoomRequest = z.infer<typeof joinRoomRequest>;

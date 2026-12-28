@@ -1,5 +1,7 @@
-import type * as Crypto from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+
+import type * as Crypto from "node:crypto";
+
 import {
   addDisplay,
   createRoom,
@@ -7,7 +9,8 @@ import {
   getSnapshot,
   joinRoom,
   startNextMatch,
-} from "../../src/api/index.ts";
+} from "@/api/index.ts";
+
 import { createTestDatabase, newToken, Room } from "./harness.ts";
 
 // PINs to hand out before falling back to random ones.
@@ -57,7 +60,7 @@ it("rejects unknown games, settings, PINs and tokens", async () => {
   await expect(create({ gameId: "chess" })).rejects.toEqual(
     code("GAME_UNAVAILABLE")
   );
-  await expect(create({ settings: { maxPairs: 99 } })).rejects.toEqual(
+  await expect(create({ settings: { maxPrompts: 99 } })).rejects.toEqual(
     code("INVALID_SETTINGS")
   );
   const room = await Room.open(test.database);
@@ -72,6 +75,20 @@ it("rejects unknown games, settings, PINs and tokens", async () => {
   await expect(getSnapshot(test.database, newToken())).rejects.toEqual(
     code("UNAUTHENTICATED")
   );
+});
+
+it("tidies nicknames and limits them to 12 characters", async () => {
+  const { pin } = await Room.open(test.database);
+  const join = (nickname: string) =>
+    joinRoom(test.database, { pin, nickname, token: newToken() });
+  const token = newToken();
+  await joinRoom(test.database, { pin, nickname: "  Mary   Ann ", token });
+  const { participants } = await getSnapshot(test.database, token);
+  expect(participants.at(-1)!.nickname).toBe("Mary Ann");
+  await join("字".repeat(12));
+  for (const refused of ["   ", "字".repeat(13), "a\nb"]) {
+    await expect(join(refused)).rejects.toEqual(code("INVALID_COMMAND"));
+  }
 });
 
 it("keeps rooms apart and leaves switching to the host", async () => {
@@ -98,13 +115,13 @@ it("keeps rooms apart and leaves switching to the host", async () => {
 });
 
 it("keeps late guests out of a frozen roster", async () => {
-  const room = await (await Room.open(test.database, { turnsPerTeam: 1 })).prepare();
+  const room = await (await Room.open(test.database)).prepare();
   const late = room.tokens.get(await room.join("遲到"))!;
-  const prompt = { slot: 0, expectedRevision: 0, place: "公園", action: "跑步" };
+  const prompt = { slot: 0, expectedRevision: 0, text: "someone" };
   expect(await room.send(late, "submit", prompt)).toMatchObject({
     code: "FORBIDDEN",
   });
-  expect((await room.view(late)).phase).toBe("READY");
+  expect((await room.view(late)).phase).toBe("WAITING");
 });
 
 it("keeps notifications that could not be published", async () => {

@@ -1,5 +1,4 @@
-import type { Part } from "../modules/games/fishbowl/limits.ts";
-import type { ErrorCode, ErrorDetails } from "../types/protocol.ts";
+import type { ErrorCode, ErrorDetails } from "@/types/protocol.ts";
 
 /**
  * Every text that the web client shows, apart from the game catalog. Another
@@ -8,39 +7,34 @@ import type { ErrorCode, ErrorDetails } from "../types/protocol.ts";
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-const partNames: Record<Part, string> = { place: "Place", action: "Action" };
-
 type Message = string | ((details: ErrorDetails) => string);
 
 const errors: Partial<Record<ErrorCode, Message>> = {
-  ALREADY_CREDITED: "That part already counts.",
-  DUPLICATE_PROMPT: ({ part }) =>
-    `Someone already used this ${part === "action" ? "action" : "place"}. Try another one.`,
+  DUPLICATE_PROMPT: "Someone already wrote this name. Try another one.",
   FORBIDDEN: "You are not allowed to do that.",
   GAME_UNAVAILABLE: "This game does not exist or is not ready yet.",
   INSUFFICIENT_PROMPTS: ({ needed, available }) =>
-    `Not enough prompts: ${needed} needed, ${available} usable so far.`,
+    `Not enough names: ${needed} needed, ${available} so far.`,
   INVALID_COMMAND: "Something in that is not valid. Check it and try again.",
-  INVALID_SETTINGS: ({ minimumMaxPairs }) =>
-    minimumMaxPairs
-      ? `Someone already sent ${count(Number(minimumMaxPairs), "prompt")}, so the maximum cannot be lower than that.`
+  INVALID_SETTINGS: ({ minimumMaxPrompts }) =>
+    minimumMaxPrompts
+      ? `Someone already sent ${count(Number(minimumMaxPrompts), "name")}, so the maximum cannot be lower than that.`
       : "A setting is out of range. Change it and try again.",
   INVALID_TEAMS: ({ minimumTeamSize }) =>
     `Check the teams. Each one needs at least ${minimumTeamSize ?? 2} players.`,
-  NOT_READY: "The clue giver is not ready yet.",
-  PASS_UNAVAILABLE: "You cannot pass now.",
-  QUOTA_EXCEEDED: ({ maxPairs }) =>
-    `You can send at most ${count(Number(maxPairs), "prompt")}.`,
+  QUOTA_EXCEEDED: ({ maxPrompts }) =>
+    `You can send at most ${count(Number(maxPrompts), "name")}.`,
   RATE_LIMITED: "Too many attempts. Wait a minute and try again.",
   ROOM_EXPIRED: "This room has closed.",
   ROOM_FULL: "This room is full.",
   ROOM_NOT_FOUND: "There is no such room. Check the room code.",
+  SKIP_UNAVAILABLE: "You cannot skip now. Guess the skipped name first.",
   STALE_MATCH: "The game has changed. This screen will update by itself.",
+  STALE_PROMPT: "The name just changed. Check the new one.",
   STALE_REVISION:
-    "This prompt was changed somewhere else. Check it and try again.",
-  STALE_SCENE: "The scene just changed. Check the new one and try again.",
+    "This name was changed somewhere else. Check it and try again.",
   STALE_VERSION: "Something just changed. Check the screen and try again.",
-  TURN_CLOSED: "This turn is already over.",
+  TURN_CLOSED: "Time ran out before this arrived.",
   UNAUTHENTICATED: "This device is not in the room. Please join again.",
   UNAVAILABLE: "Could not reach the server. Try again in a moment.",
   WRONG_PHASE: "The game has moved on, so this can no longer be done.",
@@ -50,9 +44,30 @@ export const text = {
   brand: "Heureuse Heure",
   confirming: "Saving…",
   connecting: "Connecting…",
+  waking: {
+    title: "Tidying up…",
+    hint: "Getting the game room ready.",
+    soon: "This can take about a minute.",
+    late: "Almost there…",
+  },
   backHome: "Back to home",
-  pageNotFound: "This page does not exist.",
-  reconnecting: "Connection lost. Reconnecting…",
+
+  menu: {
+    title: "Menu",
+    homeHint: "The room stays open. You can return from the home page.",
+    close: "Close the room",
+    closeHint: "Ends the game for everyone.",
+    confirm:
+      "Close the room? The game ends for everyone, and nobody can return.",
+    confirmed: "Yes, close it",
+    closing: "Closing…",
+    cancel: "Keep it open",
+  },
+
+  pageNotFound: "Page not found",
+  offline: "Connection lost. Reconnecting…",
+  disconnected: "Connection lost",
+  reconnecting: "Reconnecting automatically…",
 
   error(code: ErrorCode, details: ErrorDetails = {}) {
     const message = errors[code] ?? "Something went wrong. Please try again.";
@@ -60,19 +75,20 @@ export const text = {
   },
 
   home: {
-    intro: "Pick a game and open a room. Everyone joins by phone.",
     roomCode: "Room code",
     roomCodeHint: "6 digits",
+    returnTo: (pin: string) => `Return to room ${pin}`,
     join: "Join room",
+    checking: "Checking…",
     comingSoon: "Coming soon",
     players: "Players",
-    equipment: "You need",
     open: "Open a room",
   },
 
   newRoom: {
-    existing: "You already have a room open. If you open another, you can no longer manage the first.",
-    returnToRoom: "Return to my room",
+    equipment: "You need",
+    existing: (pin: string) => `You last opened room ${pin}.`,
+    returnToRoom: "Return to it",
     opening: "Opening…",
     open: "Open room",
   },
@@ -83,12 +99,18 @@ export const text = {
     nickname: "Your nickname",
     join: "Join",
     joining: "Joining…",
+    retry: "Try again",
+    notFound: "Room not found",
+    hint: "Check the code with your host.",
     enterAgain: "Enter the code again",
     joinAgain: "Join again",
   },
 
   host: {
     noRoom: "This device has no open room.",
+    notYours: "Only the browser that opened this room can manage it.",
+    projectable:
+      "Everyone may see this screen, so you can put it on a TV. Join with your phone to play too.",
     scan: "Scan to join",
     qrCode: (pin: string) => `QR code to join room ${pin}`,
     orEnter: "or enter this room code on the home page",
@@ -96,32 +118,24 @@ export const text = {
       "You opened this page as localhost, so phones cannot follow the code. Use this computer's network address instead.",
   },
 
-  projector: {
-    title: "Projector",
-    explain: "A view for everyone in the room. It never shows hidden answers.",
-    create: "Create a projector link",
-    open: "Open the projector view",
-    elsewhere: "To use another computer, open this link there:",
-    noLink: "Open this page with the projector link from the host.",
-  },
-
   settings: {
     title: "Game settings",
     fields: {
-      maxPairs: "Prompts per person, at most",
-      turnsPerTeam: "Turns per team",
+      maxPrompts: "Names per person, at most",
       turnSeconds: "Seconds per turn",
     },
-    maxPairsHint: "A prompt is one place and one action. People may send fewer.",
-    estimate: (turns: number, minutes: number) =>
-      `${count(turns, "turn")} in total, about ${count(minutes, "minute")} on the clock.`,
     save: "Save settings",
     saved: "Saved.",
-    unsaved: "You changed the settings but have not saved them. Save them first.",
+    unsaved:
+      "You changed the settings but have not saved them. Save them first.",
   },
 
   teamNames: ["Team A", "Team B"],
-  partNames,
+  rounds: [
+    { name: "Describe it", rule: "Say anything, except the name itself." },
+    { name: "One word", rule: "Say one word only. Same names as before." },
+    { name: "Act it out", rule: "No words, no sounds. Same names as before." },
+  ],
 
   lobby: {
     title: "Waiting for players",
@@ -131,131 +145,107 @@ export const text = {
     howToSwitch: "Tap a name to switch teams.",
     teamTooSmall: (minimum: number) =>
       `Each team needs at least ${minimum} players.`,
-    clueGivers: (givers: number, players: number) =>
-      `With these settings, ${givers} of ${players} players will give clues.`,
-    moreTurns: "Add turns to include more of them.",
-    notEnough: (needed: number, possible: number) =>
-      `There will not be enough prompts: ${needed} needed, but at most ${possible} possible. Allow more prompts per person or play fewer turns.`,
-    start: "Lock teams and collect prompts",
+    start: "Lock teams and collect names",
     startHint:
       "Teams cannot change after this. Anyone who joins later watches this game.",
-    guestWaiting: "you are in. Waiting for the host to start.",
-    rules: "This game",
-    maxPairs: (n: number) => `Up to ${count(n, "prompt")} per person`,
-    turns: (n: number) => `${count(n, "turn")} per team`,
-    seconds: (n: number) => `${n} seconds per turn`,
+    waiting: "Waiting for the host",
+    guestWaiting: "you are in. The game starts soon.",
+    rules: "How it works",
+    write: (n: number) =>
+      `Everyone secretly writes up to ${count(n, "name")} of famous people or characters.`,
+    play: (seconds: number) =>
+      `Teams take turns. One person gives clues, and their team guesses as many names as they can in ${seconds} seconds.`,
+    threeRounds: "The same names come back in every round:",
   },
 
   collecting: {
-    title: "Collecting prompts",
-    usable: (available: number, needed: number) =>
-      `Usable prompts: ${available} of ${needed}`,
-    explain: "One for every turn, plus a spare for each team.",
+    title: "Write your names",
+    total: (n: number) => `${count(n, "name")} in the bowl`,
     sent: (n: number) => (n === 0 ? "nothing yet" : `${n} sent`),
-    enough: "There are enough prompts to play.",
+    enough: "There are enough names to play.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "person has" : "people have"} not sent any. You can wait for them.`,
-    notEnough: "Not enough prompts yet.",
-    askForMore: "Ask everyone to send more.",
-    raiseMaximum:
-      "Even if everyone sends the maximum, it will not be enough. Allow more prompts per person or play fewer turns.",
-    fewerTurns:
-      "Even if everyone sends the maximum, it will not be enough. Play fewer turns.",
-    affordable: (turns: number) =>
-      `There is enough for ${count(turns, "turn")} per team.`,
-    whyUnusable:
-      "A scene mixes two people's prompts, so some cannot be used until more people send theirs.",
-    lock: "Lock prompts",
-    lockHint: "Prompts and settings cannot change after this.",
-    yourTeam: (team: string) => `You are in ${team}`,
-    teammates: (names: string) => `With ${names}`,
+    notEnough: (needed: number) =>
+      `You need at least ${count(needed, "name")}. Ask everyone to send more.`,
+    lock: "Start the game",
+    lockHint: "Names and settings cannot change after this.",
+    teammates: (names: string) => `with ${names}`,
     howTo:
-      "Each prompt is one place and one action. The game mixes them with other people's to make scenes to act out.",
+      "Famous people, characters, or someone in this room. Pick names that others will know.",
+    own: "Your names",
     progress: (own: number, maximum: number) =>
-      `You sent ${own} of at most ${maximum}.`,
-    private: "Nobody else can see what you write, not even the host.",
-    optional: "Send more if you like. You do not have to fill them all.",
+      `${own} sent · up to ${maximum}`,
+    private: "Nobody sees them until they are played.",
     others: (sent: number, total: number) =>
       `${sent} of ${total} players have sent something.`,
-    prompt: (n: number) => `Prompt ${n}`,
-    examples: { place: "e.g. Movie theater", action: "e.g. Brushing teeth" },
+    prompt: (n: number) => `Name ${n}`,
+    example: "e.g. Sherlock Holmes",
     tooLong: (maximum: number, length: number) =>
       `Too long: at most ${maximum} characters, this has ${length}.`,
     send: "Send",
     sending: "Sending…",
     update: "Update",
-    stored: "Sent. You can change it until the host locks the prompts.",
-    edited: "Your change has not been sent yet.",
+    stored: "Sent",
+    edited: "Not sent yet",
   },
 
   play: {
-    ready: "Ready to play",
-    readyHint: (turns: number) =>
-      `${count(turns, "turn")}. Prompts are locked and mixed.`,
-    begin: "Go to the first turn",
-    guestReady: "Prompts are ready. Waiting for the host.",
-    watching: "You are watching this game. You can play in the next one.",
-    turn: (n: number, total: number) => `Turn ${n} of ${total}`,
-    performer: (name: string, team: string) => `${name} (${team}) gives the clues`,
+    round: (n: number, total: number) => `Round ${n} of ${total}`,
+    left: (left: number, total: number) => `${left} of ${total} names left`,
+    secondsLeft: "Seconds left",
+    timeUp: "Time is up!",
     score: "Score",
     you: "you",
-    points: (n: number) => count(n, "point"),
+    byRound: (scores: number[]) => `By round: ${scores.join(" + ")}`,
+    givesClues: "gives the clues",
+    guessing: (team: string) => `${team} is guessing`,
+    yourTeamGuesses: "Your team is guessing. Shout your answers!",
+    otherTeamGuesses: (team: string) =>
+      `${team} is guessing. Do not help them!`,
+    noPhone: "You do not need your phone now.",
+    watching: "You are watching this game. You can play in the next one.",
+    nextTeam: (team: string) => `${team} is next`,
+    waitingForStart: (name: string) =>
+      `${name} starts the clock on their phone.`,
+    replace: (name: string) => `${name} is away?`,
+    replaceHint: "Someone else gives the clues:",
 
-    waitingForPerformer: (name: string) => `Waiting for ${name} to tap “I’m ready”.`,
-    performerReady: (name: string) => `${name} is ready.`,
-    keepPrivate:
-      "Once the clock starts, this screen shows the answer. Do not let players see it.",
-    start: "Start the clock",
-    replace: "Someone else gives the clues",
     yourTurn: "Your turn to give clues",
-    howToGive:
-      "You will see a place and an action. Describe them or act them out, but never say the words themselves.",
-    imReady: "I’m ready",
-    waitForHost: "You are ready. The scene appears when the host starts the clock.",
-    nextUp: (name: string, team: string) => `Next: ${name} (${team})`,
-
-    secondsLeft: "Seconds left",
-    bonus: "Guess both parts by halfway for a bonus point",
-    timeUp: "Time is up",
-    scene: "Scene",
-    hidden: "?",
+    howToStart:
+      "Hide your screen from the others. You see one name at a time, and the clock starts at once.",
+    start: "Start the clock",
     guessed: "Guessed",
-    notGuessed: "Not guessed",
-    credit: (part: Part) => `${partNames[part]} guessed`,
-    passed: "The clue giver passed. This is a new scene.",
-    end: "End this turn",
-    guess: "Your team is guessing. Shout your answers!",
-    listen: (team: string) => `${team} is guessing. Keep the answer to yourself!`,
-    doNotSay: "Do not say these words.",
-    pass: "Pass and get another scene",
-    passHint: "Once per game for your team, and only before anything is guessed.",
+    skip: "Skip for now",
+    goBack: (name: string) => `Go back to “${name}”`,
+    secret: "Name to describe",
+    soFar: (n: number) => `${n} guessed so far`,
   },
 
   result: {
-    earned: (team: string, points: number) => `${team}: ${count(points, "point")}`,
-    reasons: {
-      complete: "Both parts were guessed.",
-      deadline: "Time ran out.",
-      host: "The host ended the turn.",
-    },
-    bonus: "Includes a bonus point for speed.",
-    corrected: (part: Part, credited: boolean, reason: string) =>
-      `Corrected: ${partNames[part]} ${credited ? "counts" : "does not count"}. ${reason}`,
-    correct: "Something wrong?",
-    count: (part: Part) => `Count ${partNames[part]}`,
-    remove: (part: Part) => `Do not count ${partNames[part]}`,
-    reason: "Reason, shown to everyone",
-    save: "Save correction",
-    cancel: "Cancel",
-    lastChance: "You cannot correct this turn after moving on.",
-    next: "Next turn",
-    finish: "Show the final result",
+    earned: (team: string, points: number) =>
+      `${team}: ${count(points, "point")}`,
+    deadline: "Time ran out.",
+    empty: "The bowl is empty!",
+    roundOver: (n: number) => `Round ${n} is over`,
+    fix: "Fix the score",
+    fixHint:
+      "Tap a name that should not count. It goes back into the bowl. You can change it until the next turn starts.",
+    fixFinalHint:
+      "Tap a name that should not count. It goes back into the bowl, and the game goes on.",
+    askHost: "Tapped by mistake? Ask the host to fix the score.",
+    counts: (name: string) => `${name} counts`,
     wins: (team: string) => `${team} wins!`,
     tie: "It’s a tie!",
-    recap: "All turns",
+    names: "The names in the bowl",
+    roundLabel: (round: number) => `R${round}`,
+    roster: "Team members",
+    previousPage: "Previous names",
+    nextPage: "Next names",
+    range: (first: number, last: number, total: number) =>
+      `${first}–${last} of ${total}`,
     again: "Play again",
-    againHint: "Same room and teams. Everyone writes new prompts.",
+    againHint: "Same room and teams. Everyone writes new names.",
     starting: "Starting…",
-    guestWaiting: "The host can start another game in this room.",
+    guestWaiting: "Another game can start in this room.",
   },
 };

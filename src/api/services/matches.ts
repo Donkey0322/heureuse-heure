@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { getGame } from "../../modules/games/index.ts";
-import { replay } from "../../modules/games/replay.ts";
-import type { AnyGame, MatchEvent } from "../../types/game.ts";
-import { type Client, type Database, transaction } from "../db/database.ts";
+
+import type { Client, Database } from "@/api/db/database.ts";
+import type { AnyGame, MatchEvent } from "@/types/game.ts";
+
+import { GameError } from "@/modules/games/error.ts";
+import { getGame } from "@/modules/games/index.ts";
+import { replay } from "@/modules/games/replay.ts";
+
+import { transaction } from "@/api/db/database.ts";
 
 export type Match = {
   id: string;
@@ -16,19 +21,32 @@ type MatchRow = {
   id: string;
   room_id: string;
   game_id: string;
+  rules_version: number;
   state: unknown;
   seq: number;
 };
 
-const toMatch = (row: MatchRow): Match => ({
-  id: row.id,
-  roomId: row.room_id,
-  game: getGame(row.game_id),
-  state: row.state,
-  seq: row.seq,
-});
+/**
+ * A state can only be read by the rules that wrote it. A release that changes
+ * the rules therefore closes the rooms that were still using the old ones.
+ */
+export const followsCurrentRules = (row: {
+  game_id: string;
+  rules_version: number;
+}) => getGame(row.game_id).rulesVersion === row.rules_version;
 
-export const matchColumns = "id, room_id, game_id, state, seq";
+function toMatch(row: MatchRow): Match {
+  if (!followsCurrentRules(row)) throw new GameError("ROOM_EXPIRED");
+  return {
+    id: row.id,
+    roomId: row.room_id,
+    game: getGame(row.game_id),
+    state: row.state,
+    seq: row.seq,
+  };
+}
+
+const matchColumns = "id, room_id, game_id, rules_version, state, seq";
 
 export async function insertMatch(
   client: Client,
@@ -147,6 +165,13 @@ export async function closeOverdueMatches(database: Database): Promise<number> {
         [now]
       );
       if (!rows[0]) return false;
+      if (!followsCurrentRules(rows[0])) {
+        await client.query(
+          "UPDATE match SET deadline_at = NULL WHERE id = $1",
+          [rows[0].id]
+        );
+        return true;
+      }
       await reconcileMatch(client, toMatch(rows[0]), now);
       return true;
     });

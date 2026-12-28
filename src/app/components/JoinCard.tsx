@@ -1,10 +1,13 @@
 import { QRCodeSVG } from "qrcode.react";
 import styled from "styled-components";
-import { text } from "../text.ts";
+
+import { text } from "@/app/text.ts";
+
 import { Card, ErrorNotice } from "./ui.tsx";
 
 const QrFrame = styled.div`
-  max-width: 18rem;
+  max-width: min(16rem, 32vh);
+  margin: auto;
   padding: 1rem;
   border-radius: 0.5rem;
   background-color: #ffffff;
@@ -28,7 +31,7 @@ const Pin = styled.p`
 export function JoinCard({ pin }: { pin: string }) {
   const joinUrl = `${window.location.origin}/r/${pin}`;
   return (
-    <Card>
+    <Card style={{ textAlign: "center" }}>
       <h2>{text.host.scan}</h2>
       <QrFrame>
         <QRCodeSVG

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   publish:
     # Creating the branch is not a release.
-    if: '!github.event.created'
+    if: "!github.event.created"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

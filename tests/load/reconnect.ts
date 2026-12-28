@@ -1,17 +1,21 @@
 /**
  * Fishbowl reconnect test: 100 rooms of 10 devices with turns in progress on
- * two replicas. One replica is killed while hosts are awarding points.
+ * two replicas. One replica is killed while clue givers are counting names.
  *
  * Usage: node tests/load/reconnect.ts [measured runs] [rooms]
  */
 import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { io } from "socket.io-client";
-import { createDatabase, replayMatch } from "../../src/api/index.ts";
-import { deliver, type RoomSocket } from "../../src/app/lib/deliver.ts";
-import type { State } from "../../src/modules/games/fishbowl/state.ts";
-import type { View } from "../../src/modules/games/fishbowl/view.ts";
-import type { CreatedRoom, RoomSnapshot } from "../../src/types/room.ts";
+
+import type { RoomSocket } from "@/app/lib/deliver.ts";
+import type { State } from "@/modules/games/fishbowl/state.ts";
+import type { View } from "@/modules/games/fishbowl/view.ts";
+import type { CreatedRoom, RoomSnapshot } from "@/types/room.ts";
+
+import { createDatabase, replayMatch } from "@/api/index.ts";
+import { deliver } from "@/app/lib/deliver.ts";
+
 import { startCluster } from "../cluster/cluster.ts";
 import { recreateDatabase } from "../cluster/database.ts";
 
@@ -114,7 +118,7 @@ class Room {
     ) as [string, string, ...string[]];
     const room = await post<CreatedRoom>("/api/rooms", {
       gameId: "fishbowl",
-      settings: { maxPairs: 1, turnsPerTeam: 2, turnSeconds: 180 },
+      settings: { maxPrompts: 1, turnSeconds: 180 },
       hostToken: host,
     });
     const ids: string[] = [];
@@ -145,15 +149,12 @@ class Room {
         opened.send(guest, "submit", {
           slot: 0,
           expectedRevision: 0,
-          place: `place ${index}`,
-          action: `action ${index}`,
+          text: `name ${index}`,
         })
       )
     );
     await asHost("lockPool");
-    await asHost("advance");
-    await opened.send(opened.guests[0]!, "ready", { turnId: "turn-1" });
-    await asHost("start");
+    await opened.send(opened.guests[0]!, "start", { expectedVersion: version });
     await Promise.all(
       opened.devices.map((device) =>
         device.until(({ phase }) => phase === "ACTIVE")
@@ -182,16 +183,16 @@ async function run(label: string, count: number, fault: boolean) {
   );
   const setup = `${rooms.length} rooms in ${Math.round((performance.now() - startedAt) / 1000)} s, commands ${summary(latencies)}`;
 
-  // Hosts tap at different moments within half a second. The replica dies in
-  // the middle, so some credits are finished, some under way, some not sent.
+  // Clue givers tap at different moments within half a second. The replica dies in
+  // the middle, so some taps are finished, some under way, some not sent.
   latencies.length = 0;
   let killedAt = performance.now() + 250;
   const taps = rooms.map(async (room) => {
     await wait(Math.random() * 500);
-    return room.send(room.host, "credit", {
+    const giver = room.guests[0]!;
+    return room.send(giver, "guess", {
       turnId: "turn-1",
-      sceneRevision: 1,
-      part: "place",
+      promptId: giver.latest!.view.secret!.prompt!.id,
     });
   });
   if (fault) {
@@ -213,15 +214,15 @@ async function run(label: string, count: number, fault: boolean) {
       database,
       room.matchId
     );
-    const credits = events.filter(
+    const guesses = events.filter(
       (event) =>
         event.kind === "command" &&
-        (event.command as { type: string }).type === "fishbowl.credit"
+        (event.command as { type: string }).type === "fishbowl.guess"
     );
-    const credit = (stored as State).turns[0]!.credits.place;
+    const [saved] = (stored as State).turns[0]!.guesses;
     if (
-      credits.length !== 1 ||
-      credit?.acceptedAt !== receipts[index]!.acceptedAtMs ||
+      guesses.length !== 1 ||
+      saved?.at !== receipts[index]!.acceptedAtMs ||
       !isDeepStrictEqual(stored, replayed)
     ) {
       wrong++;
@@ -231,9 +232,13 @@ async function run(label: string, count: number, fault: boolean) {
 
   console.log(`\n${label}`);
   console.log(`  setup     ${setup}`);
-  console.log(`  credits   ${receipts.length} sent, ${wrong} lost or duplicated, ${summary(latencies)}`);
+  console.log(
+    `  guesses   ${receipts.length} sent, ${wrong} lost or duplicated, ${summary(latencies)}`
+  );
   if (fault) {
-    console.log(`  reconnect ${dropped.length} of ${devices.length} devices, ${summary(recovery)}`);
+    console.log(
+      `  reconnect ${dropped.length} of ${devices.length} devices, ${summary(recovery)}`
+    );
     await cluster.replicas[0].start();
   }
   if (wrong > 0) process.exitCode = 1;

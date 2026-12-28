@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+
+import type { State } from "@/modules/games/fishbowl/state.ts";
+import type { Actor, Context, MatchEvent } from "@/types/game.ts";
+
+import { GameError } from "@/modules/games/error.ts";
+import { GRACE_MS } from "@/modules/games/fishbowl/limits.ts";
+import { shownPrompts } from "@/modules/games/fishbowl/progress.ts";
+import { rank } from "@/modules/games/fishbowl/scoring.ts";
+import { fishbowl } from "@/modules/games/index.ts";
+import { replay } from "@/modules/games/replay.ts";
+
 import fixture from "../fixtures/fishbowl-prompts.json" with { type: "json" };
-import { GameError } from "../../src/modules/games/error.ts";
-import { fishbowl } from "../../src/modules/games/index.ts";
-import { replay } from "../../src/modules/games/replay.ts";
-import type { Actor, Context, MatchEvent } from "../../src/types/game.ts";
-import { rank } from "../../src/modules/games/fishbowl/scoring.ts";
-import { sceneCapacity, scenesNeeded, turnsAffordable } from "../../src/modules/games/fishbowl/capacity.ts";
-import { buildScenes } from "../../src/modules/games/fishbowl/scenes.ts";
-import type { State, Submission } from "../../src/modules/games/fishbowl/state.ts";
 
 const host: Actor = { id: "host", role: "host" };
 const player = (id: string): Actor => ({ id, role: "player" });
@@ -16,9 +19,9 @@ const teams = [
   ["p1", "p2"],
   ["p3", "p4"],
 ];
+const names = fixture.submissions.slice(0, 4).map(({ text }) => text);
 
 const TURN = 45_000;
-const HALF = TURN / 2;
 const T0 = 1_800_000_000_000;
 
 /** Plays a match while recording the log that a server would keep. */
@@ -26,9 +29,10 @@ class Game {
   state: State;
   events: MatchEvent[] = [];
   now = T0;
+  seed = "seed";
   readonly settings;
 
-  constructor(settings: object = { turnsPerTeam: 1 }) {
+  constructor(settings: object = {}) {
     this.settings = settings;
     this.state = fishbowl.init(fishbowl.parseSettings(settings));
   }
@@ -38,15 +42,15 @@ class Game {
       type: `fishbowl.${type}`,
       ...fields,
     });
-    const context: Context = { now: this.now, seed: "seed", players };
+    const context: Context = { now: this.now, seed: this.seed, players };
     this.state = fishbowl.apply(this.state, actor, command, context);
     this.events.push({ kind: "command", actor, command, context });
     return this;
   }
 
-  /** Runs a host command that is guarded by the control version. */
-  host(type: string, fields: object = {}) {
-    return this.run(host, type, {
+  /** Runs a command that is guarded by the control version. */
+  guarded(actor: Actor, type: string, fields: object = {}) {
+    return this.run(actor, type, {
       expectedVersion: this.state.version,
       ...fields,
     });
@@ -63,62 +67,59 @@ class Game {
     return this.state.turns.at(-1)!;
   }
 
+  view(actor = host) {
+    return fishbowl.view(this.state, actor);
+  }
+
+  submit(id: string, slot: number, text: string, expectedRevision = 0) {
+    return this.run(player(id), "submit", { slot, expectedRevision, text });
+  }
+
   collect() {
-    this.host("lockRoster", { teams });
-    for (const { contributorId, place, action } of fixture.submissions) {
-      if (!players.includes(contributorId)) continue;
-      this.run(player(contributorId), "submit", {
-        slot: 0,
-        expectedRevision: 0,
-        place,
-        action,
-      });
-    }
+    this.guarded(host, "lockRoster", { teams });
+    players.forEach((id, index) => this.submit(id, 0, names[index]!));
     return this;
   }
 
+  /** The next clue giver starts the clock. */
   open() {
-    this.host("advance");
-    this.run(player(this.turn.performerId), "ready", { turnId: this.turn.id });
-    return this.host("start");
+    return this.guarded(player(this.view().next!.performerId), "start");
   }
 
-  credit(part: "place" | "action", elapsed: number) {
-    this.now = this.turn.openedAt! + elapsed;
-    return this.run(host, "credit", {
+  /** The clue giver acts on the name they see. */
+  act(
+    type: "guess" | "skip" | "switch",
+    promptId = shownPrompts(this.turn).shown!
+  ) {
+    return this.run(player(this.turn.performerId), type, {
       turnId: this.turn.id,
-      sceneRevision: this.turn.sceneRevision,
-      part,
+      promptId,
     });
   }
 
-  pass(actor = player(this.turn.performerId), revision?: number) {
-    return this.run(actor, "pass", {
+  recount(promptId: string, counted = false) {
+    return this.run(host, "recount", {
       turnId: this.turn.id,
-      sceneRevision: revision ?? this.turn.sceneRevision,
+      promptId,
+      counted,
     });
   }
 
-  close() {
-    return this.run(host, "close", { turnId: this.turn.id });
+  timeOut() {
+    return this.tick(this.turn.deadlineAt + GRACE_MS);
   }
 
-  correct(part: "place" | "action", credited: boolean) {
-    return this.host("correct", {
-      turnId: this.turn.id,
-      part,
-      credited,
-      reason: "誤判",
-    });
-  }
-
-  scores() {
-    return fishbowl.view(this.state, host).scores;
+  /** Plays a turn: this many guesses, and then the time runs out. */
+  play(guesses: number) {
+    this.open();
+    for (let i = 0; i < guesses; i++) this.act("guess");
+    if (this.state.phase === "ACTIVE") this.timeOut();
+    return this;
   }
 }
 
-const started = (settings?: object) =>
-  new Game(settings).collect().host("lockPool").open();
+const ready = (settings?: object) =>
+  new Game(settings).collect().guarded(host, "lockPool");
 
 function codeOf(action: () => unknown): string {
   try {
@@ -130,365 +131,471 @@ function codeOf(action: () => unknown): string {
   return "accepted";
 }
 
-describe("time boundaries", () => {
-  it.each([
-    [HALF - 1, 3],
-    [HALF, 2],
-    [HALF + 1, 2],
-  ])("scores a scene completed at %i ms as %i points", (elapsed, points) => {
-    const game = started().credit("place", 0).credit("action", elapsed);
-    expect(game.state.phase).toBe("REVIEW");
-    expect(game.scores()).toEqual([points, 0]);
+describe("setting up", () => {
+  it("defaults to five names per person", () => {
+    expect(new Game().state.settings).toEqual({
+      maxPrompts: 5,
+      turnSeconds: 45,
+    });
   });
 
   it.each([
-    [TURN - 1, "accepted", 1],
-    [TURN, "TURN_CLOSED", 0],
-    [TURN + 1, "TURN_CLOSED", 0],
-  ])("answers a credit at %i ms with %s", (elapsed, code, points) => {
-    const game = started();
-    expect(codeOf(() => game.credit("place", elapsed))).toBe(code);
-    expect(game.scores()).toEqual([points, 0]);
-  });
-
-  it("closes a turn at its deadline however late the timer runs", () => {
-    const game = started();
-    const { deadlineAt } = game.turn;
-    expect(fishbowl.reconcile(game.state, deadlineAt! - 1)).toBe(game.state);
-    game.tick(deadlineAt! + 60_000);
-    expect(game.turn).toMatchObject({
-      closedAt: deadlineAt,
-      closeReason: "deadline",
-    });
-    expect(fishbowl.reconcile(game.state, deadlineAt! + 90_000)).toBe(
-      game.state
-    );
-  });
-
-  it("does not let an old deadline close the next turn", () => {
-    const game = started();
-    const oldDeadline = game.turn.deadlineAt!;
-    game.now += 1000;
-    game.close().open();
-    expect(fishbowl.reconcile(game.state, oldDeadline)).toBe(game.state);
-  });
-});
-
-describe("credits, passes and corrections", () => {
-  it("counts each part once", () => {
-    const game = started().credit("place", 10);
-    expect(codeOf(() => game.credit("place", 20))).toBe("ALREADY_CREDITED");
-    expect(game.scores()).toEqual([1, 0]);
-  });
-
-  it("replaces the scene on a pass and keeps the deadline", () => {
-    const game = started();
-    const { sceneId, deadlineAt } = game.turn;
-    game.pass();
-    expect(game.turn).toMatchObject({
-      sceneRevision: 2,
-      retiredSceneIds: [sceneId],
-      deadlineAt,
-    });
-    expect(game.turn.sceneId).not.toBe(sceneId);
-    expect(codeOf(() => game.pass())).toBe("PASS_UNAVAILABLE");
-  });
-
-  it("rejects a credit for the scene that was passed", () => {
-    const game = started().pass();
-    const stale = () =>
-      game.run(host, "credit", {
-        turnId: game.turn.id,
-        sceneRevision: 1,
-        part: "place",
-      });
-    expect(codeOf(stale)).toBe("STALE_SCENE");
-  });
-
-  it("rejects a pass once a part is credited", () => {
-    const game = started().credit("place", 10);
-    expect(codeOf(() => game.pass())).toBe("PASS_UNAVAILABLE");
-  });
-
-  it("gives base points only for a credit granted during review", () => {
-    const game = started().credit("place", 10).close().correct("action", true);
-    expect(game.scores()).toEqual([2, 0]);
-  });
-
-  it("restores the original time when a revoked credit is reinstated", () => {
-    const game = started().credit("place", 10).credit("action", 20);
-    expect(game.correct("place", false).scores()).toEqual([1, 0]);
-    expect(game.correct("place", true).scores()).toEqual([3, 0]);
-    expect(game.turn.corrections).toHaveLength(2);
-  });
-});
-
-describe("collecting prompts", () => {
-  const pair = (place: string, action: string, slot = 0) => ({
-    slot,
-    expectedRevision: 0,
-    place,
-    action,
-  });
-
-  it("enforces the host's maximum but accepts fewer pairs", () => {
-    const game = new Game({ maxPairs: 2, turnsPerTeam: 1 }).collect();
-    const p1 = player("p1");
-    game.run(p1, "submit", pair("機場", "跳繩", 1));
-    expect(codeOf(() => game.run(p1, "submit", pair("海邊", "游泳", 2)))).toBe(
-      "QUOTA_EXCEEDED"
-    );
-    expect(game.host("lockPool").state.phase).toBe("READY");
-  });
-
-  it("rejects duplicates after normalization, and stale edits", () => {
-    const game = new Game().host("lockRoster", { teams });
-    game.run(player("p1"), "submit", pair("Night Market", "練瑜伽"));
+    ["a team of one", [["p1"], ["p2", "p3"]]],
+    [
+      "the same player twice",
+      [
+        ["p1", "p2"],
+        ["p2", "p3"],
+      ],
+    ],
+    [
+      "someone who is not in the room",
+      [
+        ["p1", "p2"],
+        ["p3", "p9"],
+      ],
+    ],
+  ])("rejects teams with %s", (_, wrong) => {
+    const game = new Game();
     expect(
-      codeOf(() =>
-        game.run(player("p2"), "submit", pair(" ｎight  market", "跳舞"))
-      )
-    ).toBe("DUPLICATE_PROMPT");
-    expect(
-      codeOf(() => game.run(player("p1"), "submit", pair("公園", "跳舞")))
-    ).toBe("STALE_REVISION");
-  });
-
-  it.each(["", "   ", "字".repeat(41), "a\nb"])("rejects %j", (place) => {
-    const game = new Game().host("lockRoster", { teams });
-    const submit = () => game.run(player("p1"), "submit", pair(place, "跳舞"));
-    expect(codeOf(submit)).toBe("INVALID_COMMAND");
-  });
-
-  it("reports how many scenes are missing and lets the host adjust", () => {
-    const game = new Game({ turnsPerTeam: 2 }).collect();
-    let error: unknown;
-    try {
-      game.host("lockPool");
-    } catch (caught) {
-      error = caught;
-    }
-    expect(error).toMatchObject({
-      code: "INSUFFICIENT_PROMPTS",
-      details: { needed: 6, available: 4 },
-    });
-    const settings = { maxPairs: 1, turnSeconds: 45, turnsPerTeam: 1 };
-    game.host("configure", { settings }).host("lockPool");
-    expect(game.state.phase).toBe("READY");
-  });
-});
-
-describe("scene assignment", () => {
-  it("suggests the most turns that the scenes allow", () => {
-    for (let scenes = 4; scenes < 40; scenes++) {
-      const turns = turnsAffordable(scenes);
-      expect(scenesNeeded(turns)).toBeLessThanOrEqual(scenes);
-      expect(scenesNeeded(turns + 1)).toBeGreaterThan(scenes);
-    }
-    expect(turnsAffordable(0)).toBe(0);
-  });
-
-  /** Reference answer: maximum matching, found by augmenting paths. */
-  function bestMatching(submissions: Submission[]): number {
-    const matchOf = new Map<number, number>();
-    const augment = (place: number, seen: Set<number>): boolean =>
-      submissions.some((action, index) => {
-        if (action.contributorId === submissions[place]!.contributorId) {
-          return false;
-        }
-        if (seen.has(index)) return false;
-        seen.add(index);
-        const holder = matchOf.get(index);
-        if (holder !== undefined && !augment(holder, seen)) return false;
-        matchOf.set(index, place);
-        return true;
-      });
-    return submissions.filter((_, place) => augment(place, new Set())).length;
-  }
-
-  it("fills its capacity with valid scenes for every mix of quotas", () => {
-    for (let mix = 0; mix < 4 ** 5; mix++) {
-      const quotas = [0, 1, 2, 3, 4].map(
-        (person) => Math.floor(mix / 4 ** person) % 4
-      );
-      const submissions: Submission[] = quotas.flatMap((length, person) =>
-        Array.from({ length }, (_, slot) => ({
-          contributorId: `p${person}`,
-          slot,
-          revision: 1,
-          place: `place ${person}-${slot}`,
-          action: `action ${person}-${slot}`,
-        }))
-      );
-      const capacity = sceneCapacity(quotas);
-      expect(capacity).toBe(bestMatching(submissions));
-      if (capacity === 0) continue;
-      const scenes = buildScenes(submissions, capacity, `seed ${mix}`);
-      expect(scenes).toHaveLength(capacity);
-      expect(new Set(scenes.map((s) => s.place)).size).toBe(capacity);
-      expect(new Set(scenes.map((s) => s.action)).size).toBe(capacity);
-      expect(
-        scenes.every((s) => s.placeContributorId !== s.actionContributorId)
-      ).toBe(true);
-    }
-  });
-});
-
-describe("turn order, ties and permissions", () => {
-  it("alternates teams, rotates performers and shares first place", () => {
-    const game = new Game({ maxPairs: 2, turnsPerTeam: 2 }).collect();
-    for (const [index, id] of players.entries()) {
-      game.run(player(id), "submit", {
-        slot: 1,
-        expectedRevision: 0,
-        place: `地點${index}`,
-        action: `動作${index}`,
-      });
-    }
-    game.host("lockPool");
-    const performers: string[] = [];
-    for (let turn = 0; turn < 4; turn++) {
-      game.open().credit("place", 10).close();
-      performers.push(game.turn.performerId);
-    }
-    game.host("advance");
-    expect(performers).toEqual(["p1", "p3", "p2", "p4"]);
-    expect(fishbowl.view(game.state, host)).toMatchObject({
-      phase: "FINISHED",
-      scores: [2, 2],
-      ranks: [1, 1],
-    });
-    expect(rank([5, 5, 2])).toEqual([1, 1, 3]);
-    expect(fishbowl.status(game.state).finished).toBe(true);
-  });
-
-  it("lets the host rotate to a teammate before the turn opens", () => {
-    const game = new Game().collect().host("lockPool").host("advance");
-    game.run(player("p1"), "ready", { turnId: game.turn.id });
-    expect(
-      codeOf(() => game.host("substitute", { performerId: "p3" }))
+      codeOf(() => game.guarded(host, "lockRoster", { teams: wrong }))
     ).toBe("INVALID_TEAMS");
-    game.host("substitute", { performerId: "p2" });
-    expect(codeOf(() => game.host("start"))).toBe("NOT_READY");
+  });
+
+  it("only lets the host set up the room", () => {
+    const game = new Game().collect();
+    const guest = player("p1");
+    expect(codeOf(() => game.guarded(guest, "lockPool"))).toBe("FORBIDDEN");
+    expect(
+      codeOf(() => game.guarded(guest, "configure", { settings: {} }))
+    ).toBe("FORBIDDEN");
+  });
+
+  it("rejects a control sent from an outdated screen", () => {
+    const game = new Game().collect();
+    expect(
+      codeOf(() => game.run(host, "lockPool", { expectedVersion: 1 }))
+    ).toBe("STALE_VERSION");
+  });
+});
+
+describe("collecting names", () => {
+  const collecting = (settings?: object) =>
+    new Game(settings).guarded(host, "lockRoster", { teams });
+
+  it("rejects a name that someone else already wrote", () => {
+    const game = collecting().submit("p1", 0, "Peter  Pan");
+    expect(codeOf(() => game.submit("p2", 0, " ｐeter pan"))).toBe(
+      "DUPLICATE_PROMPT"
+    );
+    // Rewriting your own name is no duplicate.
+    game.submit("p1", 0, "peter pan", 1);
+    expect(game.view(player("p1")).ownSubmissions).toEqual([
+      { slot: 0, revision: 2, text: "peter pan" },
+    ]);
+  });
+
+  it("keeps one space where someone typed several", () => {
+    const game = collecting().submit("p1", 0, "  Harry \u3000 Potter ");
+    expect(game.view(player("p1")).ownSubmissions[0]!.text).toBe(
+      "Harry Potter"
+    );
+  });
+
+  it("rejects a change based on an outdated text", () => {
+    const game = collecting().submit("p1", 0, "a");
+    expect(codeOf(() => game.submit("p1", 0, "b"))).toBe("STALE_REVISION");
   });
 
   it.each([
-    ["one member", [["p1"], ["p2", "p3"]]],
-    ["a repeated member", [["p1", "p2"], ["p2", "p3"]]],
-    ["a stranger", [["p1", "p2"], ["p3", "p9"]]],
-  ])("rejects teams with %s", (_, invalid) => {
-    expect(codeOf(() => new Game().host("lockRoster", { teams: invalid }))).toBe(
-      "INVALID_TEAMS"
+    ["nothing", "   "],
+    ["41 characters", "字".repeat(41)],
+    ["a line break", "a\nb"],
+  ])("rejects %s", (_, text) => {
+    expect(codeOf(() => collecting().submit("p1", 0, text))).toBe(
+      "INVALID_COMMAND"
     );
   });
 
-  it("rejects host commands from players and displays", () => {
-    const game = started();
-    const { version, turns } = game.state;
-    const turnId = turns[0]!.id;
-    const guarded = { expectedVersion: version };
-    const commands: [string, object][] = [
-      ["configure", { ...guarded, settings: {} }],
-      ["lockRoster", { ...guarded, teams }],
-      ["lockPool", guarded],
-      ["advance", guarded],
-      ["substitute", { ...guarded, performerId: "p2" }],
-      ["start", guarded],
-      ["credit", { turnId, sceneRevision: 1, part: "place" }],
-      ["close", { turnId }],
-      ["correct", { ...guarded, turnId, part: "place", credited: true, reason: "x" }],
-    ];
-    for (const [type, fields] of commands) {
-      for (const actor of [player("p1"), { id: "d", role: "display" } as Actor]) {
-        expect(codeOf(() => game.run(actor, type, fields)), type).toBe(
-          "FORBIDDEN"
-        );
-      }
-    }
-    expect(codeOf(() => game.pass(player("p2")))).toBe("FORBIDDEN");
-    expect(codeOf(() => game.pass(host))).toBe("FORBIDDEN");
-  });
-
-  it("rejects commands in the wrong phase or with an old version", () => {
-    const game = started();
-    for (const type of ["lockPool", "advance", "start"]) {
-      expect(codeOf(() => game.host(type)), type).toBe("WRONG_PHASE");
-    }
-    game.close();
-    expect(codeOf(() => game.host("advance", { expectedVersion: 1 }))).toBe(
-      "STALE_VERSION"
+  it("accepts up to the maximum, which cannot drop below what was sent", () => {
+    const game = collecting({ maxPrompts: 2 })
+      .submit("p1", 0, "a")
+      .submit("p1", 1, "b");
+    expect(codeOf(() => game.submit("p1", 2, "c"))).toBe("QUOTA_EXCEEDED");
+    const settings = { maxPrompts: 1 };
+    expect(codeOf(() => game.guarded(host, "configure", { settings }))).toBe(
+      "INVALID_SETTINGS"
     );
   });
-});
 
-describe("what each viewer receives", () => {
-  const seenBy = (game: Game, actor: Actor) =>
-    JSON.stringify(fishbowl.view(game.state, actor));
-  const sceneOf = (game: Game, id = game.turn.sceneId) =>
-    game.state.scenes.find((scene) => scene.id === id)!;
-  const display: Actor = { id: "d", role: "display" };
-
-  /** Someone who did not write this text, so their own prompts do not match. */
-  const outsider = (contributorId: string, performerId: string) =>
-    player(players.find((id) => id !== contributorId && id !== performerId)!);
-
-  it("shows the scene to nobody before the clock starts", () => {
-    const game = new Game().collect().host("lockPool").host("advance");
-    expect(fishbowl.view(game.state, host).turns[0]!.scene).toEqual({});
-    expect(
-      fishbowl.view(game.state, player(game.turn.performerId)).turns[0]!.scene
-    ).toEqual({});
-    for (const scene of game.state.scenes) {
-      expect(seenBy(game, host)).not.toContain(scene.place);
-      expect(seenBy(game, display)).not.toContain(scene.action);
-    }
-  });
-
-  it("shows a live scene to the host and performer only", () => {
-    const game = started();
-    const { place, action, placeContributorId } = sceneOf(game);
-    const { performerId } = game.turn;
-    const other = outsider(placeContributorId, performerId);
-    for (const actor of [host, player(performerId)]) {
-      expect(fishbowl.view(game.state, actor).turns[0]!.scene).toEqual({
-        place,
-        action,
-      });
-    }
-    expect(seenBy(game, other)).not.toContain(place);
-    expect(seenBy(game, display)).not.toContain(place);
-
-    game.credit("place", 10);
-    expect(fishbowl.view(game.state, display).turns[0]!.scene).toEqual({
-      place,
-    });
-    game.close();
-    expect(fishbowl.view(game.state, display).turns[0]!.scene).toEqual({
-      place,
-      action,
+  it("needs as many names as players, whoever wrote them", () => {
+    const game = collecting();
+    ["a", "b", "c"].forEach((text, slot) => game.submit("p1", slot, text));
+    expect(codeOf(() => game.guarded(host, "lockPool"))).toBe(
+      "INSUFFICIENT_PROMPTS"
+    );
+    game.submit("p2", 0, "d").guarded(host, "lockPool");
+    expect(game.view()).toMatchObject({
+      phase: "WAITING",
+      prompts: { total: 4, left: 4 },
     });
   });
 
-  it("never reveals a passed scene, unused prompts or contributors", () => {
-    const game = started();
-    const retired = sceneOf(game);
-    game.pass().close();
-    const spare = sceneOf(game, game.state.spares[1]!);
-    for (const text of [retired.place, spare.place]) {
-      expect(seenBy(game, display)).not.toContain(text);
-      expect(seenBy(game, host)).not.toContain(text);
-    }
-    expect(seenBy(game, host)).not.toContain("ContributorId");
+  it("accepts nobody outside the teams", () => {
+    expect(codeOf(() => collecting().submit("p5", 0, "a"))).toBe("FORBIDDEN");
   });
 });
 
-describe("replay", () => {
-  it("rebuilds the same state and scores from the log", () => {
-    const game = started().pass().credit("action", 5000);
-    game.tick(game.turn.deadlineAt! + 700).correct("place", true).open();
-    game.credit("action", 100).credit("place", 200).host("advance");
-    expect(game.scores()).toEqual([2, 3]);
-    const stored = JSON.parse(JSON.stringify(game.events)) as MatchEvent[];
-    expect(replay(fishbowl, game.settings, stored)).toEqual(game.state);
+describe("a turn", () => {
+  it("is started by the next clue giver only", () => {
+    const game = ready();
+    for (const actor of [host, player("p2"), player("p3")]) {
+      expect(codeOf(() => game.guarded(actor, "start"))).toBe("FORBIDDEN");
+    }
+    game.open();
+    expect(game.turn).toMatchObject({
+      performerId: "p1",
+      team: 0,
+      round: 0,
+      deadlineAt: T0 + TURN,
+    });
+  });
+
+  it("scores one point per name and shows the next at once", () => {
+    const game = ready().open();
+    const [first, second] = game.turn.queue;
+    game.act("guess");
+    expect(game.view(player("p1")).secret!.prompt!.id).toBe(second);
+    game.act("guess");
+    expect(game.view().scores).toEqual([2, 0]);
+    // A second tap meant for the first name does not count the next one.
+    expect(codeOf(() => game.act("guess", first))).toBe("STALE_PROMPT");
+  });
+
+  /** Names on screen and on the switch button, by their drawn position. */
+  const screen = (game: Game, drawn: string[]) => {
+    const { prompt, other } = game.view(player("p1")).secret!;
+    return [prompt, other].map((each) => each && drawn.indexOf(each.id));
+  };
+
+  it("owes one name at most, with only a choice between two names", () => {
+    const game = ready().open();
+    const drawn = [...game.turn.queue];
+    expect(codeOf(() => game.act("switch"))).toBe("SKIP_UNAVAILABLE");
+    game.act("skip");
+    expect(screen(game, drawn)).toEqual([1, 0]);
+    expect(game.view(player("p1")).secret!.canSkip).toBe(false);
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+    game.act("switch");
+    expect(screen(game, drawn)).toEqual([0, 1]);
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+    game.act("switch");
+    expect(screen(game, drawn)).toEqual([1, 0]);
+  });
+
+  it("keeps the skipped name within reach until it is guessed", () => {
+    const game = ready().open();
+    const drawn = [...game.turn.queue];
+    game.act("skip").act("guess");
+    expect(screen(game, drawn)).toEqual([2, 0]);
+    // Guessing it returns to the name that was left for it, not to a new one.
+    game.act("switch").act("guess");
+    expect(screen(game, drawn)).toEqual([2, null]);
+    game.act("guess");
+    expect(screen(game, drawn)).toEqual([3, null]);
+  });
+
+  it("can skip again once the skipped name is guessed, not before", () => {
+    const game = ready().open();
+    const drawn = [...game.turn.queue];
+    game.act("skip").act("guess");
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+    game.act("switch").act("guess");
+    expect(game.view(player("p1")).secret!.canSkip).toBe(true);
+    game.act("skip");
+    expect(screen(game, drawn)).toEqual([3, 2]);
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+  });
+
+  it("ends with the skipped name if nobody went back to it", () => {
+    const game = ready().open();
+    const drawn = [...game.turn.queue];
+    game.act("skip").act("guess").act("guess").act("guess");
+    expect(screen(game, drawn)).toEqual([0, null]);
+    expect(game.act("guess").turn.closeReason).toBe("empty");
+  });
+
+  it("cannot skip the last name, and has a new skip next time", () => {
+    const game = ready().open().act("skip").timeOut().open().act("skip");
+    game.act("guess").act("guess").act("guess").timeOut().open();
+    expect(game.turn.queue).toHaveLength(1);
+    expect(game.view(player("p2")).secret!.canSkip).toBe(false);
+    expect(codeOf(() => game.act("skip"))).toBe("SKIP_UNAVAILABLE");
+  });
+
+  it("obeys nobody but the clue giver, not even the host", () => {
+    const game = ready().open();
+    const fields = { turnId: game.turn.id, promptId: game.turn.queue[0] };
+    for (const actor of [host, player("p2"), player("p3")]) {
+      expect(codeOf(() => game.run(actor, "guess", fields))).toBe("FORBIDDEN");
+      expect(codeOf(() => game.run(actor, "skip", fields))).toBe("FORBIDDEN");
+      expect(codeOf(() => game.run(actor, "switch", fields))).toBe("FORBIDDEN");
+    }
+  });
+
+  it("accepts a tap that was still on its way at the deadline", () => {
+    const game = ready().open();
+    game.now = game.turn.deadlineAt + GRACE_MS - 1;
+    game.act("guess");
+    game.now += 1;
+    expect(codeOf(() => game.act("guess"))).toBe("TURN_CLOSED");
+    game.timeOut();
+    expect(game.turn).toMatchObject({ closeReason: "deadline" });
+    expect(game.view().scores).toEqual([1, 0]);
+  });
+
+  it("tells nobody the name once the time is up", () => {
+    const game = ready().open().act("skip");
+    const textOf = (id: string) =>
+      game.state.prompts.find((prompt) => prompt.id === id)!.text;
+    const seen = game.turn.queue.slice(0, 2).map(textOf);
+    const during = JSON.stringify(game.view(player("p1")));
+    for (const text of seen) expect(during).toContain(text);
+    game.timeOut();
+    for (const id of ["p1", "p2", "p3", "p4"]) {
+      const { ownSubmissions, ...rest } = game.view(player(id));
+      expect(ownSubmissions).toHaveLength(1);
+      for (const text of seen) expect(JSON.stringify(rest)).not.toContain(text);
+    }
+  });
+});
+
+describe("three rounds", () => {
+  it("replays all names in each round, alternating teams and players", () => {
+    const game = ready();
+    const played: [number, number, string][] = [];
+    const record = (guesses: number) => {
+      game.play(guesses);
+      const { round, team, performerId } = game.turn;
+      played.push([round, team, performerId]);
+    };
+    record(1);
+    record(3);
+    expect(game.turn.closeReason).toBe("empty");
+    expect(game.view()).toMatchObject({
+      phase: "WAITING",
+      round: 1,
+      prompts: { total: 4, left: 4 },
+      next: { round: 1, team: 0, performerId: "p2" },
+    });
+    record(2);
+    record(0);
+    record(2);
+    record(4);
+    expect(played).toEqual([
+      [0, 0, "p1"],
+      [0, 1, "p3"],
+      [1, 0, "p2"],
+      [1, 1, "p4"],
+      [1, 0, "p1"],
+      [2, 1, "p3"],
+    ]);
+    expect(game.view()).toMatchObject({
+      phase: "FINISHED",
+      next: null,
+      scores: [5, 7],
+      roundScores: [
+        [1, 3],
+        [4, 0],
+        [0, 4],
+      ],
+      ranks: [2, 1],
+    });
+    expect([...game.view().names!].sort()).toEqual([...names].sort());
+    expect(codeOf(() => game.guarded(player("p4"), "start"))).toBe(
+      "WRONG_PHASE"
+    );
+  });
+
+  it("plays only the names left in the round", () => {
+    const game = ready().open().act("guess").act("guess");
+    const guessed = game.turn.guesses.map(({ promptId }) => promptId);
+    game.timeOut().open();
+    expect(game.turn.queue).toHaveLength(2);
+    for (const id of guessed) expect(game.turn.queue).not.toContain(id);
+  });
+
+  it("draws a new order for every turn", () => {
+    const orders = new Set(
+      Array.from({ length: 20 }, (_, index) => {
+        const game = ready();
+        game.seed = `seed ${index}`;
+        return game.open().turn.queue.join();
+      })
+    );
+    expect(orders.size).toBeGreaterThan(5);
+  });
+
+  it("lets the host replace an absent clue giver for one turn", () => {
+    const game = ready();
+    const substitute = (performerId: string) =>
+      game.guarded(host, "substitute", { performerId });
+    expect(codeOf(() => substitute("p3"))).toBe("INVALID_TEAMS");
+    substitute("p2");
+    expect(codeOf(() => game.guarded(player("p1"), "start"))).toBe("FORBIDDEN");
+    game.play(0).play(0);
+    expect(game.state.turns.map((turn) => turn.performerId)).toEqual([
+      "p2",
+      "p3",
+    ]);
+    expect(game.view().next!.performerId).toBe("p2");
+  });
+
+  it("ranks tied teams equally", () => {
+    expect(rank([3, 3])).toEqual([1, 1]);
+    expect(rank([1, 5, 5])).toEqual([3, 1, 1]);
+  });
+});
+
+describe("correcting the score", () => {
+  it("returns the name to the bowl until the next turn starts", () => {
+    const game = ready().play(2);
+    const [mistake] = game.turn.guesses;
+    const turnId = game.turn.id;
+    game.recount(mistake!.promptId);
+    expect(game.view()).toMatchObject({ scores: [1, 0], prompts: { left: 3 } });
+    game.recount(mistake!.promptId, true);
+    expect(game.view()).toMatchObject({ scores: [2, 0], prompts: { left: 2 } });
+
+    game.recount(mistake!.promptId).open();
+    expect(game.turn.queue).toContain(mistake!.promptId);
+    const late = { turnId, promptId: mistake!.promptId, counted: true };
+    game.timeOut();
+    expect(codeOf(() => game.run(host, "recount", late))).toBe("TURN_CLOSED");
+  });
+
+  it("reopens a round that seemed over", () => {
+    const game = ready().play(4);
+    expect(game.view().round).toBe(1);
+    game.recount(game.turn.guesses[0]!.promptId);
+    expect(game.view()).toMatchObject({
+      round: 0,
+      prompts: { left: 1 },
+      next: { round: 0, team: 1 },
+    });
+  });
+
+  it("reopens a game that seemed over", () => {
+    const game = ready().play(4).play(4).play(4);
+    expect(fishbowl.status(game.state).finished).toBe(true);
+    game.recount(game.turn.guesses[0]!.promptId);
+    expect(fishbowl.status(game.state).finished).toBe(false);
+    expect(game.view()).toMatchObject({
+      phase: "WAITING",
+      round: 2,
+      names: null,
+    });
+    game.play(1);
+    expect(game.view()).toMatchObject({ phase: "FINISHED", scores: [7, 5] });
+  });
+
+  it("is up to the host, not even to the clue giver", () => {
+    const game = ready().play(1);
+    const fields = {
+      turnId: game.turn.id,
+      promptId: game.turn.guesses[0]!.promptId,
+      counted: false,
+    };
+    for (const id of ["p1", "p2", "p3"]) {
+      expect(codeOf(() => game.run(player(id), "recount", fields))).toBe(
+        "FORBIDDEN"
+      );
+    }
+  });
+});
+
+describe("secrecy", () => {
+  it("shows a name to its writer and the clue giver only", () => {
+    const game = ready().open().act("guess");
+    const visibleTo = (actor: Actor) =>
+      names.filter((name) => JSON.stringify(game.view(actor)).includes(name));
+    expect(visibleTo(host)).toEqual([]);
+    expect(visibleTo({ id: "tv", role: "display" })).toEqual([]);
+    expect(visibleTo(player("late"))).toEqual([]);
+    expect(visibleTo(player("p2"))).toEqual([names[1]]);
+    expect(visibleTo(player("p3"))).toEqual([names[2]]);
+    expect(JSON.stringify(game.view(player("p1")).secret)).not.toContain(
+      "queue"
+    );
+  });
+
+  it("shows the host what was guessed, but only after the turn", () => {
+    const game = ready().open().act("guess");
+    const [guessed] = game.turn.guesses;
+    const unguessed = game.turn.queue;
+    expect(game.view().guesses).toBeNull();
+    game.timeOut();
+    expect(game.view().guesses).toMatchObject([
+      { id: guessed!.promptId, counted: true },
+    ]);
+    for (const id of unguessed) {
+      expect(JSON.stringify(game.view())).not.toContain(`"${id}"`);
+    }
+    for (const actor of [
+      player("p1"),
+      { id: "tv", role: "display" } as Actor,
+    ]) {
+      expect(game.view(actor)).toMatchObject({ secret: null, guesses: null });
+    }
+  });
+
+  it("never says who wrote a name", () => {
+    const game = ready().play(4).play(4).play(4);
+    for (const actor of [host, ...players.map(player)]) {
+      expect(JSON.stringify(game.view(actor))).not.toContain("contributor");
+    }
+    // Their order must not follow the order of writing either.
+    const orders = new Set(
+      Array.from({ length: 10 }, (_, index) => {
+        const other = new Game().collect();
+        other.seed = `seed ${index}`;
+        other.guarded(host, "lockPool");
+        return other.state.prompts.map(({ text }) => text).join();
+      })
+    );
+    expect(orders.size).toBeGreaterThan(3);
+  });
+});
+
+describe("the log", () => {
+  it("rebuilds the exact state", () => {
+    const game = ready({ maxPrompts: 3 }).play(1);
+    game.recount(game.turn.guesses[0]!.promptId);
+    game
+      .play(4)
+      .open()
+      .act("skip")
+      .act("switch")
+      .act("guess")
+      .timeOut()
+      .play(3)
+      .play(4);
+    expect(game.state.phase).toBe("FINISHED");
+    const saved = JSON.parse(JSON.stringify(game.events)) as MatchEvent[];
+    expect(replay(fishbowl, game.settings, saved)).toEqual(game.state);
+  });
+
+  it("changes nothing when a command is refused", () => {
+    const game = ready().open();
+    const before = structuredClone(game.state);
+    codeOf(() => game.act("guess", "prompt-99"));
+    codeOf(() => game.guarded(host, "lockPool"));
+    expect(game.state).toEqual(before);
+  });
+
+  it("returns the same state when no deadline is due", () => {
+    const { state, turn } = ready().open();
+    expect(fishbowl.reconcile(state, turn.deadlineAt)).toBe(state);
+    expect(fishbowl.status(state).deadline).toBe(turn.deadlineAt + GRACE_MS);
   });
 });

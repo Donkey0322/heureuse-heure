@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" stroke="#320d24" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="letter" transform="rotate(-8 32 36)" d="M8 19C8 5 28 5 28 19V27H39V16C39 2 59 2 59 16V52C59 66 39 66 39 52V44H28V56C28 70 8 70 8 56Z"/>
+    <path id="star" d="M0 -15L5 -6L16 -4L8 4L10 15L0 10L-10 15L-8 4L-16 -4L-5 -6Z"/>
+  </defs>
+  <use href="#letter" fill="#ff81ac" stroke="#fff7e8" stroke-width="9"/>
+  <use href="#star" transform="translate(52 52) rotate(9)" fill="#ffdf49" stroke="#fff7e8" stroke-width="8"/>
+  <use href="#letter" fill="#ff81ac" stroke-width="5"/>
+  <use href="#star" transform="translate(52 52) rotate(9)" fill="#ffdf49" stroke-width="4"/>
+</svg>

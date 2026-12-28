@@ -1,22 +1,29 @@
 import { createHash, randomInt } from "node:crypto";
-import { GameError } from "../../modules/games/error.ts";
-import { getGame } from "../../modules/games/index.ts";
-import {
-  createRoomRequest,
-  displayRequest,
-  joinRoomRequest,
-  nextMatchRequest,
-  sessionToken,
-} from "../../modules/protocol/schemas.ts";
-import type { Actor, Role } from "../../types/game.ts";
+
+import type { Client, Database } from "@/api/db/database.ts";
+import type { Actor, Role } from "@/types/game.ts";
 import type {
   CreatedRoom,
   JoinedRoom,
   Participant,
   RoomSnapshot,
-} from "../../types/room.ts";
-import { type Client, type Database, transaction } from "../db/database.ts";
-import { insertMatch, lockMatch } from "./matches.ts";
+} from "@/types/room.ts";
+
+import { GameError } from "@/modules/games/error.ts";
+import { getGame } from "@/modules/games/index.ts";
+import {
+  closeRoomRequest,
+  createRoomRequest,
+  displayRequest,
+  findRoomRequest,
+  joinRoomRequest,
+  nextMatchRequest,
+  sessionToken,
+} from "@/modules/protocol/schemas.ts";
+
+import { transaction } from "@/api/db/database.ts";
+
+import { followsCurrentRules, insertMatch, lockMatch } from "./matches.ts";
 import { notifyRoom, revisionOfRoom } from "./outbox.ts";
 
 // Provisional limits, to be confirmed by playtests.
@@ -25,7 +32,8 @@ const MAX_PLAYERS = 50;
 const MAX_DISPLAYS = 5;
 const PIN_ATTEMPTS = 20;
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest();
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest();
 
 function parse<T>(
   schema: { safeParse(input: unknown): { success: boolean; data?: T } },
@@ -156,6 +164,41 @@ async function insertRoom(client: Client, now: number) {
   throw new Error("Could not find a free PIN");
 }
 
+async function lockRoomByPin(
+  database: Database,
+  client: Client,
+  pin: string,
+  lock: "SHARE" | "UPDATE"
+) {
+  const { rows } = await client.query<{ id: string; expires: number }>(
+    `SELECT id, (extract(epoch FROM expires_at) * 1000)::float8 AS expires
+     FROM room WHERE pin = $1 AND ended_at IS NULL FOR ${lock}`,
+    [pin]
+  );
+  const now = await database.clock(client);
+  if (!rows[0] || rows[0].expires <= now) throw new GameError("ROOM_NOT_FOUND");
+  return { roomId: rows[0].id, now };
+}
+
+async function requireSpace(client: Client, roomId: string) {
+  if ((await listPlayers(client, roomId)).length >= MAX_PLAYERS) {
+    throw new GameError("ROOM_FULL", { maxPlayers: MAX_PLAYERS });
+  }
+}
+
+/**
+ * Tells whether a new guest could join, before they choose a nickname. It says
+ * nothing else about the room, because anyone can try a PIN.
+ */
+export async function findRoom(database: Database, input: unknown) {
+  const { pin } = parse(findRoomRequest, input);
+  return transaction(database, async (client) => {
+    const { roomId } = await lockRoomByPin(database, client, pin, "SHARE");
+    await requireSpace(client, roomId);
+    return { pin };
+  });
+}
+
 /** Joins a room. Repeating the call with the same token returns the guest. */
 export async function joinRoom(
   database: Database,
@@ -165,16 +208,12 @@ export async function joinRoom(
   const tokenHash = hashToken(token);
 
   return transaction(database, async (client) => {
-    const room = await client.query<{ id: string; expires: number }>(
-      `SELECT id, (extract(epoch FROM expires_at) * 1000)::float8 AS expires
-       FROM room WHERE pin = $1 AND ended_at IS NULL FOR UPDATE`,
-      [pin]
+    const { roomId, now } = await lockRoomByPin(
+      database,
+      client,
+      pin,
+      "UPDATE"
     );
-    const now = await database.clock(client);
-    if (!room.rows[0] || room.rows[0].expires <= now) {
-      throw new GameError("ROOM_NOT_FOUND");
-    }
-    const roomId = room.rows[0].id;
 
     const existing = await client.query<{ id: string; room_id: string }>(
       `SELECT id, room_id FROM participant
@@ -186,9 +225,7 @@ export async function joinRoom(
       return { roomId, participantId: existing.rows[0].id };
     }
 
-    if ((await listPlayers(client, roomId)).length >= MAX_PLAYERS) {
-      throw new GameError("ROOM_FULL", { maxPlayers: MAX_PLAYERS });
-    }
+    await requireSpace(client, roomId);
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO participant (room_id, role, nickname, token_hash, joined_at)
        VALUES ($1, 'player', $2, $3, to_timestamp($4 / 1000.0))
@@ -291,11 +328,36 @@ export async function startNextMatch(
   });
 }
 
+/** Ends the room for everyone. Repeating the call changes nothing. */
+export async function closeRoom(
+  database: Database,
+  input: unknown
+): Promise<{ roomId: string }> {
+  const { token } = parse(closeRoomRequest, input);
+  return transaction(database, async (client) => {
+    const { actor, roomId, closesAt } = await authenticate(
+      client,
+      token,
+      "UPDATE"
+    );
+    if (actor.role !== "host") throw new GameError("FORBIDDEN");
+    const now = await database.clock(client);
+    if (closesAt > now) {
+      await client.query(
+        "UPDATE room SET ended_at = to_timestamp($2 / 1000.0) WHERE id = $1",
+        [roomId, now]
+      );
+      await notifyRoom(client, roomId, now);
+    }
+    return { roomId };
+  });
+}
+
 export type LoadedRoom = {
   open: boolean;
   /** Grows with every change to the room. */
   revision: number;
-  /** Projects the room for one of its participants. */
+  /** Projects an open room for one of its participants. */
   snapshotFor(actor: Actor): RoomSnapshot;
 };
 
@@ -314,10 +376,11 @@ export async function loadRoom(
       closes_at: number;
       match_id: string;
       game_id: string;
+      rules_version: number;
       state: unknown;
       participants: Participant[];
     }>(
-      `SELECT pin, match.id AS match_id, game_id, state,
+      `SELECT pin, match.id AS match_id, game_id, rules_version, state,
               ${revisionOfRoom} AS revision,
               (extract(epoch FROM coalesce(ended_at, expires_at)) * 1000)::float8
                 AS closes_at,
@@ -333,9 +396,8 @@ export async function loadRoom(
     if (!row) throw new GameError("ROOM_NOT_FOUND");
     const now = await database.clock(client);
     const game = getGame(row.game_id);
-    const state = game.reconcile(row.state, now);
     return {
-      open: row.closes_at > now,
+      open: row.closes_at > now && followsCurrentRules(row),
       revision: row.revision,
       snapshotFor: (actor) => ({
         v: 2,
@@ -346,7 +408,7 @@ export async function loadRoom(
         participants: row.participants,
         matchId: row.match_id,
         gameId: game.id,
-        view: game.view(state, actor),
+        view: game.view(game.reconcile(row.state, now), actor),
       }),
     };
   });

@@ -1,4 +1,4 @@
-import type { errorCodes } from "../constants/errors.ts";
+import type { errorCodes } from "@/constants/errors.ts";
 
 export type ErrorCode = (typeof errorCodes)[number];
 

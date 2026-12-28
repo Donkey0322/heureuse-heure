@@ -1,5 +1,5 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import svgrPlugin from "vite-plugin-svgr";
 import Terminal from "vite-plugin-terminal";
 import { defineConfig } from "vitest/config";
 
@@ -20,9 +20,11 @@ export default defineConfig(({ command, mode }) => {
     throw new Error("Set VITE_API_URL to the address of the API.");
   }
   return {
+    resolve: {
+      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    },
     plugins: [
       react(),
-      svgrPlugin(),
       // Prints the slideshow's hints in the terminal. Its virtual console module
       // cannot be bundled, so keep it to the dev server.
       command === "serve" &&
@@ -48,7 +50,10 @@ export default defineConfig(({ command, mode }) => {
       proxy: Object.fromEntries(
         ["/api", "/socket.io"].map((path) => [
           path,
-          { target: process.env.API_TARGET ?? "http://127.0.0.1:3001", ws: true },
+          {
+            target: process.env.API_TARGET ?? "http://127.0.0.1:3001",
+            ws: true,
+          },
         ])
       ),
     },

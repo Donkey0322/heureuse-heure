@@ -1,16 +1,21 @@
-import type { Actor, Context, GameDefinition } from "../../../types/game.ts";
-import { GameError } from "../error.ts";
-import {
-  type Command,
-  commandSchema,
-  type Settings,
-  settingsSchema,
-} from "./commands.ts";
-import { sceneCapacity, scenesNeeded } from "./capacity.ts";
-import { MIN_TEAM_SIZE, parts, TEAM_COUNT } from "./limits.ts";
-import { buildScenes, groupByContributor } from "./scenes.ts";
+import type { Command, Settings } from "./commands.ts";
 import type { Phase, State, Turn } from "./state.ts";
-import { view, type View } from "./view.ts";
+import type { View } from "./view.ts";
+import type { Actor, Context, GameDefinition } from "@/types/game.ts";
+
+import { GameError } from "@/modules/games/error.ts";
+import { createRandom, shuffle } from "@/utils/random.ts";
+import { tidySpaces } from "@/utils/text.ts";
+
+import { commandSchema, settingsSchema } from "./commands.ts";
+import { GRACE_MS, MIN_TEAM_SIZE, promptsNeeded } from "./limits.ts";
+import {
+  currentRound,
+  nextTurn,
+  promptsLeft,
+  shownPrompts,
+} from "./progress.ts";
+import { view } from "./view.ts";
 
 type CommandOf<Type extends Command["type"]> = Extract<Command, { type: Type }>;
 
@@ -36,21 +41,23 @@ function enter(state: State, phase: Phase) {
   state.version += 1;
 }
 
-const currentTurn = (state: State): Turn => state.turns.at(-1)!;
-
-/** Returns the current turn if it is the named one and still accepts input. */
-function requireOpenTurn(state: State, turnId: string): Turn {
+/**
+ * Returns the current turn if it is the named one, belongs to this clue giver,
+ * still accepts input and shows the named prompt.
+ */
+function requireShownPrompt(
+  state: State,
+  actor: Actor,
+  { turnId, promptId }: { turnId: string; promptId: string }
+): Turn {
   const turn = state.turns.at(-1);
   if (state.phase !== "ACTIVE" || turn?.id !== turnId) {
     throw new GameError("TURN_CLOSED");
   }
+  if (turn.performerId !== actor.id) throw new GameError("FORBIDDEN");
+  if (shownPrompts(turn).shown !== promptId)
+    throw new GameError("STALE_PROMPT");
   return turn;
-}
-
-function requireScene(turn: Turn, revision: number) {
-  if (turn.sceneRevision !== revision) {
-    throw new GameError("STALE_SCENE", { sceneRevision: turn.sceneRevision });
-  }
 }
 
 function closeTurn(
@@ -58,21 +65,25 @@ function closeTurn(
   at: number,
   reason: NonNullable<Turn["closeReason"]>
 ) {
-  const turn = currentTurn(state);
+  const turn = state.turns.at(-1)!;
   turn.closedAt = at;
   turn.closeReason = reason;
-  enter(state, "REVIEW");
+  settle(state);
 }
 
+/** Between turns, the game is over exactly when no round has names left. */
+const settle = (state: State) =>
+  enter(state, currentRound(state) === null ? "FINISHED" : "WAITING");
+
 const promptKey = (text: string) =>
-  text.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+  tidySpaces(text.normalize("NFKC")).toLowerCase();
 
 function configure(state: State, command: CommandOf<"fishbowl.configure">) {
   requireVersion(state, command.expectedVersion);
   requirePhase(state, "LOBBY", "COLLECTING");
   const used = Math.max(0, ...state.submissions.map(({ slot }) => slot + 1));
-  if (command.settings.maxPairs < used) {
-    throw new GameError("INVALID_SETTINGS", { minimumMaxPairs: used });
+  if (command.settings.maxPrompts < used) {
+    throw new GameError("INVALID_SETTINGS", { minimumMaxPrompts: used });
   }
   state.settings = command.settings;
   state.version += 1;
@@ -104,8 +115,9 @@ function submit(
 ) {
   if (!state.teams.flat().includes(actor.id)) throw new GameError("FORBIDDEN");
   requirePhase(state, "COLLECTING");
-  if (command.slot >= state.settings.maxPairs) {
-    throw new GameError("QUOTA_EXCEEDED", { maxPairs: state.settings.maxPairs });
+  const { maxPrompts } = state.settings;
+  if (command.slot >= maxPrompts) {
+    throw new GameError("QUOTA_EXCEEDED", { maxPrompts });
   }
   const existing = state.submissions.find(
     ({ contributorId, slot }) =>
@@ -115,22 +127,19 @@ function submit(
   if (revision !== command.expectedRevision) {
     throw new GameError("STALE_REVISION", { revision });
   }
-  for (const part of parts) {
-    const key = promptKey(command[part]);
-    if (
-      state.submissions.some(
-        (other) => other !== existing && promptKey(other[part]) === key
-      )
-    ) {
-      throw new GameError("DUPLICATE_PROMPT", { part });
-    }
+  const key = promptKey(command.text);
+  if (
+    state.submissions.some(
+      (other) => other !== existing && promptKey(other.text) === key
+    )
+  ) {
+    throw new GameError("DUPLICATE_PROMPT");
   }
   const submission = {
     contributorId: actor.id,
     slot: command.slot,
     revision: revision + 1,
-    place: command.place,
-    action: command.action,
+    text: command.text,
   };
   if (existing) Object.assign(existing, submission);
   else state.submissions.push(submission);
@@ -143,135 +152,112 @@ function lockPool(
 ) {
   requireVersion(state, command.expectedVersion);
   requirePhase(state, "COLLECTING");
-  const turns = TEAM_COUNT * state.settings.turnsPerTeam;
-  const needed = scenesNeeded(state.settings.turnsPerTeam);
-  const available = sceneCapacity(
-    groupByContributor(state.submissions).map((group) => group.length)
-  );
+  const needed = promptsNeeded(state.teams.flat().length);
+  const available = state.submissions.length;
   if (available < needed) {
     throw new GameError("INSUFFICIENT_PROMPTS", { needed, available });
   }
-  state.scenes = buildScenes(state.submissions, needed, context.seed);
-  state.schedule = state.scenes.slice(0, turns).map((scene, index) => {
-    const team = index % TEAM_COUNT;
-    const members = state.teams[team]!;
-    const round = Math.floor(index / TEAM_COUNT);
-    return {
-      team,
-      performerId: members[round % members.length]!,
-      sceneId: scene.id,
-    };
-  });
-  state.spares = state.scenes.slice(turns).map((scene) => scene.id);
-  enter(state, "READY");
-}
-
-function advance(state: State, command: CommandOf<"fishbowl.advance">) {
-  requireVersion(state, command.expectedVersion);
-  requirePhase(state, "READY", "REVIEW");
-  const next = state.schedule[state.turns.length];
-  if (!next) {
-    enter(state, "FINISHED");
-    return;
-  }
-  state.turns.push({
-    id: `turn-${state.turns.length + 1}`,
-    ...next,
-    sceneRevision: 1,
-    retiredSceneIds: [],
-    ready: false,
-    openedAt: null,
-    deadlineAt: null,
-    closedAt: null,
-    closeReason: null,
-    credits: { place: null, action: null },
-    corrections: [],
-  });
-  enter(state, "TURN_READY");
+  // Shuffled first, so that neither the IDs nor the final list follow the
+  // order in which people wrote.
+  state.prompts = shuffle(state.submissions, createRandom(context.seed)).map(
+    ({ text }, index) => ({ id: `prompt-${index + 1}`, text })
+  );
+  enter(state, "WAITING");
 }
 
 function substitute(state: State, command: CommandOf<"fishbowl.substitute">) {
   requireVersion(state, command.expectedVersion);
-  requirePhase(state, "TURN_READY");
-  const turn = currentTurn(state);
-  if (!state.teams[turn.team]!.includes(command.performerId)) {
+  requirePhase(state, "WAITING");
+  if (!state.teams[nextTurn(state)!.team]!.includes(command.performerId)) {
     throw new GameError("INVALID_TEAMS");
   }
-  turn.performerId = command.performerId;
-  turn.ready = false;
+  state.substituteId = command.performerId;
   state.version += 1;
-}
-
-function ready(
-  state: State,
-  actor: Actor,
-  command: CommandOf<"fishbowl.ready">
-) {
-  requirePhase(state, "TURN_READY");
-  const turn = currentTurn(state);
-  if (turn.id !== command.turnId) throw new GameError("TURN_CLOSED");
-  if (turn.performerId !== actor.id) throw new GameError("FORBIDDEN");
-  turn.ready = true;
 }
 
 function start(
   state: State,
+  actor: Actor,
   command: CommandOf<"fishbowl.start">,
   context: Context
 ) {
   requireVersion(state, command.expectedVersion);
-  requirePhase(state, "TURN_READY");
-  const turn = currentTurn(state);
-  if (!turn.ready) throw new GameError("NOT_READY");
-  turn.openedAt = context.now;
-  turn.deadlineAt = context.now + state.settings.turnSeconds * 1000;
+  requirePhase(state, "WAITING");
+  const next = nextTurn(state)!;
+  if (next.performerId !== actor.id) throw new GameError("FORBIDDEN");
+  state.turns.push({
+    id: `turn-${state.turns.length + 1}`,
+    ...next,
+    openedAt: context.now,
+    deadlineAt: context.now + state.settings.turnSeconds * 1000,
+    closedAt: null,
+    closeReason: null,
+    // Drawn again each time, so a name that was put back can come up anywhere.
+    queue: shuffle(
+      promptsLeft(state, next.round).map(({ id }) => id),
+      createRandom(context.seed)
+    ),
+    skipped: null,
+    returned: false,
+    guesses: [],
+  });
+  state.substituteId = null;
   enter(state, "ACTIVE");
 }
 
-function credit(
+function guess(
   state: State,
-  command: CommandOf<"fishbowl.credit">,
+  actor: Actor,
+  command: CommandOf<"fishbowl.guess">,
   context: Context
 ) {
-  const turn = requireOpenTurn(state, command.turnId);
-  requireScene(turn, command.sceneRevision);
-  if (turn.credits[command.part]) throw new GameError("ALREADY_CREDITED");
-  turn.credits[command.part] = { acceptedAt: context.now, revoked: false };
-  if (parts.every((part) => turn.credits[part])) {
-    closeTurn(state, context.now, "complete");
+  const turn = requireShownPrompt(state, actor, command);
+  turn.queue = turn.queue.filter((id) => id !== command.promptId);
+  turn.guesses.push({
+    promptId: command.promptId,
+    at: context.now,
+    counted: true,
+  });
+  if (command.promptId === turn.skipped) {
+    turn.skipped = null;
+    turn.returned = false;
   }
+  if (turn.queue.length === 0) closeTurn(state, context.now, "empty");
 }
 
-function pass(state: State, actor: Actor, command: CommandOf<"fishbowl.pass">) {
-  const turn = requireOpenTurn(state, command.turnId);
-  if (turn.performerId !== actor.id) throw new GameError("FORBIDDEN");
-  requireScene(turn, command.sceneRevision);
-  const spare = state.spares[turn.team];
-  if (!spare || parts.some((part) => turn.credits[part])) {
-    throw new GameError("PASS_UNAVAILABLE");
+function skip(state: State, actor: Actor, command: CommandOf<"fishbowl.skip">) {
+  const turn = requireShownPrompt(state, actor, command);
+  if (turn.skipped !== null || turn.queue.length < 2) {
+    throw new GameError("SKIP_UNAVAILABLE");
   }
-  turn.retiredSceneIds.push(turn.sceneId);
-  turn.sceneId = spare;
-  turn.sceneRevision += 1;
-  state.spares[turn.team] = null;
+  turn.skipped = command.promptId;
 }
 
-function correct(
+function switchPrompt(
   state: State,
-  command: CommandOf<"fishbowl.correct">,
-  context: Context
+  actor: Actor,
+  command: CommandOf<"fishbowl.switch">
 ) {
-  requireVersion(state, command.expectedVersion);
-  requirePhase(state, "REVIEW");
-  const turn = currentTurn(state);
-  if (turn.id !== command.turnId) throw new GameError("TURN_CLOSED");
-  const { part, credited, reason } = command;
-  const existing = turn.credits[part];
-  // Restoring a revoked credit keeps the time at which it was first accepted.
-  if (existing) existing.revoked = !credited;
-  else if (credited) turn.credits[part] = { acceptedAt: null, revoked: false };
-  turn.corrections.push({ part, credited, reason, at: context.now });
-  state.version += 1;
+  const turn = requireShownPrompt(state, actor, command);
+  if (!shownPrompts(turn).other) throw new GameError("SKIP_UNAVAILABLE");
+  turn.returned = !turn.returned;
+}
+
+/**
+ * Takes back a guess that should not count, or restores it. Only the latest
+ * turn can change, and only until the next one starts. A name that no longer counts returns to
+ * the bowl, which may also reopen a round or a game that seemed over.
+ */
+function recount(state: State, command: CommandOf<"fishbowl.recount">) {
+  const turn = state.turns.at(-1);
+  requirePhase(state, "WAITING", "FINISHED");
+  if (turn?.id !== command.turnId) throw new GameError("TURN_CLOSED");
+  const guess = turn.guesses.find(
+    ({ promptId }) => promptId === command.promptId
+  );
+  if (!guess) throw new GameError("STALE_PROMPT");
+  guess.counted = command.counted;
+  settle(state);
 }
 
 function dispatch(
@@ -283,10 +269,14 @@ function dispatch(
   switch (command.type) {
     case "fishbowl.submit":
       return submit(state, actor, command);
-    case "fishbowl.ready":
-      return ready(state, actor, command);
-    case "fishbowl.pass":
-      return pass(state, actor, command);
+    case "fishbowl.start":
+      return start(state, actor, command, context);
+    case "fishbowl.guess":
+      return guess(state, actor, command, context);
+    case "fishbowl.skip":
+      return skip(state, actor, command);
+    case "fishbowl.switch":
+      return switchPrompt(state, actor, command);
   }
   requireHost(actor);
   switch (command.type) {
@@ -296,24 +286,17 @@ function dispatch(
       return lockRoster(state, command, context);
     case "fishbowl.lockPool":
       return lockPool(state, command, context);
-    case "fishbowl.advance":
-      return advance(state, command);
     case "fishbowl.substitute":
       return substitute(state, command);
-    case "fishbowl.start":
-      return start(state, command, context);
-    case "fishbowl.credit":
-      return credit(state, command, context);
-    case "fishbowl.close":
-      requireOpenTurn(state, command.turnId);
-      return closeTurn(state, context.now, "host");
-    case "fishbowl.correct":
-      return correct(state, command, context);
+    case "fishbowl.recount":
+      return recount(state, command);
   }
 }
 
 function dueDeadline(state: State): number | null {
-  return state.phase === "ACTIVE" ? currentTurn(state).deadlineAt : null;
+  return state.phase === "ACTIVE"
+    ? state.turns.at(-1)!.deadlineAt + GRACE_MS
+    : null;
 }
 
 function reconcile(state: State, now: number): State {
@@ -326,7 +309,7 @@ function reconcile(state: State, now: number): State {
 
 export const fishbowl: GameDefinition<State, Settings, Command, View> = {
   id: "fishbowl",
-  rulesVersion: 1,
+  rulesVersion: 4,
 
   parseSettings(input) {
     const result = settingsSchema.safeParse(input ?? {});
@@ -346,10 +329,9 @@ export const fishbowl: GameDefinition<State, Settings, Command, View> = {
     settings,
     teams: [],
     submissions: [],
-    scenes: [],
-    schedule: [],
-    spares: [],
+    prompts: [],
     turns: [],
+    substituteId: null,
   }),
 
   apply(state, actor, command, context) {

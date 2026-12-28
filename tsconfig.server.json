@@ -1,14 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": [
-      "ES2023"
-    ],
-    "types": [
-      "node"
-    ],
+    "lib": ["ES2023"],
+    "types": ["node"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] },
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "isolatedModules": true,
@@ -27,8 +24,5 @@
     "vitest.db.config.ts",
     "playwright.config.ts"
   ],
-  "exclude": [
-    "src/app",
-    "tests/app"
-  ]
+  "exclude": ["src/app", "tests/app"]
 }

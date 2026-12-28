@@ -1,4 +1,6 @@
-import net, { type AddressInfo } from "node:net";
+import net from "node:net";
+
+import type { AddressInfo } from "node:net";
 
 /**
  * Forwards TCP connections to the first target that accepts, starting with a

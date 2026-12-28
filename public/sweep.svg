@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <clipPath id="wave">
+      <path d="M10 0H99
+        C100 16 88 25 93 40
+        S100 61 94 72
+        Q85 88 84 100H7
+        C13 83 1 76 1 62
+        S13 44 7 35
+        C-4 19 4 14 10 0Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#wave)">
+    <path fill="#aff5df" d="M0 0h100v100H0z"/>
+    <path fill="#dfbafa" d="M0 47C23 46 21 29 48 32S73 12 100 14V100H0Z"/>
+    <path fill="#ffacc4" d="M0 65C24 59 20 40 48 43S77 22 100 26V100H0Z"/>
+    <path fill="#ffed90" d="M0 90C22 85 25 65 51 67S78 41 100 44V100H0Z"/>
+    <path fill="#d9b4ff" d="M0 100C25 95 30 77 59 79S80 54 100 57V100Z"/>
+  </g>
+</svg>
