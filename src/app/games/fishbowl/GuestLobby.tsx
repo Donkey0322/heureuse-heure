@@ -19,7 +19,8 @@ import {
   Scene,
 } from "./PhoneCard.tsx";
 import { sideways } from "./PhoneTurn.tsx";
-import { Again, Icon, Paper, Rounds } from "./RuleParts.tsx";
+import { Icon, Rounds } from "./RuleParts.tsx";
+import { RulePicture } from "./RulePicture.tsx";
 import { Sticker } from "./Sticker.tsx";
 
 /** The phone before a match, while there is nothing to do but read the rules. */
@@ -156,7 +157,7 @@ function HowItWorks({ settings }: { settings: View["settings"] }) {
     <Rules aria-label={text.lobby.rules}>
       <li>
         <Icon style={{ background: "var(--lemon)" }}>
-          <Paper />
+          <RulePicture name="write" />
         </Icon>
         <div>
           <strong>{text.lobby.write(settings.maxPrompts)}</strong>
@@ -174,7 +175,7 @@ function HowItWorks({ settings }: { settings: View["settings"] }) {
       </li>
       <li>
         <Icon style={{ background: "var(--lilac)" }}>
-          <Again />
+          <RulePicture name="rounds" />
         </Icon>
         <div>
           <strong>{text.lobby.rounds(text.rounds.length)}</strong>

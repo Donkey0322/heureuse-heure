@@ -18,6 +18,7 @@ export default function App() {
       "/sweep.svg",
       "/tidying-up.webp",
       "/swimming-fish.webp",
+      "/rule-icons.webp",
     ]) {
       new Image().src = picture;
     }

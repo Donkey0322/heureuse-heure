@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
-import { TipPicture } from "@/app/games/fishbowl/TipPicture.tsx";
+import { Picture, TipPicture } from "@/app/games/fishbowl/RulePicture.tsx";
 import { text } from "@/app/text.ts";
 
 import { LateHomeButton } from "./LateHomeButton.tsx";
@@ -175,12 +175,11 @@ const Rules = styled.div`
       font-size: 1.08em;
     }
   }
-  svg {
-    display: block;
-    width: 4em;
-    margin: 0 auto 0.4em;
+  ${Picture} {
+    width: 5.2em;
+    margin: -0.2em auto 0;
     ${upright} {
-      width: 3.4em;
+      width: 4.4em;
     }
   }
 `;

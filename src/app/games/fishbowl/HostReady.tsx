@@ -11,10 +11,10 @@ import { text } from "@/app/text.ts";
 import { bounce } from "./bounce.ts";
 import { MainCard, Peeking, Screen, Tools } from "./HostScreen.tsx";
 import { nicknameOf } from "./participants.ts";
+import { Picture, TipPicture } from "./RulePicture.tsx";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";
-import { TipPicture } from "./TipPicture.tsx";
 
 const Next = styled(MainCard)`
   animation: ${bounce} 0.5s ease-out;
@@ -48,9 +48,10 @@ const Tips = styled.ul`
     font-weight: 700;
     line-height: 1.1;
   }
-  svg {
-    flex: none;
-    width: 2.1em;
+  ${Picture} {
+    width: 2.7em;
+    /* The pictures have some room around them already. */
+    margin: -0.3em;
   }
 `;
 

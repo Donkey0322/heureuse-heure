@@ -9,7 +9,8 @@ import { settingsLimits } from "@/modules/games/fishbowl/limits.ts";
 import { Button } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
-import { Clock, Icon, Paper } from "./RuleParts.tsx";
+import { Icon } from "./RuleParts.tsx";
+import { RulePicture } from "./RulePicture.tsx";
 
 // Both labels size the same grid cell so the fields stay put during a save.
 const SubmitButton = styled(Button)`
@@ -161,8 +162,8 @@ const defaults: Settings = {
 };
 
 const pictures = {
-  maxPrompts: { color: "var(--lemon)", drawing: <Paper /> },
-  turnSeconds: { color: "#a9dcff", drawing: <Clock /> },
+  maxPrompts: { color: "var(--lemon)", drawing: <RulePicture name="write" /> },
+  turnSeconds: { color: "#a9dcff", drawing: <RulePicture name="clock" /> },
 };
 
 /** While someone types, a field may be empty or out of range. */

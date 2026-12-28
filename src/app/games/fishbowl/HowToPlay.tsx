@@ -2,7 +2,8 @@ import styled from "styled-components";
 
 import { text } from "@/app/text.ts";
 
-import { Again, Icon, Paper, Rounds } from "./RuleParts.tsx";
+import { Icon, Rounds } from "./RuleParts.tsx";
+import { RulePicture } from "./RulePicture.tsx";
 
 const Steps = styled.ol`
   display: grid;
@@ -69,7 +70,7 @@ export const HowToPlay = () => (
   <Steps>
     <li>
       <Icon style={{ background: "var(--lemon)" }}>
-        <Paper />
+        <RulePicture name="write" />
       </Icon>
       <div>
         <strong>{text.preview.write}</strong>
@@ -87,7 +88,7 @@ export const HowToPlay = () => (
     </li>
     <li>
       <Icon style={{ background: "var(--lilac)" }}>
-        <Again />
+        <RulePicture name="rounds" />
       </Icon>
       <div>
         <strong>{text.lobby.rounds(text.rounds.length)}</strong>
