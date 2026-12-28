@@ -22,7 +22,7 @@ import { useLate } from "@/app/lib/useLate.ts";
 import { text } from "@/app/text.ts";
 
 import { look } from "./look.ts";
-import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
+import { Button, Title } from "./ui.tsx";
 
 const positions = {
   trophy: "0 0",
@@ -340,41 +340,5 @@ export function Curtain() {
         </Upright>
       </div>
     </Cover>
-  );
-}
-
-const Puppy = styled.img.attrs({ src: "/puzzled.webp", alt: "" })`
-  display: block;
-  width: min(48vw, 14rem, 26svh);
-  margin: 0 auto;
-  animation: ${float} 3.5s ease-in-out infinite;
-`;
-
-export function Problem({
-  message,
-  children,
-}: {
-  message?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <Page>
-      <Center>
-        {message ? (
-          <>
-            <Puppy />
-            <ErrorNotice>{message}</ErrorNotice>
-          </>
-        ) : (
-          <>
-            <Art $scene="lost" />
-            <Title>{text.pageNotFound}</Title>
-          </>
-        )}
-        {children ?? (
-          <Button onClick={() => navigate("/")}>{text.backHome}</Button>
-        )}
-      </Center>
-    </Page>
   );
 }

@@ -7,7 +7,6 @@ import type { ErrorCode } from "@/types/protocol.ts";
 
 import { catalog } from "@/constants/catalog.ts";
 
-import { Problem } from "@/app/components/Scenes.tsx";
 import {
   Button,
   Card,
@@ -15,6 +14,7 @@ import {
   Page,
   Title,
 } from "@/app/components/ui.tsx";
+import { GameNotReady } from "@/app/components/WrongPlace.tsx";
 import { SettingsForm } from "@/app/games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "@/app/lib/api.ts";
 import { behindCurtain } from "@/app/lib/curtain.ts";
@@ -237,8 +237,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
     }
   };
 
-  if (!game?.available)
-    return <Problem message={text.error("GAME_UNAVAILABLE")} />;
+  if (!game?.available) return <GameNotReady />;
 
   return (
     <Page wide>

@@ -7,12 +7,22 @@ import { JoinCard } from "@/app/components/JoinCard.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
 import { RoomConnection } from "@/app/components/RoomConnection.tsx";
 import { RoomEnded } from "@/app/components/RoomEnded.tsx";
-import { Connecting, Problem } from "@/app/components/Scenes.tsx";
+import { Connecting } from "@/app/components/Scenes.tsx";
 import { Button, LargeText, Page } from "@/app/components/ui.tsx";
+import {
+  HostOnly,
+  NoOpenRoom,
+  PageNotFound,
+} from "@/app/components/WrongPlace.tsx";
 import { HostView } from "@/app/games/fishbowl/HostView.tsx";
 import { startNextMatch } from "@/app/lib/api.ts";
 import { navigate, redirect } from "@/app/lib/router.ts";
-import { clearHost, readHost, readLatestHost } from "@/app/lib/session.ts";
+import {
+  clearHost,
+  isPin,
+  readHost,
+  readLatestHost,
+} from "@/app/lib/session.ts";
 import { useRoom } from "@/app/lib/useRoom.ts";
 import { text } from "@/app/text.ts";
 
@@ -73,8 +83,8 @@ function Room({ pin, token }: { pin: string; token: string }) {
 /** The PIN only names the room. Managing it takes the token in this browser. */
 export function HostRoom({ pin }: { pin: string }) {
   const [session] = useState(() => readHost(pin));
-  if (!session) return <Problem message={text.host.notYours} />;
-  return <Room pin={pin} token={session.token} />;
+  if (session) return <Room pin={pin} token={session.token} />;
+  return isPin(pin) ? <HostOnly pin={pin} /> : <PageNotFound />;
 }
 
 /** Leads from the short address to the room that this browser opened last. */
@@ -83,5 +93,5 @@ export function LatestHostRoom() {
   useEffect(() => {
     if (pin) redirect(`/host/${pin}`);
   }, [pin]);
-  return pin ? null : <Problem message={text.host.noRoom} />;
+  return pin ? null : <NoOpenRoom />;
 }

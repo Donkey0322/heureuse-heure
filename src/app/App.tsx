@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
-import { Curtain, Problem } from "./components/Scenes.tsx";
+import { Curtain } from "./components/Scenes.tsx";
+import { PageNotFound } from "./components/WrongPlace.tsx";
 import { usePath } from "./lib/router.ts";
 import { wakeServer } from "./lib/server.ts";
 import { GuestRoom } from "./pages/GuestRoom.tsx";
@@ -37,5 +38,5 @@ function Route({ path }: { path: string }) {
   if (page === "r" && argument)
     return <GuestRoom key={argument} pin={argument} />;
 
-  return <Problem />;
+  return <PageNotFound />;
 }

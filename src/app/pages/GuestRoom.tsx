@@ -5,7 +5,7 @@ import type { View } from "@/modules/games/fishbowl/view.ts";
 
 import { RoomConnection } from "@/app/components/RoomConnection.tsx";
 import { RoomEnded } from "@/app/components/RoomEnded.tsx";
-import { Connecting, Problem } from "@/app/components/Scenes.tsx";
+import { Connecting } from "@/app/components/Scenes.tsx";
 import { Button, Page } from "@/app/components/ui.tsx";
 import { GuestView } from "@/app/games/fishbowl/GuestView.tsx";
 import { navigate } from "@/app/lib/router.ts";
@@ -76,13 +76,6 @@ export function GuestRoom({ pin }: { pin: string }) {
     const saved = readGuest(pin);
     return saved?.joined ? saved : null;
   });
-  if (!/^\d{6}$/.test(pin)) {
-    return (
-      <Problem message={text.error("ROOM_NOT_FOUND")}>
-        <Button onClick={() => navigate("/")}>{text.join.enterAgain}</Button>
-      </Problem>
-    );
-  }
   return session ? (
     <Room pin={pin} session={session} onLeave={() => setSession(null)} />
   ) : (

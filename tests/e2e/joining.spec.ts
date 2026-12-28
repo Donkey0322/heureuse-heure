@@ -113,9 +113,9 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
   page,
 }) => {
   await page.goto("/new/chess");
-  await expect(page.getByRole("alert")).toHaveText(
-    "This game does not exist or is not ready yet."
-  );
+  await expect(page.getByRole("alert")).toContainText("not ready yet");
+  await page.getByRole("button", { name: "See the games" }).click();
+  await expect(page.getByLabel("Room code")).toBeVisible();
 
   await page.goto("/new/fishbowl");
   await page.getByLabel("Seconds per turn").fill("5");
@@ -126,8 +126,8 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
     false
   );
 
-  await page.goto("/r/abc");
-  await expect(page.getByRole("alert")).toContainText("There is no such room");
+  await page.goto("/host/abc");
+  await expect(page.getByRole("alert")).toContainText("Page not found");
 });
 
 test("the home page checks the code before asking for a nickname", async ({
@@ -178,6 +178,46 @@ test("an old link says so at once, and the code can be fixed there", async ({
   await expect(guest).toHaveURL(path);
   await expect(guest.getByText("Waiting for the host")).toBeVisible();
   await expect(host.getByText("Amy")).toBeVisible();
+});
+
+test("a broken link asks for the code", async ({ page: host, browser }) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const guest = await openPhone(browser);
+  await guest.goto(path.slice(0, -2));
+  await expect(guest.getByRole("alert")).toContainText("Room not found");
+  await guest.getByLabel("Room code").fill(path.split("/").at(-1)!);
+  await guest.getByLabel("Your nickname").fill("Amy");
+  await guest.getByRole("button", { name: "Try again" }).click();
+  await expect(guest).toHaveURL(path);
+  await expect(host.getByText("Amy")).toBeVisible();
+});
+
+test("the address of the host leads others to the way in", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  const path = await roomPath(host);
+  const guest = await openPhone(browser);
+  await guest.goto("/host");
+  await expect(guest.getByRole("alert")).toContainText("No room is open");
+
+  await guest.goto(new URL(host.url()).pathname);
+  await expect(guest.getByRole("alert")).toContainText("for the host");
+  await guest.getByRole("button", { name: "Join as a player" }).click();
+  await expect(guest).toHaveURL(path);
+  await enterNickname(guest, "Amy");
+
+  // Nobody can join a room that has closed.
+  const address = host.url();
+  await host.getByRole("button", { name: "Close the room" }).click();
+  await host.getByRole("button", { name: "Yes, close it" }).click();
+  await expect(host.getByLabel("Room code")).toBeVisible();
+  await host.goto(address);
+  await expect(host.getByRole("alert")).toContainText("No room is open");
+  await host.getByRole("button", { name: "Open a new room" }).click();
+  await expect(host).toHaveURL("/new/fishbowl");
 });
 
 test("the keyboard covers neither the nickname nor the button", async ({

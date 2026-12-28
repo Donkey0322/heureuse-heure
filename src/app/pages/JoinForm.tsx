@@ -16,6 +16,7 @@ import { behindCurtain, behindCurtainIfAsleep } from "@/app/lib/curtain.ts";
 import { enterRoom } from "@/app/lib/router.ts";
 import {
   clearGuest,
+  isPin,
   newToken,
   readGuest,
   saveGuest,
@@ -84,6 +85,11 @@ const Layout = styled.div`
     border-radius: 0.85rem;
     font-size: 1.75rem;
   }
+  /* Weak enough for the cell that takes the next digit to stand out. */
+  .code:not(:where(:has([aria-invalid="true"]))) i {
+    border-color: var(--ink);
+    background: #fff;
+  }
   .code:has([aria-invalid="true"]):not(:focus-within) i {
     border-color: #ad1d53;
   }
@@ -126,13 +132,17 @@ const Join = styled(Button)`
 type JoinProps = { pin: string; onJoined: (session: GuestSession) => void };
 
 export function JoinForm({ pin: original, onJoined }: JoinProps) {
-  const [pin, setPin] = useState(original);
-  const [editing, setEditing] = useState(false);
+  // Part of a link can get lost. Then there is nothing to look up.
+  const broken = !isPin(original);
+  const [pin, setPin] = useState(broken ? "" : original);
+  const [editing, setEditing] = useState(broken);
   const [nickname, setNickname] = useState(
     () => readGuest(pin)?.nickname ?? ""
   );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ErrorCode | null>(null);
+  const [error, setError] = useState<ErrorCode | null>(
+    broken ? "ROOM_NOT_FOUND" : null
+  );
   const { form, room } = useAboveKeyboard(error);
   const notFound = error === "ROOM_NOT_FOUND";
 
@@ -143,12 +153,13 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
 
   // A link can be old, so check it before anyone types a nickname.
   useEffect(() => {
+    if (broken) return;
     let left = false;
     behindCurtainIfAsleep(() => findRoom(original)).catch((caught: unknown) => {
       if (!left) refuse(errorCodeOf(caught));
     });
     return () => void (left = true);
-  }, [original]);
+  }, [original, broken]);
 
   const join = async (event: FormEvent) => {
     event.preventDefault();
@@ -214,7 +225,7 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
             <RoomCode
               pin={pin}
               busy={busy}
-              invalid={notFound}
+              invalid={notFound && pin !== ""}
               onChange={(value) => {
                 setPin(value);
                 setError(null);
