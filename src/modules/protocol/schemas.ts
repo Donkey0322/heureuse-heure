@@ -27,14 +27,12 @@ export const commandEnvelope = z.strictObject({
   matchId: id,
   command: z.looseObject({ type: z.string() }),
 });
-export type CommandEnvelope = z.infer<typeof commandEnvelope>;
 
 export const createRoomRequest = z.strictObject({
   gameId: id,
   settings: z.unknown().optional(),
   hostToken: sessionToken,
 });
-export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 
 export const nextMatchRequest = z.strictObject({
   token: sessionToken,
@@ -59,4 +57,3 @@ export const joinRoomRequest = z.strictObject({
   nickname: typedLine(MAX_NICKNAME_CHARACTERS),
   token: sessionToken,
 });
-export type JoinRoomRequest = z.infer<typeof joinRoomRequest>;

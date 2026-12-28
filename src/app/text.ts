@@ -195,7 +195,6 @@ export const text = {
       `${team} is guessing. Do not help them!`,
     noPhone: "You do not need your phone now.",
     watching: "You are watching this game. You can play in the next one.",
-    next: "Next",
     nextTeam: (team: string) => `${team} is next`,
     waitingForStart: (name: string) => `${name} starts the clock on their phone.`,
     replace: (name: string) => `${name} is away?`,

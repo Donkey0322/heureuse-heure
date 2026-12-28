@@ -1,5 +1,4 @@
 import react from "@vitejs/plugin-react";
-import svgrPlugin from "vite-plugin-svgr";
 import Terminal from "vite-plugin-terminal";
 import { defineConfig } from "vitest/config";
 
@@ -22,7 +21,6 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       react(),
-      svgrPlugin(),
       // Prints the slideshow's hints in the terminal. Its virtual console module
       // cannot be bundled, so keep it to the dev server.
       command === "serve" &&
