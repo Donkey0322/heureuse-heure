@@ -6,62 +6,17 @@ import type { ReactNode } from "react";
 
 import { widthOf } from "@/utils/text.ts";
 
-import { Card, Friends } from "@/app/components/ui.tsx";
 import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
-import { Screen, Tools } from "./HostScreen.tsx";
+import { MainCard, Peeking, Screen, Tools } from "./HostScreen.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundHeading } from "./Stage.tsx";
 import { TeamBoard } from "./TeamBoard.tsx";
 import { teamColors, teamFills, teamIcons } from "./teams.ts";
 
-/** The friends look over the card from behind. */
-const Peeking = styled(Friends)`
-  --friend-size: 8.8rem;
-  &::before,
-  &::after {
-    z-index: -1;
-    bottom: auto;
-    top: -6.4rem;
-  }
-  &::before {
-    right: auto;
-    left: 3%;
-    rotate: -5deg;
-  }
-  &::after {
-    left: auto;
-    right: 3%;
-    rotate: 5deg;
-  }
-  @media (max-width: 56rem) {
-    &::before,
-    &::after {
-      display: none;
-    }
-  }
-`;
-
-const Next = styled(Card)`
-  container-type: inline-size;
-  padding: 0 0 1.5rem;
-  border-radius: 1.8rem;
-  text-align: center;
+const Next = styled(MainCard)`
   animation: ${bounce} 0.5s ease-out;
-  h2 {
-    margin: 0;
-    padding: 0.5rem 1rem;
-    border-bottom: var(--edge);
-    border-radius: calc(1.8rem - var(--edge-width))
-      calc(1.8rem - var(--edge-width)) 0 0;
-    font-size: clamp(1.3rem, 5cqw, 1.8rem);
-  }
-  p {
-    margin: 0;
-    font-size: clamp(1.1rem, 4cqw, 1.45rem);
-    font-weight: 600;
-  }
 `;
 
 const Name = styled.div`
@@ -77,7 +32,7 @@ const Tips = styled.ul`
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem 1.2rem;
-  margin: 1.2rem 1rem 0;
+  margin: 0.8rem 1rem 0;
   padding: 0;
   list-style: none;
   li {
@@ -174,7 +129,7 @@ export function HostReady({ snapshot, next, children }: Props) {
   return (
     <Screen>
       <RoundHeading snapshot={snapshot} ready />
-      <TeamBoard snapshot={snapshot} ready>
+      <TeamBoard snapshot={snapshot}>
         <Peeking>
           <Next key={next.performerId}>
             <h2 style={{ background: teamFills[next.team] }}>

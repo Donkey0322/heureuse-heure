@@ -121,6 +121,61 @@ const pile = layers.flatMap(([across, reach], layer) =>
   })
 );
 
+/** More papers than this look the same. */
+export const FULL = pile.length;
+
+type BowlProps = {
+  papers: number;
+  /** How many of them just lie there. The others sink in. */
+  landed: number;
+};
+
+export const Bowl = ({ papers, landed }: BowlProps) => (
+  <svg aria-hidden="true" viewBox="-10 0 620 440">
+    <clipPath id="bowl">
+      <path d={glass} />
+    </clipPath>
+    <path d={glass} fill="#dff4ff" />
+    <g clipPath="url(#bowl)">
+      <path d="M-20 112H640V440H-20Z" fill="#a9dcff" />
+      <path
+        d="M-20 112Q70 96 150 112T310 112T470 112T640 112V142H-20Z"
+        fill="#c6e9ff"
+      />
+      {pile.slice(0, papers).map(({ x, y, turn, color }, index) => {
+        const paper = (
+          <rect
+            x={-46}
+            y={-33}
+            width={92}
+            height={66}
+            rx={8}
+            fill={color}
+            stroke="currentColor"
+            strokeWidth={4}
+            transform={`translate(${x} ${y}) rotate(${turn})`}
+          />
+        );
+        return index < landed ? (
+          <g key={index}>{paper}</g>
+        ) : (
+          <Paper key={index}>{paper}</Paper>
+        );
+      })}
+      <path d="M-20 112H640V440H-20Z" fill="#8fd0ff" opacity={0.2} />
+    </g>
+    <g fill="none" stroke="#fff" strokeLinecap="round">
+      <path d="M52 180Q58 132 92 106" strokeWidth={20} />
+      <path d="M46 222h.1" strokeWidth={20} />
+    </g>
+    <g stroke="currentColor" strokeWidth={9} strokeLinejoin="round">
+      <path d={glass} fill="none" />
+      <rect x={68} y={18} width={464} height={44} rx={22} fill="#c6e9ff" />
+    </g>
+    <path d="M96 33H330" stroke="#fff" strokeWidth={9} strokeLinecap="round" />
+  </svg>
+);
+
 /** Fills up with every name that arrives, without telling any of them. */
 export function NameBowl({ byTeam }: { byTeam: readonly number[] }) {
   const total = byTeam.reduce((sum, names) => sum + names, 0);
@@ -141,54 +196,7 @@ export function NameBowl({ byTeam }: { byTeam: readonly number[] }) {
 
   return (
     <Scene>
-      <svg aria-hidden="true" viewBox="-10 0 620 440">
-        <clipPath id="bowl">
-          <path d={glass} />
-        </clipPath>
-        <path d={glass} fill="#dff4ff" />
-        <g clipPath="url(#bowl)">
-          <path d="M-20 112H640V440H-20Z" fill="#a9dcff" />
-          <path
-            d="M-20 112Q70 96 150 112T310 112T470 112T640 112V142H-20Z"
-            fill="#c6e9ff"
-          />
-          {pile.slice(0, total).map(({ x, y, turn, color }, index) => {
-            const paper = (
-              <rect
-                x={-46}
-                y={-33}
-                width={92}
-                height={66}
-                rx={8}
-                fill={color}
-                stroke="currentColor"
-                strokeWidth={4}
-                transform={`translate(${x} ${y}) rotate(${turn})`}
-              />
-            );
-            return index < initial ? (
-              <g key={index}>{paper}</g>
-            ) : (
-              <Paper key={index}>{paper}</Paper>
-            );
-          })}
-          <path d="M-20 112H640V440H-20Z" fill="#8fd0ff" opacity={0.2} />
-        </g>
-        <g fill="none" stroke="#fff" strokeLinecap="round">
-          <path d="M52 180Q58 132 92 106" strokeWidth={20} />
-          <path d="M46 222h.1" strokeWidth={20} />
-        </g>
-        <g stroke="currentColor" strokeWidth={9} strokeLinejoin="round">
-          <path d={glass} fill="none" />
-          <rect x={68} y={18} width={464} height={44} rx={22} fill="#c6e9ff" />
-        </g>
-        <path
-          d="M96 33H330"
-          stroke="#fff"
-          strokeWidth={9}
-          strokeLinecap="round"
-        />
-      </svg>
+      <Bowl papers={total} landed={initial} />
       <Friend />
       <Friend $right />
       {flights.map(({ id, team }) => (

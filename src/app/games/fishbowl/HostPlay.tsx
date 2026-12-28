@@ -19,10 +19,9 @@ import { text } from "@/app/text.ts";
 import { FinalResult } from "./FinalResult.tsx";
 import { Choices, FixScore } from "./FixScore.tsx";
 import { HostReady } from "./HostReady.tsx";
+import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundOver } from "./RoundOver.tsx";
-import { RoundHeading, Stage } from "./Stage.tsx";
-import { TeamBoard } from "./TeamBoard.tsx";
 
 const AfterGame = styled.div`
   margin-top: 1.25rem;
@@ -146,11 +145,13 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
     );
   }
   return (
-    <>
-      <RoundHeading snapshot={snapshot} />
-      <TeamBoard snapshot={snapshot}>
-        <Stage snapshot={snapshot} serverNow={serverNow} />
-      </TeamBoard>
-    </>
+    turn && (
+      <HostTurn
+        key={turn.id}
+        snapshot={snapshot}
+        turn={turn}
+        serverNow={serverNow}
+      />
+    )
   );
 }

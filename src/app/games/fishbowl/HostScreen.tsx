@@ -1,6 +1,6 @@
 import styled from "styled-components";
 
-import { Title } from "@/app/components/ui.tsx";
+import { Card, Friends, Title } from "@/app/components/ui.tsx";
 
 import { bounce } from "./bounce.ts";
 import { Team } from "./TeamBoard.tsx";
@@ -88,5 +88,53 @@ export const Squad = styled(Team)<{ $columns: number }>`
         minmax(0, 1fr)
       );
     }
+  }
+`;
+
+/** The friends look over the card from behind. */
+export const Peeking = styled(Friends)`
+  --friend-size: 8.8rem;
+  &::before,
+  &::after {
+    z-index: -1;
+    bottom: auto;
+    top: -6.4rem;
+  }
+  &::before {
+    right: auto;
+    left: 3%;
+    rotate: -5deg;
+  }
+  &::after {
+    left: auto;
+    right: 3%;
+    rotate: 5deg;
+  }
+  @media (max-width: 56rem) {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+`;
+
+/** In the middle, between the points of both teams. */
+export const MainCard = styled(Card)`
+  container-type: inline-size;
+  padding: 0 0 1.1rem;
+  border-radius: 1.8rem;
+  text-align: center;
+  h2 {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-bottom: var(--edge);
+    border-radius: calc(1.8rem - var(--edge-width))
+      calc(1.8rem - var(--edge-width)) 0 0;
+    font-size: clamp(1.3rem, 5cqw, 1.8rem);
+  }
+  p {
+    margin: 0;
+    font-size: clamp(1.1rem, 4cqw, 1.45rem);
+    font-weight: 600;
   }
 `;

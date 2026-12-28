@@ -11,25 +11,12 @@ import { text } from "@/app/text.ts";
 import { bounce } from "./bounce.ts";
 import { nicknameOf } from "./participants.ts";
 import { teamColors } from "./teams.ts";
-import { useSecondsLeft } from "./useSecondsLeft.ts";
+import { LAST_SECONDS, urgentColor, useSecondsLeft } from "./useSecondsLeft.ts";
 
 /** What every screen in the room may show while a match is being played. */
 
-const Heading = styled.header<{ $ready: boolean }>`
+const Heading = styled.header`
   text-align: center;
-  position: relative;
-  @media (min-width: 56rem) {
-    &::before {
-      content: ${({ $ready }) => ($ready ? "none" : '""')};
-      position: absolute;
-      left: 9%;
-      top: 8%;
-      width: 14%;
-      height: 90%;
-      background: url(/cheer.webp) center / contain no-repeat;
-      transform: rotate(-8deg);
-    }
-  }
   > div:first-child {
     display: inline-block;
     border: var(--edge);
@@ -43,6 +30,12 @@ const Heading = styled.header<{ $ready: boolean }>`
   }
   > div:last-child {
     font-size: 1rem;
+    @media (min-width: 75rem) {
+      /* Also without a last result, so that nothing moves as a turn starts. */
+      min-height: 1.4em;
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
   }
   /* Room to breathe on a phone, as far as its height allows. */
   @media (max-width: 48rem) {
@@ -54,58 +47,21 @@ const Heading = styled.header<{ $ready: boolean }>`
   }
 `;
 
-const Digits = styled.div<{ $urgent: boolean }>`
-  position: relative;
-  isolation: isolate;
-  /* The full width, so that the burst behind the digits is not squeezed. */
-  width: 100%;
+const Digits = styled.div<{ $color?: string }>`
   margin: 0.12em 0;
   font-size: var(--clock-size, min(6rem, 21vw));
-  color: ${({ $urgent }) => ($urgent ? "#ff689f" : "var(--ink)")};
+  color: ${({ $color }) => $color ?? "var(--ink)"};
   letter-spacing: 0.045em;
   white-space: nowrap;
-  &[data-wide="true"] {
-    font-size: min(10rem, 13vw, 22cqw);
-  }
-  -webkit-text-stroke: ${({ $urgent }) => ($urgent ? ".045em" : "0")} var(--ink);
+  -webkit-text-stroke: ${({ $color }) => ($color ? ".045em" : "0")} var(--ink);
   paint-order: stroke fill;
   text-shadow: 0 0.034em
-    ${({ $urgent }) => ($urgent ? "var(--ink)" : "var(--lilac)")};
+    ${({ $color }) => ($color ? "var(--ink)" : "var(--lilac)")};
   span {
     display: inline-block;
   }
-  &[data-last="true"] {
-    span {
-      animation: ${bounce} 0.44s ease-out;
-    }
-    &::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset: -0.12em 0;
-      margin: auto;
-      max-width: 2em;
-      background: var(--lemon);
-      clip-path: polygon(
-        0 45%,
-        21% 35%,
-        12% 5%,
-        40% 16%,
-        53% 0,
-        63% 15%,
-        86% 3%,
-        80% 31%,
-        100% 39%,
-        84% 57%,
-        98% 85%,
-        69% 78%,
-        54% 100%,
-        39% 82%,
-        8% 96%,
-        19% 65%
-      );
-      animation: ${bounce} 0.5s ease-out;
-    }
+  &[data-last="true"] span {
+    animation: ${bounce} 0.44s ease-out;
   }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -119,18 +75,12 @@ const RoundBanner = styled.div`
   animation: ${bounce} 0.6s ease-out;
 `;
 
-const URGENT_SECONDS = 10;
-
-type ClockProps = { seconds: number; small?: boolean };
-
-export const Clock = ({ seconds, small = false }: ClockProps) => (
+export const Clock = ({ seconds }: { seconds: number }) => (
   <Digits
-    data-wide={seconds >= 100}
-    data-last={seconds <= 5}
+    data-last={seconds <= LAST_SECONDS}
     role="timer"
     aria-label={text.play.secondsLeft}
-    $urgent={seconds <= URGENT_SECONDS}
-    style={small ? { fontSize: "3.5rem" } : undefined}
+    $color={urgentColor(seconds)}
   >
     <span key={seconds}>{seconds}</span>
   </Digits>
@@ -180,7 +130,7 @@ export function RoundHeading({
 }: HeadingProps) {
   const round = text.rounds[view.round]!;
   return (
-    <Heading $ready={ready}>
+    <Heading>
       <div>{text.play.round(view.round + 1, ROUND_COUNT)}</div>
       <Title>{round.name}</Title>
       <div>

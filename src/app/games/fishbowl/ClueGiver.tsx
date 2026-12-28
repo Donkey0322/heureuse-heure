@@ -15,7 +15,13 @@ import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
 
 import { bounce } from "./bounce.ts";
-import { useSecondsLeft } from "./useSecondsLeft.ts";
+import { Sticker } from "./Sticker.tsx";
+import {
+  LAST_SECONDS,
+  urgentColor,
+  useSecondsLeft,
+  wayOf,
+} from "./useSecondsLeft.ts";
 
 /** The screens of the one player who gives the clues. */
 
@@ -81,8 +87,8 @@ const Top = styled.header`
   }
 `;
 
-const Time = styled.div<{ $urgent: boolean }>`
-  --water: ${({ $urgent }) => ($urgent ? "var(--berry)" : "#8fd4ff")};
+const Time = styled.div<{ $color?: string }>`
+  --water: ${({ $color }) => ($color ? "var(--berry)" : "#8fd4ff")};
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -91,9 +97,8 @@ const Time = styled.div<{ $urgent: boolean }>`
     font-size: 3.6rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    color: ${({ $urgent }) => ($urgent ? "#ff689f" : "inherit")};
-    -webkit-text-stroke: ${({ $urgent }) => ($urgent ? "0.11em" : "0")}
-      var(--ink);
+    color: ${({ $color }) => $color ?? "inherit"};
+    -webkit-text-stroke: ${({ $color }) => ($color ? "0.11em" : "0")} var(--ink);
     paint-order: stroke fill;
   }
   span {
@@ -139,11 +144,9 @@ type CountdownProps = { turn: TurnView; seconds: number };
 
 /** The fish reaches the end as the time runs out. */
 function Countdown({ turn, seconds }: CountdownProps) {
-  const total = (turn.deadlineAt - turn.openedAt) / 1000;
-  // Where the fish will be a second from now, because it takes that long.
-  const way = Math.min(1, Math.max(0, (total - seconds + 1) / total));
+  const way = wayOf(turn, seconds);
   return (
-    <Time $urgent={seconds <= 10} data-last={seconds <= 5}>
+    <Time $color={urgentColor(seconds)} data-last={seconds <= LAST_SECONDS}>
       <Water aria-hidden="true">
         <Swum style={{ width: `calc(1.8rem + (100% - 3.4rem) * ${way})` }}>
           <img src="/swimming-fish.webp" alt="" />
@@ -236,44 +239,20 @@ const Guessed = styled.div`
   animation: ${flyAway} 0.55s ease-in;
 `;
 
-const Count = styled.p`
-  position: absolute;
-  z-index: 1;
+const Count = styled(Sticker)`
   top: -2.1rem;
   right: -0.8rem;
-  display: grid;
-  place-content: center;
-  width: 5.4rem;
-  aspect-ratio: 1;
-  margin: 0;
-  rotate: 8deg;
-  text-align: center;
-  line-height: 0.95;
-  animation: ${bounce} 0.4s ease-out;
   strong {
     font-size: 2.1rem;
   }
   small {
     font-size: 0.8rem;
-    font-weight: 700;
-  }
-  svg {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
   }
   @media ${sideways} {
     top: -1.4rem;
     right: -1.4rem;
-    width: 5.4rem;
   }
 `;
-
-const burst = Array.from({ length: 36 }, (_, index) => {
-  const angle = (index * Math.PI) / 18;
-  const reach = index % 2 ? 50 : 60;
-  return `${reach * Math.cos(angle)},${reach * Math.sin(angle)}`;
-}).join(" ");
 
 const Secret = styled.p`
   display: block;
@@ -525,15 +504,6 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
           </Guessed>
         )}
         <Count key={turn.points}>
-          <svg aria-hidden="true" viewBox="-64 -64 128 128">
-            <polygon
-              points={burst}
-              fill="var(--lemon)"
-              stroke="currentColor"
-              strokeWidth={5}
-              strokeLinejoin="round"
-            />
-          </svg>
           <strong>{turn.points}</strong> <small>{text.play.soFar}</small>
         </Count>
       </Desk>

@@ -8,7 +8,8 @@ import { Art } from "@/app/components/Scenes.tsx";
 import { text } from "@/app/text.ts";
 
 import { nicknameOf } from "./participants.ts";
-import { teamFills, teamIcons } from "./teams.ts";
+import { Sticker } from "./Sticker.tsx";
+import { teamColors, teamFills, teamIcons } from "./teams.ts";
 
 const Board = styled.div`
   display: grid;
@@ -124,26 +125,19 @@ const WideBoard = styled(Board)`
   }
 
   @media (min-width: 56rem) {
-    --score-size: min(9rem, 11vw);
-    --clock-size: min(12rem, 15vw);
-    margin-top: 2rem;
+    --score-size: 5.4rem;
     align-items: center;
-    grid-template-columns: 1fr 1.36fr 1fr;
+    gap: 1.5rem;
+    grid-template-columns: 1fr 3.1fr 1fr;
+    margin-top: 4rem;
 
     > div {
       grid-column: 2;
       grid-row: 1;
     }
-  }
-`;
-
-/** While the next clue giver gets ready, the points step aside. */
-const ReadyBoard = styled(WideBoard)`
-  @media (min-width: 56rem) {
-    --score-size: 5.4rem;
-    margin-top: 4.8rem;
-    gap: 1.5rem;
-    grid-template-columns: 1fr 3.1fr 1fr;
+    > [data-playing="true"] {
+      scale: 1.1;
+    }
   }
 `;
 
@@ -151,6 +145,7 @@ const corner = "1.3rem";
 
 export const Team = styled.section<{ $color: string; $playing: boolean }>`
   --team: ${({ $color }) => $color};
+  position: relative;
   padding: 0.75rem;
   text-align: center;
   container-type: inline-size;
@@ -209,6 +204,19 @@ export const Score = styled.div`
   line-height: 1.1;
 `;
 
+/** Above the corner, so that it covers neither the team nor its points. */
+const Earned = styled(Sticker)`
+  top: -4.9rem;
+  right: 0.3rem;
+  font-size: 2.2rem;
+  @media (max-width: 56rem) {
+    top: -2.2rem;
+    right: -0.5rem;
+    width: 3.6rem;
+    font-size: 1.4rem;
+  }
+`;
+
 const Rounds = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -251,26 +259,19 @@ const RoundTable = ({ view, team }: { view: View; team: number }) => (
 
 type Props = {
   snapshot: Snapshot;
+  /** On the big screen. They name the clue giver, so no list has to. */
   children?: ReactNode;
-  /** Between turns. The children name the next player, so no list has to. */
-  ready?: boolean;
 };
 
 /** Both teams with their members and points, around the children if any. */
-export function TeamBoard({ snapshot, children, ready = false }: Props) {
+export function TeamBoard({ snapshot, children }: Props) {
   const { me, view } = snapshot;
   const current = view.next ?? (view.phase === "ACTIVE" ? view.turn : null);
   const byRound = view.teams.map((_, team) =>
     text.play.byRound(view.roundScores.map((scores) => scores[team]!))
   );
   const final = view.phase === "FINISHED";
-  const Layout = final
-    ? FinalBoard
-    : ready
-      ? ReadyBoard
-      : children
-        ? WideBoard
-        : Board;
+  const Layout = final ? FinalBoard : children ? WideBoard : Board;
   return (
     <Layout>
       {final && <Art $scene="trophy" />}
@@ -290,13 +291,18 @@ export function TeamBoard({ snapshot, children, ready = false }: Props) {
             ))}
           </ul>
         );
+        // Between turns, the big screen has a card for the next player.
+        const playing = current?.team === team && !(children && view.next);
+        const earned = children && playing ? view.turn!.points : 0;
         return (
           <Team
             key={text.teamNames[team]}
             aria-label={`${text.play.score}: ${text.teamNames[team]}`}
             $color={teamFills[team]!}
-            $playing={!ready && current?.team === team}
+            $playing={playing}
+            data-playing={playing}
           >
+            {earned > 0 && <Earned key={earned}>+{earned}</Earned>}
             {final && view.ranks?.[team] === 1 && (
               <Crown aria-hidden="true" viewBox="0 0 60 42">
                 <path
@@ -312,7 +318,14 @@ export function TeamBoard({ snapshot, children, ready = false }: Props) {
               <span aria-hidden="true">{teamIcons[team]}</span>{" "}
               {text.teamNames[team]}
             </h2>
-            <Score role="status">{view.scores[team]}</Score>
+            <Score
+              role="status"
+              style={
+                children && playing ? { color: teamColors[team] } : undefined
+              }
+            >
+              {view.scores[team]}
+            </Score>
             {final ? (
               <Breakdown>
                 {view.roundScores.map((points, round) => (
@@ -336,7 +349,7 @@ export function TeamBoard({ snapshot, children, ready = false }: Props) {
                 {roster}
               </details>
             ) : (
-              !ready && roster
+              !children && roster
             )}
           </Team>
         );

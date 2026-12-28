@@ -149,6 +149,29 @@ test("a long word shrinks instead of being split", async ({
   }
 });
 
+test("the big screen counts each guess and what is left", async ({
+  page: host,
+  browser,
+}) => {
+  const { an } = await prepare(host, browser, "60");
+  // A page that is too high would hide the points on a TV.
+  const fits = () =>
+    host.evaluate(
+      "document.documentElement.scrollHeight <= window.innerHeight"
+    );
+  expect(await fits()).toBe(true);
+  await start(an);
+  await expect(host.getByText("Team A, shout your guesses!")).toBeVisible();
+  // Not behind the ring: a click has to reach the digits themselves.
+  await host.getByRole("timer").click({ trial: true });
+  await expect(host.getByText("4 names left")).toBeVisible();
+  await guess(an);
+  await expect(host.getByText("3 names left")).toBeVisible();
+  await expect(host.getByText("+1")).toBeVisible();
+  await expect(score(host, "A")).toHaveText("1");
+  expect(await fits()).toBe(true);
+});
+
 test("a phone held sideways shows the name and both buttons", async ({
   page: host,
   browser,

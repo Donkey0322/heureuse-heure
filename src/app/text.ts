@@ -234,6 +234,8 @@ export const text = {
     waitingForStart: (name: string) =>
       `${name} starts the clock on their phone.`,
     youGuess: (team: string) => `${team}, you guess!`,
+    shout: (team: string) => `${team}, shout your guesses!`,
+    namesLeft: (n: number) => `${n === 1 ? "name" : "names"} left`,
     startOnPhone: "Start the clock on your phone",
     forHost: "For the host",
     replace: (name: string) => `${name} is away?`,
