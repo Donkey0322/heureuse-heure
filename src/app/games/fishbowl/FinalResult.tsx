@@ -12,8 +12,13 @@ const pop = keyframes`
 `;
 
 const Banner = styled(Title)`
-  animation: ${pop} .55s ease-out;
-  &::before, &::after { content: "✦"; color: #ffbb18; margin: 0 .2em; }
+  animation: ${pop} 0.55s ease-out;
+  &::before,
+  &::after {
+    content: "✦";
+    color: #ffbb18;
+    margin: 0 0.2em;
+  }
 `;
 
 const fall = keyframes`
@@ -29,24 +34,32 @@ const Confetti = styled.div`
   overflow: hidden;
   i {
     position: absolute;
-    width: .45rem;
-    height: .9rem;
-    border-radius: .15rem;
+    width: 0.45rem;
+    height: 0.9rem;
+    border-radius: 0.15rem;
     background: var(--berry);
     animation: ${fall} 2.1s ease-in both;
   }
-  i:nth-child(3n) { background: var(--mint); }
-  i:nth-child(3n+1) { background: var(--lilac); }
-  i:nth-child(4n) { background: var(--lemon); }
-  @media (prefers-reduced-motion: reduce) { display: none; }
+  i:nth-child(3n) {
+    background: var(--mint);
+  }
+  i:nth-child(3n + 1) {
+    background: var(--lilac);
+  }
+  i:nth-child(4n) {
+    background: var(--lemon);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
 `;
 
 const Replay = styled.div`
-  margin: .6rem auto 0;
+  margin: 0.6rem auto 0;
   text-align: center;
   display: flex;
   justify-content: center;
-  gap: .75rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
   align-items: center;
 `;
@@ -54,14 +67,16 @@ const Replay = styled.div`
 const Names = styled.ul`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .5rem;
+  gap: 0.5rem;
   padding: 0;
   margin: 0;
   list-style: none;
-  @media (max-width: 48em) { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 48em) {
+    grid-template-columns: 1fr 1fr;
+  }
 
   li {
-    padding: .25rem .5rem;
+    padding: 0.25rem 0.5rem;
     text-align: center;
     border-radius: 1rem;
     background: var(--lilac);
@@ -73,18 +88,30 @@ const Pagination = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: .8rem;
+  margin-top: 0.8rem;
   gap: 1rem;
-  button { padding: 0 1.1rem; }
-  svg { display: block; height: 1.1rem; }
+  button {
+    padding: 0 1.1rem;
+  }
+  svg {
+    display: block;
+    height: 1.1rem;
+  }
 `;
 
 const pageSize = 12;
 
 /** Drawn, because the arrows in a font do not sit in the middle of a line. */
 const Arrow = ({ path }: { path: string }) => (
-  <svg aria-hidden="true" viewBox="0 0 12 18" fill="none" stroke="currentColor"
-    strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 12 18"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={path} />
   </svg>
 );
@@ -94,9 +121,13 @@ function Bowl({ names }: { names: string[] }) {
   const end = Math.min(start + pageSize, names.length);
   return (
     <Card style={{ margin: "1rem 0" }}>
-      <h2>{text.result.names} · {names.length}</h2>
+      <h2>
+        {text.result.names} · {names.length}
+      </h2>
       <Names>
-        {names.slice(start, end).map((name) => <li key={name}>{name}</li>)}
+        {names.slice(start, end).map((name) => (
+          <li key={name}>{name}</li>
+        ))}
       </Names>
       {names.length > pageSize && (
         <Pagination>
@@ -104,20 +135,32 @@ function Bowl({ names }: { names: string[] }) {
             aria-label={text.result.previousPage}
             disabled={start === 0}
             onClick={() => setStart(start - pageSize)}
-          ><Arrow path="M9 3 3 9l6 6" /></Button>
-          <strong aria-live="polite">{text.result.range(start + 1, end, names.length)}</strong>
+          >
+            <Arrow path="M9 3 3 9l6 6" />
+          </Button>
+          <strong aria-live="polite">
+            {text.result.range(start + 1, end, names.length)}
+          </strong>
           <Button
             aria-label={text.result.nextPage}
             disabled={end === names.length}
             onClick={() => setStart(end)}
-          ><Arrow path="m3 3 6 6-6 6" /></Button>
+          >
+            <Arrow path="m3 3 6 6-6 6" />
+          </Button>
         </Pagination>
       )}
     </Card>
   );
 }
 
-export function FinalResult({ snapshot, children }: { snapshot: Snapshot; children?: ReactNode }) {
+export function FinalResult({
+  snapshot,
+  children,
+}: {
+  snapshot: Snapshot;
+  children?: ReactNode;
+}) {
   const { ranks, names } = snapshot.view;
   const winners = (ranks ?? []).flatMap((rank, team) =>
     rank === 1 ? [text.teamNames[team]!] : []
@@ -126,13 +169,17 @@ export function FinalResult({ snapshot, children }: { snapshot: Snapshot; childr
     <>
       <Confetti aria-hidden="true">
         {Array.from({ length: 24 }, (_, i) => (
-          <i key={i} style={{ left: `${i % 2 ? 99 - i * .75 : i * .75}%`, animationDelay: `${(i * 37) % 113 / 100}s` }} />
+          <i
+            key={i}
+            style={{
+              left: `${i % 2 ? 99 - i * 0.75 : i * 0.75}%`,
+              animationDelay: `${((i * 37) % 113) / 100}s`,
+            }}
+          />
         ))}
       </Confetti>
       <Banner>
-        {winners.length === 1
-          ? text.result.wins(winners[0]!)
-          : text.result.tie}
+        {winners.length === 1 ? text.result.wins(winners[0]!) : text.result.tie}
       </Banner>
       {children && <Replay>{children}</Replay>}
       <TeamBoard snapshot={snapshot} />

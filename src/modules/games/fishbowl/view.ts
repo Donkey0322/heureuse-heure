@@ -119,10 +119,14 @@ export function view(state: State, viewer: Actor): View {
     next: state.phase === "WAITING" ? nextTurn(state) : null,
     // By ID alone, so no host or shared screen can ever receive it.
     secret:
-      active && turn?.performerId === viewer.id ? viewSecret(state, turn) : null,
+      active && turn?.performerId === viewer.id
+        ? viewSecret(state, turn)
+        : null,
     // Not while a turn runs, when the host's screen is on show for everyone.
     guesses:
-      turn && !active && viewer.role === "host" ? viewGuesses(state, turn) : null,
+      turn && !active && viewer.role === "host"
+        ? viewGuesses(state, turn)
+        : null,
     scores,
     roundScores: Array.from({ length: ROUND_COUNT }, (_, index) =>
       scoreTeams(state, index)

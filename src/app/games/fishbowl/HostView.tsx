@@ -8,11 +8,13 @@ import { CollectingCard, LobbyCard, SettingsCard } from "./HostSetup.tsx";
 import type { Snapshot } from "./participants.ts";
 
 const Setup = styled(Columns)<{ $lobby: boolean }>`
-  margin-top: .75rem;
+  margin-top: 0.75rem;
   @media (min-width: 60em) {
-    grid-template-columns: ${({ $lobby }) => $lobby ? "1fr 2fr" : "1fr"};
-    font-size: .93rem;
-    > section { padding: .85rem; }
+    grid-template-columns: ${({ $lobby }) => ($lobby ? "1fr 2fr" : "1fr")};
+    font-size: 0.93rem;
+    > section {
+      padding: 0.85rem;
+    }
   }
 `;
 
@@ -21,22 +23,39 @@ const Toolbar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
-  margin-bottom: .75rem;
-  p { flex: 1 1 18rem; font-size: .92rem; }
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  p {
+    flex: 1 1 18rem;
+    font-size: 0.92rem;
+  }
   summary {
     border: var(--edge);
     border-radius: 1rem;
-    padding: .35rem .85rem;
+    padding: 0.35rem 0.85rem;
     background: var(--lilac);
     box-shadow: var(--lift);
   }
-  details[open] { flex-basis: 100%; }
-  details[open] summary { width: fit-content; margin-left: auto; }
-  section { margin-top: .6rem; }
+  details[open] {
+    flex-basis: 100%;
+  }
+  details[open] summary {
+    width: fit-content;
+    margin-left: auto;
+  }
+  section {
+    margin-top: 0.6rem;
+  }
   @media (min-width: 60em) {
-    form { display: flex; align-items: center; gap: 2rem; }
-    label { flex: 1; margin: 0; }
+    form {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+    label {
+      flex: 1;
+      margin: 0;
+    }
   }
 `;
 
@@ -44,10 +63,17 @@ const Invite = styled(Friends)`
   width: fit-content;
   margin: auto;
   --friend-size: min(12vw, 7rem);
-  &::before { right: 97%; }
-  &::after { left: 97%; }
+  &::before {
+    right: 97%;
+  }
+  &::after {
+    left: 97%;
+  }
   @media (max-width: 52em) {
-    &::before, &::after { display: none; }
+    &::before,
+    &::after {
+      display: none;
+    }
   }
 `;
 
@@ -88,7 +114,9 @@ export function HostView({
   }
   return (
     <>
-      <Invite><Title>{lobby ? text.lobby.title : text.collecting.title}</Title></Invite>
+      <Invite>
+        <Title>{lobby ? text.lobby.title : text.collecting.title}</Title>
+      </Invite>
       <Toolbar>
         <p>{lobby ? text.host.projectable : text.join.room(snapshot.pin)}</p>
         <details>

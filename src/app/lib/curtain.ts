@@ -57,10 +57,13 @@ function openWhenReady() {
   clearTimeout(timer);
   if (curtain !== "closed" || holds > 0) return;
   const rest = closedAt + REST_MS - Date.now();
-  timer = setTimeout(() => {
-    change("opening");
-    timer = setTimeout(() => change("open"), SWEEP_MS);
-  }, Math.max(SETTLE_MS, rest));
+  timer = setTimeout(
+    () => {
+      change("opening");
+      timer = setTimeout(() => change("open"), SWEEP_MS);
+    },
+    Math.max(SETTLE_MS, rest)
+  );
 }
 
 /** Keeps a closed curtain closed until the returned function is called. */
@@ -95,7 +98,9 @@ export async function behindCurtain<T>(work: () => Promise<T> | T): Promise<T> {
 }
 
 /** Closes the curtain only if the work has to wait for a sleeping server. */
-export async function behindCurtainIfAsleep<T>(work: () => Promise<T>): Promise<T> {
+export async function behindCurtainIfAsleep<T>(
+  work: () => Promise<T>
+): Promise<T> {
   const result = work();
   let unwatch = () => {};
   const asleep = new Promise<void>((resolve) => {

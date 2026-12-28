@@ -27,7 +27,8 @@ const MAX_PLAYERS = 50;
 const MAX_DISPLAYS = 5;
 const PIN_ATTEMPTS = 20;
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest();
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest();
 
 function parse<T>(
   schema: { safeParse(input: unknown): { success: boolean; data?: T } },
@@ -202,7 +203,12 @@ export async function joinRoom(
   const tokenHash = hashToken(token);
 
   return transaction(database, async (client) => {
-    const { roomId, now } = await lockRoomByPin(database, client, pin, "UPDATE");
+    const { roomId, now } = await lockRoomByPin(
+      database,
+      client,
+      pin,
+      "UPDATE"
+    );
 
     const existing = await client.query<{ id: string; room_id: string }>(
       `SELECT id, room_id FROM participant
@@ -324,7 +330,11 @@ export async function closeRoom(
 ): Promise<{ roomId: string }> {
   const { token } = parse(closeRoomRequest, input);
   return transaction(database, async (client) => {
-    const { actor, roomId, closesAt } = await authenticate(client, token, "UPDATE");
+    const { actor, roomId, closesAt } = await authenticate(
+      client,
+      token,
+      "UPDATE"
+    );
     if (actor.role !== "host") throw new GameError("FORBIDDEN");
     const now = await database.clock(client);
     if (closesAt > now) {

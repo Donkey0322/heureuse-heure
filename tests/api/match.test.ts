@@ -52,15 +52,19 @@ describe("a whole match", () => {
     await expectReplayMatches(room);
 
     // A duplicate switch, and a request left over from the finished match.
-    const next = { token: room.host, finishedMatchId: room.matchId, gameId: "fishbowl" };
+    const next = {
+      token: room.host,
+      finishedMatchId: room.matchId,
+      gameId: "fishbowl",
+    };
     const [a, b] = await Promise.all([
       startNextMatch(test.database, next),
       startNextMatch(test.database, next),
     ]);
     expect(a).toEqual(b);
-    expect(
-      await executeCommand(test.database, performer, left)
-    ).toMatchObject({ code: "STALE_MATCH" });
+    expect(await executeCommand(test.database, performer, left)).toMatchObject({
+      code: "STALE_MATCH",
+    });
 
     const snapshot = await room.snapshot();
     expect(snapshot).toMatchObject({ matchId: a.matchId });
@@ -115,7 +119,9 @@ describe("a release with new rules", () => {
        WHERE id = $1`,
       [old.matchId]
     );
-    await expect(old.snapshot()).rejects.toMatchObject({ code: "ROOM_EXPIRED" });
+    await expect(old.snapshot()).rejects.toMatchObject({
+      code: "ROOM_EXPIRED",
+    });
     expect(await old.send(performer, "guess", shown)).toMatchObject({
       code: "ROOM_EXPIRED",
     });
@@ -175,7 +181,9 @@ describe("preparing a match", () => {
     const [author, ...others] = [...room.tokens.values()];
     expect(JSON.stringify(await room.snapshot(author))).toContain("name 0-0");
     for (const token of [room.host, ...others]) {
-      expect(JSON.stringify(await room.snapshot(token))).not.toContain("name 0");
+      expect(JSON.stringify(await room.snapshot(token))).not.toContain(
+        "name 0"
+      );
     }
     // Someone who joins after the teams are fixed only watches.
     expect(

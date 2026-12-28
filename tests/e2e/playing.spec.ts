@@ -89,7 +89,9 @@ test("a whole game with a skip, a mistake and a second match", async ({
   for (let i = 0; i < 4; i++) await guess(ding);
 
   for (const page of [host, an, ding]) {
-    await expect(page.getByRole("heading", { name: "Team A wins!" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Team A wins!" })
+    ).toBeVisible();
     await expect(score(page, "A")).toHaveText("7");
     await expect(score(page, "B")).toHaveText("5");
     await expect(page.getByRole("listitem").getByText(first)).toBeVisible();
@@ -154,7 +156,9 @@ test("the name disappears on time, even without a connection", async ({
   await an.waitForTimeout(3_500);
   await expect(secret(an)).toHaveText(name);
   await expect(button(an, "Guessed")).toBeVisible();
-  await expect(host.getByText("Time ran out.")).toBeVisible({ timeout: 20_000 });
+  await expect(host.getByText("Time ran out.")).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(an.getByText("Time is up!")).toBeVisible();
   await expect(an.getByText(name)).toBeHidden();
   await expect(button(an, "Guessed")).toBeHidden();

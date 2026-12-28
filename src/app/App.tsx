@@ -31,8 +31,10 @@ function Route({ path }: { path: string }) {
 
   const [, page, argument] = /^\/(new|r|host)\/([^/]+)\/?$/.exec(path) ?? [];
   if (page === "new" && argument) return <NewRoom gameId={argument} />;
-  if (page === "host" && argument) return <HostRoom key={argument} pin={argument} />;
-  if (page === "r" && argument) return <GuestRoom key={argument} pin={argument} />;
+  if (page === "host" && argument)
+    return <HostRoom key={argument} pin={argument} />;
+  if (page === "r" && argument)
+    return <GuestRoom key={argument} pin={argument} />;
 
   return <Problem />;
 }

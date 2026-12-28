@@ -13,7 +13,11 @@ async function scanQrCode(page: Page) {
     const image = PNG.sync.read(
       await page.getByRole("img", { name: /QR code/ }).screenshot()
     );
-    const code = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+    const code = jsQR(
+      new Uint8ClampedArray(image.data),
+      image.width,
+      image.height
+    );
     expect(code).not.toBeNull();
     found = code!.data;
   }).toPass({ timeout: 8_000 });
@@ -72,7 +76,9 @@ test("a lost answer does not create a second guest or room", async ({
   await loseFirstAnswer(host, "**/api/rooms");
   await host.goto("/new/fishbowl");
   await host.getByRole("button", { name: "Open room" }).click();
-  await expect(host.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(host.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await host.getByRole("button", { name: "Open room" }).click();
   await expect(host.getByText("0 joined")).toBeVisible();
 
@@ -81,7 +87,9 @@ test("a lost answer does not create a second guest or room", async ({
   await guest.goto(await scanQrCode(host));
   await guest.getByLabel("Your nickname").fill("小明");
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(guest.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await expect(host.getByText("1 joined")).toBeVisible();
   await enterNickname(guest, "小明");
   await expect(guest.getByText("1 joined")).toBeVisible();
@@ -91,7 +99,9 @@ test("explains a wrong PIN, an unknown game and bad settings", async ({
   page,
 }) => {
   await page.goto("/new/chess");
-  await expect(page.getByRole("alert")).toHaveText("This game does not exist or is not ready yet.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "This game does not exist or is not ready yet."
+  );
 
   await page.goto("/new/fishbowl");
   await page.getByLabel("Seconds per turn").fill("5");
@@ -125,9 +135,13 @@ test("the home page checks the code before asking for a nickname", async ({
   await expect(guest).toHaveURL("/");
 
   // A lost connection must not look like a wrong code.
-  await guest.route("**/api/rooms/find", (route) => route.abort(), { times: 1 });
+  await guest.route("**/api/rooms/find", (route) => route.abort(), {
+    times: 1,
+  });
   await tryCode(pin);
-  await expect(guest.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(guest.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
 
   await tryCode(pin);
   await expect(guest).toHaveURL(path);
@@ -176,7 +190,9 @@ test("a room that closes meanwhile does not cost the nickname", async ({
 test("unknown paths lead back home with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/missing");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Page not found" })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Back to home" }).click();
   await expect(page.getByLabel("Room code")).toBeVisible();
 });
@@ -249,14 +265,19 @@ test("one browser hosts several rooms, each at its own address", async ({
   await other.goto("/new/fishbowl");
   await other.route("**/api/rooms", (route) => route.abort(), { times: 1 });
   await other.getByRole("button", { name: "Open room" }).click();
-  await expect(other.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(other.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await other.goto("/host");
   await expect(other).toHaveURL(first);
 
   await openRoom(other);
   const second = new URL(other.url()).pathname;
   expect(second).not.toBe(first);
-  for (const [page, path] of [[host, first], [other, second]] as const) {
+  for (const [page, path] of [
+    [host, first],
+    [other, second],
+  ] as const) {
     await page.reload();
     await expect(page.getByText(path.replace("/host/", "/r/"))).toBeVisible();
   }
@@ -266,7 +287,9 @@ test("one browser hosts several rooms, each at its own address", async ({
   // The PIN is on the TV for everyone, so it must not be enough to take over.
   const guest = await openPhone(browser);
   await guest.goto(second);
-  await expect(guest.getByRole("alert")).toContainText("Only the browser that opened");
+  await expect(guest.getByRole("alert")).toContainText(
+    "Only the browser that opened"
+  );
 });
 
 test("host and guest can go home and return, until the host closes the room", async ({

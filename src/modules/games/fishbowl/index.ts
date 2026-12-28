@@ -56,7 +56,8 @@ function requireShownPrompt(
     throw new GameError("TURN_CLOSED");
   }
   if (turn.performerId !== actor.id) throw new GameError("FORBIDDEN");
-  if (shownPrompts(turn).shown !== promptId) throw new GameError("STALE_PROMPT");
+  if (shownPrompts(turn).shown !== promptId)
+    throw new GameError("STALE_PROMPT");
   return turn;
 }
 

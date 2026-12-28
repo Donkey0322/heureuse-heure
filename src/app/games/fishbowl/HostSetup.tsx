@@ -26,25 +26,36 @@ const Teams = styled.div`
   gap: 1rem;
   margin: 1rem 0;
 
-  section:first-child h3 { background: ${teamFills[0]}; }
-  section:last-child h3 { background: ${teamFills[1]}; }
-  button { min-height: max(44px, 2rem); padding: .1rem; }
-  section:first-child button { background: #ffdeec; }
-  section:last-child button { background: #d8fff0; }
+  section:first-child h3 {
+    background: ${teamFills[0]};
+  }
+  section:last-child h3 {
+    background: ${teamFills[1]};
+  }
+  button {
+    min-height: max(44px, 2rem);
+    padding: 0.1rem;
+  }
+  section:first-child button {
+    background: #ffdeec;
+  }
+  section:last-child button {
+    background: #d8fff0;
+  }
   h3 {
     text-align: center;
-    border-radius: .6rem;
+    border-radius: 0.6rem;
     margin: 0 0 0.5rem;
   }
 
   ul {
     display: grid;
-    gap: .4rem;
+    gap: 0.4rem;
     @media (min-width: 60em) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: .6rem;
+      gap: 0.6rem;
     }
-    padding: .25rem .25rem .45rem;
+    padding: 0.25rem 0.25rem 0.45rem;
     margin: 0;
     list-style: none;
   }
@@ -92,7 +103,10 @@ export function LobbyCard({ snapshot, send, unsaved }: StepProps) {
           <div>{text.lobby.howToSwitch}</div>
           <Teams>
             {teams.map((team, index) => (
-              <section key={text.teamNames[index]} aria-label={text.teamNames[index]}>
+              <section
+                key={text.teamNames[index]}
+                aria-label={text.teamNames[index]}
+              >
                 <h3>
                   {text.teamNames[index]} ({team.length})
                 </h3>
@@ -152,7 +166,10 @@ export function CollectingCard({ snapshot, send, unsaved }: StepProps) {
       <h2>{text.collecting.total(available)}</h2>
       <Teams>
         {view.teams.map((team, index) => (
-          <section key={text.teamNames[index]} aria-label={text.teamNames[index]}>
+          <section
+            key={text.teamNames[index]}
+            aria-label={text.teamNames[index]}
+          >
             <h3>{text.teamNames[index]}</h3>
             <ul>
               {team.map((id) => (

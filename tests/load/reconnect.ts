@@ -228,9 +228,13 @@ async function run(label: string, count: number, fault: boolean) {
 
   console.log(`\n${label}`);
   console.log(`  setup     ${setup}`);
-  console.log(`  guesses   ${receipts.length} sent, ${wrong} lost or duplicated, ${summary(latencies)}`);
+  console.log(
+    `  guesses   ${receipts.length} sent, ${wrong} lost or duplicated, ${summary(latencies)}`
+  );
   if (fault) {
-    console.log(`  reconnect ${dropped.length} of ${devices.length} devices, ${summary(recovery)}`);
+    console.log(
+      `  reconnect ${dropped.length} of ${devices.length} devices, ${summary(recovery)}`
+    );
     await cluster.replicas[0].start();
   }
   if (wrong > 0) process.exitCode = 1;

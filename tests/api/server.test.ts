@@ -99,9 +99,11 @@ it("sends changed settings to every device", async () => {
   expect(
     await guest.device.command(room, configure({ maxPrompts: 2 }))
   ).toMatchObject({ code: "FORBIDDEN" });
-  expect(await host.command(room, configure({ maxPrompts: 99 }))).toMatchObject({
-    code: "INVALID_COMMAND",
-  });
+  expect(await host.command(room, configure({ maxPrompts: 99 }))).toMatchObject(
+    {
+      code: "INVALID_COMMAND",
+    }
+  );
   expect(await host.command(room, configure({ maxPrompts: 2 }))).toMatchObject({
     status: "accepted",
   });
@@ -154,8 +156,18 @@ it("updates several rooms that changed at the same moment", async () => {
 
 it.each([
   ["an unknown game", { gameId: "chess" }, 404, "GAME_UNAVAILABLE"],
-  ["a listed but unfinished game", { gameId: "picture-quiz" }, 404, "GAME_UNAVAILABLE"],
-  ["settings out of range", { settings: { turnSeconds: 5 } }, 400, "INVALID_SETTINGS"],
+  [
+    "a listed but unfinished game",
+    { gameId: "picture-quiz" },
+    404,
+    "GAME_UNAVAILABLE",
+  ],
+  [
+    "settings out of range",
+    { settings: { turnSeconds: 5 } },
+    400,
+    "INVALID_SETTINGS",
+  ],
   ["unknown settings", { settings: { teams: 9 } }, 400, "INVALID_SETTINGS"],
   ["a guessable token", { hostToken: "1234" }, 400, "INVALID_COMMAND"],
 ])("refuses to open a room with %s", async (_, fields, status, code) => {
@@ -203,7 +215,11 @@ it("lets only the listed websites read its answers", async () => {
   const allowed = async (origin: string, method: string) => {
     const response = await fetch(
       `http://localhost:${server.port}/api/rooms/join`,
-      { method, headers: { Origin: origin }, body: method === "POST" ? "{}" : null }
+      {
+        method,
+        headers: { Origin: origin },
+        body: method === "POST" ? "{}" : null,
+      }
     );
     return response.headers.get("access-control-allow-origin");
   };
@@ -252,14 +268,24 @@ it("tells whether a guest could join, and nothing else", async () => {
 
   await Promise.all(
     Array.from({ length: 50 }, (_, n) =>
-      joinRoom(test.database, { pin: room.pin, nickname: `P${n}`, token: newToken() })
+      joinRoom(test.database, {
+        pin: room.pin,
+        nickname: `P${n}`,
+        token: newToken(),
+      })
     )
   );
-  expect(await find()).toMatchObject({ status: 409, body: { code: "ROOM_FULL" } });
+  expect(await find()).toMatchObject({
+    status: 409,
+    body: { code: "ROOM_FULL" },
+  });
 
   const { token } = host.socket.auth as { token: string };
   await post("/api/rooms/close", { token });
-  expect(await find()).toMatchObject({ status: 404, body: { code: "ROOM_NOT_FOUND" } });
+  expect(await find()).toMatchObject({
+    status: 404,
+    body: { code: "ROOM_NOT_FOUND" },
+  });
 });
 
 it("turns away unknown sessions and ended rooms", async () => {
@@ -350,7 +376,9 @@ it("starts another match in the same room, once", async () => {
   const [first, again] = [await next(), await next()];
   expect(first.status).toBe(200);
   expect(again.body).toEqual(first.body);
-  await guest.until(({ matchId }) => matchId === (first.body as { matchId: string }).matchId);
+  await guest.until(
+    ({ matchId }) => matchId === (first.body as { matchId: string }).matchId
+  );
   expect(guest.latest).toMatchObject({
     pin: room.pin,
     view: { phase: "LOBBY", settings: { maxPrompts: 2 } },

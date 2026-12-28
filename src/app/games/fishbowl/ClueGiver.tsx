@@ -24,22 +24,26 @@ const PlayCard = styled(Center)`
   display: grid;
   grid-template-rows: auto minmax(9rem, 1fr) auto auto;
   height: max(29rem, calc(100svh - 13.6rem));
-  padding: clamp(.5rem, 1.3svh, 1rem) 1rem .5rem;
+  padding: clamp(0.5rem, 1.3svh, 1rem) 1rem 0.5rem;
   > div:nth-child(3) {
     min-height: 10.5rem;
     align-content: start;
-    button + button { font-size: 1rem; }
+    button + button {
+      font-size: 1rem;
+    }
   }
-  > p:last-child { margin: .35rem 0; }
+  > p:last-child {
+    margin: 0.35rem 0;
+  }
 `;
 
 const Secret = styled.p`
   display: block;
   align-content: safe center;
   min-height: 0;
-  margin: .7rem 0;
+  margin: 0.7rem 0;
   /* Not padding: a word that runs into padding does not count as too wide. */
-  border: .6rem solid transparent;
+  border: 0.6rem solid transparent;
   background: #fff8df;
   border-radius: 1rem;
   font-size: 3.75rem;
@@ -89,7 +93,11 @@ function NameCard({ name }: { name: string }) {
       document.fonts.removeEventListener("loadingdone", fit);
     };
   }, [name]);
-  return <Secret ref={ref} aria-label={text.play.secret}>{name}</Secret>;
+  return (
+    <Secret ref={ref} aria-label={text.play.secret}>
+      {name}
+    </Secret>
+  );
 }
 
 const Actions = styled.div`

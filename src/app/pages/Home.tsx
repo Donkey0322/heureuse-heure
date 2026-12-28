@@ -1,7 +1,15 @@
 import { type FormEvent, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
 import { catalog } from "../../constants/catalog.ts";
-import { Button, Card, ErrorNotice, Field, Friends, Page, Title } from "../components/ui.tsx";
+import {
+  Button,
+  Card,
+  ErrorNotice,
+  Field,
+  Friends,
+  Page,
+  Title,
+} from "../components/ui.tsx";
 import { Corner } from "../components/RoomMenu.tsx";
 import { errorCodeOf, findRoom } from "../lib/api.ts";
 import { behindCurtainIfAsleep, LeftError } from "../lib/curtain.ts";
@@ -25,21 +33,38 @@ const JoinForm = styled(Friends)`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .6rem;
+  gap: 0.6rem;
   --friend-size: min(21vw, 17rem, 35vh);
   width: min(39rem, 65%);
-  &::before, &::after { bottom: -55%; }
-  &::before { right: 92%; }
-  &::after { left: 92%; }
+  &::before,
+  &::after {
+    bottom: -55%;
+  }
+  &::before {
+    right: 92%;
+  }
+  &::after {
+    left: 92%;
+  }
   @media (max-width: 48rem) {
     width: 100%;
-    &::before, &::after { bottom: 78%; width: 24%; }
-    &::before { right: 80%; }
-    &::after { left: 80%; }
+    &::before,
+    &::after {
+      bottom: 78%;
+      width: 24%;
+    }
+    &::before {
+      right: 80%;
+    }
+    &::after {
+      left: 80%;
+    }
   }
   margin: 1rem auto 1.5rem;
-  @media (max-width: 34rem) { margin-bottom: 1.1rem; }
-  padding: .8rem;
+  @media (max-width: 34rem) {
+    margin-bottom: 1.1rem;
+  }
+  padding: 0.8rem;
   border: var(--edge);
   border-radius: 1.6rem;
   box-shadow: var(--lift);
@@ -49,25 +74,43 @@ const JoinForm = styled(Friends)`
     flex: 1;
     display: flex;
     align-items: center;
-    gap: .75rem;
+    gap: 0.75rem;
     white-space: nowrap;
     margin: 0;
   }
-  input { margin: 0; text-align: center; letter-spacing: .1em; }
-  input[aria-invalid="true"] { border-color: #ad1d53; }
-  button { background: var(--berry); }
+  input {
+    margin: 0;
+    text-align: center;
+    letter-spacing: 0.1em;
+  }
+  input[aria-invalid="true"] {
+    border-color: #ad1d53;
+  }
+  button {
+    background: var(--berry);
+  }
   @media (max-width: 34rem) {
-    label { font-size: .95rem; gap: .25rem; }
-    input { padding: .25rem; letter-spacing: normal; }
-    button { padding: .5rem; }
+    label {
+      font-size: 0.95rem;
+      gap: 0.25rem;
+    }
+    input {
+      padding: 0.25rem;
+      letter-spacing: normal;
+    }
+    button {
+      padding: 0.5rem;
+    }
   }
 `;
 
 const Refused = styled.div`
   width: fit-content;
   max-width: 100%;
-  margin: -.5rem auto 1rem;
-  p { margin: 0; }
+  margin: -0.5rem auto 1rem;
+  p {
+    margin: 0;
+  }
 `;
 
 const Games = styled.div`
@@ -79,7 +122,9 @@ const Games = styled.div`
   gap: 1.6rem;
   max-width: min(82rem, max(68rem, 153vh));
   margin: auto;
-  @media (max-width: 34rem) { gap: 1.1rem; }
+  @media (max-width: 34rem) {
+    gap: 1.1rem;
+  }
 `;
 
 const Game = styled(Card)<{ $quiz: boolean }>`
@@ -87,17 +132,20 @@ const Game = styled(Card)<{ $quiz: boolean }>`
   padding: 0;
   border-width: 4px;
   border-radius: 1.8rem;
-  box-shadow: 0 .45rem var(--ink);
+  box-shadow: 0 0.45rem var(--ink);
 
   @media (hover: hover) {
-    transition: transform .2s ease;
-    &:hover { transform: translateY(-4px); }
+    transition: transform 0.2s ease;
+    &:hover {
+      transform: translateY(-4px);
+    }
   }
   &::before {
     content: "";
     display: block;
     aspect-ratio: 2.02;
-    background: url(/covers.webp) center ${({ $quiz }) => $quiz ? "bottom" : "top"} / 100% auto;
+    background: url(/covers.webp) center
+      ${({ $quiz }) => ($quiz ? "bottom" : "top")} / 100% auto;
     border-bottom: var(--edge);
   }
   header {
@@ -105,21 +153,38 @@ const Game = styled(Card)<{ $quiz: boolean }>`
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: .5rem;
+    gap: 0.5rem;
     padding: 1rem;
   }
-  h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.5rem); }
-  strong { background: var(--lilac); padding: .4rem .75rem; border-radius: 2rem; }
-  button { padding-inline: .85rem; }
+  h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 3vw, 2.5rem);
+  }
+  strong {
+    background: var(--lilac);
+    padding: 0.4rem 0.75rem;
+    border-radius: 2rem;
+  }
+  button {
+    padding-inline: 0.85rem;
+  }
   @media (max-width: 34rem) {
-    header { padding: .65rem .8rem; }
-    &::before { aspect-ratio: 2.85; }
+    header {
+      padding: 0.65rem 0.8rem;
+    }
+    &::before {
+      aspect-ratio: 2.85;
+    }
   }
   @media (min-width: 48rem) and (max-height: 820px) {
-    &::before { aspect-ratio: 2.25; }
+    &::before {
+      aspect-ratio: 2.25;
+    }
   }
   @media (min-width: 48rem) and (max-height: 740px) {
-    &::before { aspect-ratio: 2.6; }
+    &::before {
+      aspect-ratio: 2.6;
+    }
   }
 `;
 
@@ -133,14 +198,20 @@ const About = styled.div`
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    margin: 0 0 .5rem;
+    margin: 0 0 0.5rem;
   }
-  div { font-weight: 600; }
-  @media (max-width: 34rem) { padding: 0 .8rem .7rem; }
+  div {
+    font-weight: 600;
+  }
+  @media (max-width: 34rem) {
+    padding: 0 0.8rem 0.7rem;
+  }
 `;
 
 const Return = styled(Corner)`
-  @media (max-width: 47.99rem) { margin: 0 auto 1.3rem; }
+  @media (max-width: 47.99rem) {
+    margin: 0 auto 1.3rem;
+  }
 `;
 
 /** The way back for someone who left a room that is still open. */
@@ -181,7 +252,9 @@ export function Home() {
   return (
     <Page wide>
       <ScreenSize />
-      <Title><Logo src="/wordmark.webp" alt={text.brand} /></Title>
+      <Title>
+        <Logo src="/wordmark.webp" alt={text.brand} />
+      </Title>
       <JoinForm as="form" onSubmit={(event: FormEvent) => void join(event)}>
         <Field>
           {text.home.roomCode}
@@ -206,7 +279,11 @@ export function Home() {
           {busy ? text.home.checking : text.home.join}
         </Button>
       </JoinForm>
-      {error && <Refused><ErrorNotice>{text.error(error)}</ErrorNotice></Refused>}
+      {error && (
+        <Refused>
+          <ErrorNotice>{text.error(error)}</ErrorNotice>
+        </Refused>
+      )}
       <ReturnToRoom />
       <Games>
         {catalog.map((game) => (
@@ -217,11 +294,15 @@ export function Home() {
                 <Button onClick={() => navigate(`/new/${game.id}`)}>
                   {text.home.open}
                 </Button>
-              ) : <strong>{text.home.comingSoon}</strong>}
+              ) : (
+                <strong>{text.home.comingSoon}</strong>
+              )}
             </header>
             <About>
               <p>{game.description}</p>
-              <div>{text.home.players}: {game.players}</div>
+              <div>
+                {text.home.players}: {game.players}
+              </div>
             </About>
           </Game>
         ))}

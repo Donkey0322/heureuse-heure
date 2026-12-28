@@ -13,7 +13,9 @@ export const Corner = styled.div`
   margin: 1.5rem auto 0;
   width: fit-content;
   text-align: center;
-  button { font-size: .9rem; }
+  button {
+    font-size: 0.9rem;
+  }
   @media (min-width: 48rem) {
     position: absolute;
     top: 1rem;
@@ -27,29 +29,38 @@ const Menu = styled.details`
   summary {
     width: fit-content;
     margin: 0 auto;
-    padding: .3rem .85rem;
+    padding: 0.3rem 0.85rem;
     border: var(--edge);
     border-radius: 1rem;
     background: #fff;
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
   > div {
     width: 17rem;
-    margin-top: .5rem;
+    margin-top: 0.5rem;
     padding: 1rem;
     border: var(--edge);
     border-radius: 1.25rem;
     background: #fffdf6;
     box-shadow: var(--lift);
   }
-  p { margin: .4rem 0 1rem; font-size: .85rem; }
-  p:last-child { margin-bottom: 0; }
-  @media (min-width: 48rem) { summary { margin-right: 0; } }
+  p {
+    margin: 0.4rem 0 1rem;
+    font-size: 0.85rem;
+  }
+  p:last-child {
+    margin-bottom: 0;
+  }
+  @media (min-width: 48rem) {
+    summary {
+      margin-right: 0;
+    }
+  }
 `;
 
 const Danger = styled(Button)`
   width: 100%;
-  margin-bottom: .6rem;
+  margin-bottom: 0.6rem;
   background: var(--berry);
 `;
 
@@ -88,7 +99,9 @@ export function HostMenu({ pin, token }: { pin: string; token: string }) {
         <summary>{text.menu.title}</summary>
         {asking ? (
           <div>
-            <p><strong>{text.menu.confirm}</strong></p>
+            <p>
+              <strong>{text.menu.confirm}</strong>
+            </p>
             <Danger disabled={busy} onClick={() => void close()}>
               {busy ? text.menu.closing : text.menu.confirmed}
             </Danger>
@@ -101,7 +114,9 @@ export function HostMenu({ pin, token }: { pin: string; token: string }) {
           <div>
             <PlainButton onClick={goHome}>{text.backHome}</PlainButton>
             <p>{text.menu.homeHint}</p>
-            <PlainButton onClick={() => setAsking(true)}>{text.menu.close}</PlainButton>
+            <PlainButton onClick={() => setAsking(true)}>
+              {text.menu.close}
+            </PlainButton>
             <p>{text.menu.closeHint}</p>
           </div>
         )}

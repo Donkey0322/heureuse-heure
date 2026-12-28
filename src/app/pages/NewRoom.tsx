@@ -55,7 +55,9 @@ export function NewRoom({ gameId }: { gameId: string }) {
       {latest && (
         <p>
           {text.newRoom.existing(latest)}{" "}
-          <Button onClick={() => enterRoom(`/host/${latest}`)}>{text.newRoom.returnToRoom}</Button>
+          <Button onClick={() => enterRoom(`/host/${latest}`)}>
+            {text.newRoom.returnToRoom}
+          </Button>
         </p>
       )}
       <Columns>

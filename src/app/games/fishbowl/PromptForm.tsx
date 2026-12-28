@@ -14,8 +14,13 @@ const Row = styled.form<{ $isNew: boolean }>`
   align-items: ${({ $isNew }) => ($isNew ? "stretch" : "start")};
   gap: 0.75rem;
 
-  label { flex: 1; margin: 0; }
-  small { margin-top: 0.3rem; }
+  label {
+    flex: 1;
+    margin: 0;
+  }
+  small {
+    margin-top: 0.3rem;
+  }
   ${({ $isNew }) =>
     $isNew
       ? "input, button { min-height: 3.6rem; font-size: 1.3rem; }"

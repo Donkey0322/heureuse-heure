@@ -57,7 +57,8 @@ export const text = {
     homeHint: "The room stays open. You can return from the home page.",
     close: "Close the room",
     closeHint: "Ends the game for everyone.",
-    confirm: "Close the room? The game ends for everyone, and nobody can return.",
+    confirm:
+      "Close the room? The game ends for everyone, and nobody can return.",
     confirmed: "Yes, close it",
     closing: "Closing…",
     cancel: "Keep it open",
@@ -125,7 +126,8 @@ export const text = {
     },
     save: "Save settings",
     saved: "Saved.",
-    unsaved: "You changed the settings but have not saved them. Save them first.",
+    unsaved:
+      "You changed the settings but have not saved them. Save them first.",
   },
 
   teamNames: ["Team A", "Team B"],
@@ -171,7 +173,8 @@ export const text = {
     howTo:
       "Famous people, characters, or someone in this room. Pick names that others will know.",
     own: "Your names",
-    progress: (own: number, maximum: number) => `${own} sent · up to ${maximum}`,
+    progress: (own: number, maximum: number) =>
+      `${own} sent · up to ${maximum}`,
     private: "Nobody sees them until they are played.",
     others: (sent: number, total: number) =>
       `${sent} of ${total} players have sent something.`,
@@ -202,7 +205,8 @@ export const text = {
     noPhone: "You do not need your phone now.",
     watching: "You are watching this game. You can play in the next one.",
     nextTeam: (team: string) => `${team} is next`,
-    waitingForStart: (name: string) => `${name} starts the clock on their phone.`,
+    waitingForStart: (name: string) =>
+      `${name} starts the clock on their phone.`,
     replace: (name: string) => `${name} is away?`,
     replaceHint: "Someone else gives the clues:",
 
@@ -218,7 +222,8 @@ export const text = {
   },
 
   result: {
-    earned: (team: string, points: number) => `${team}: ${count(points, "point")}`,
+    earned: (team: string, points: number) =>
+      `${team}: ${count(points, "point")}`,
     deadline: "Time ran out.",
     empty: "The bowl is empty!",
     roundOver: (n: number) => `Round ${n} is over`,

@@ -37,7 +37,9 @@ if (import.meta.main) {
   const database = createDatabase(url);
   try {
     const applied = await migrate(database);
-    console.log(applied.length ? `Applied ${applied.join(", ")}` : "Up to date");
+    console.log(
+      applied.length ? `Applied ${applied.join(", ")}` : "Up to date"
+    );
   } finally {
     await database.pool.end();
   }

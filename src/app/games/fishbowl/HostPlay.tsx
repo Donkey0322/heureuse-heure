@@ -33,23 +33,21 @@ function ReplaceClueGiver({
       </summary>
       <p>{text.play.replaceHint}</p>
       <Choices>
-        {teams[next.team]!
-          .filter((id) => id !== next.performerId)
-          .map((id) => (
-            <PlainButton
-              key={id}
-              disabled={busy}
-              onClick={() =>
-                void run({
-                  type: "fishbowl.substitute",
-                  expectedVersion: version,
-                  performerId: id,
-                })
-              }
-            >
-              {nicknameOf(snapshot, id)}
-            </PlainButton>
-          ))}
+        {teams[next.team]!.filter((id) => id !== next.performerId).map((id) => (
+          <PlainButton
+            key={id}
+            disabled={busy}
+            onClick={() =>
+              void run({
+                type: "fishbowl.substitute",
+                expectedVersion: version,
+                performerId: id,
+              })
+            }
+          >
+            {nicknameOf(snapshot, id)}
+          </PlainButton>
+        ))}
       </Choices>
       <RejectionNotice rejection={rejection} />
     </details>
@@ -117,11 +115,7 @@ export function HostPlay({ snapshot, send, serverNow, playAgain }: Props) {
       <RoundHeading snapshot={snapshot} />
       <TeamBoard snapshot={snapshot}>
         <Stage snapshot={snapshot} serverNow={serverNow}>
-          <ReplaceClueGiver
-            key={version}
-            snapshot={snapshot}
-            send={send}
-          />
+          <ReplaceClueGiver key={version} snapshot={snapshot} send={send} />
         </Stage>
       </TeamBoard>
       {fixScore}

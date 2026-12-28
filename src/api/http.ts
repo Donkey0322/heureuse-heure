@@ -1,4 +1,8 @@
-import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
+import type {
+  IncomingMessage,
+  RequestListener,
+  ServerResponse,
+} from "node:http";
 import { GameError } from "../modules/games/error.ts";
 import type { ErrorCode } from "../types/protocol.ts";
 import type { Database } from "./db/database.ts";
@@ -98,44 +102,50 @@ export function createHttpHandler(
     }
   };
 
-  const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> = {
-    "GET /api/health": async () => {
-      await database.pool.query("SELECT 1");
-      // Still healthy without Redis: updates only take longer to arrive.
-      return { status: "ok", sync: bus.connected() ? "live" : "polling", commit };
-    },
+  const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> =
+    {
+      "GET /api/health": async () => {
+        await database.pool.query("SELECT 1");
+        // Still healthy without Redis: updates only take longer to arrive.
+        return {
+          status: "ok",
+          sync: bus.connected() ? "live" : "polling",
+          commit,
+        };
+      },
 
-    "POST /api/rooms": async (request) => {
-      const address = addressOf(request);
-      if (await roomsCreated.exceeded(address)) throw new GameError("RATE_LIMITED");
-      const room = await createRoom(database, await readJson(request));
-      await roomsCreated.record(address);
-      return room;
-    },
+      "POST /api/rooms": async (request) => {
+        const address = addressOf(request);
+        if (await roomsCreated.exceeded(address))
+          throw new GameError("RATE_LIMITED");
+        const room = await createRoom(database, await readJson(request));
+        await roomsCreated.record(address);
+        return room;
+      },
 
-    "POST /api/rooms/find": (request) => tryPin(request, findRoom),
+      "POST /api/rooms/find": (request) => tryPin(request, findRoom),
 
-    "POST /api/rooms/join": async (request) => {
-      const guest = await tryPin(request, joinRoom);
-      onChange();
-      return guest;
-    },
+      "POST /api/rooms/join": async (request) => {
+        const guest = await tryPin(request, joinRoom);
+        onChange();
+        return guest;
+      },
 
-    "POST /api/rooms/display": async (request) =>
-      addDisplay(database, await readJson(request)),
+      "POST /api/rooms/display": async (request) =>
+        addDisplay(database, await readJson(request)),
 
-    "POST /api/rooms/next-match": async (request) => {
-      const match = await startNextMatch(database, await readJson(request));
-      onChange();
-      return match;
-    },
+      "POST /api/rooms/next-match": async (request) => {
+        const match = await startNextMatch(database, await readJson(request));
+        onChange();
+        return match;
+      },
 
-    "POST /api/rooms/close": async (request) => {
-      const room = await closeRoom(database, await readJson(request));
-      onChange();
-      return room;
-    },
-  };
+      "POST /api/rooms/close": async (request) => {
+        const room = await closeRoom(database, await readJson(request));
+        onChange();
+        return room;
+      },
+    };
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (clientOrigins.length > 0) {

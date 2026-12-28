@@ -93,8 +93,9 @@ it("recovers the original receipt after a replica dies between saving and answer
     code: "STALE_PROMPT",
   });
   const saved = await eventsOf(room, "guess");
-  expect(saved.map((event) => event.kind === "command" && event.context.now))
-    .toEqual([receipt.acceptedAtMs]);
+  expect(
+    saved.map((event) => event.kind === "command" && event.context.now)
+  ).toEqual([receipt.acceptedAtMs]);
   expect((await room.view()).scores).toEqual([1, 0]);
 });
 
@@ -203,7 +204,9 @@ it("replaces an absent clue giver, and ends a turn they abandon", async () => {
   const [, substituteId] = [...room.tokens.keys()];
   const host = connect("A", room.host);
   const substitute = connect("B", room.tokens.get(substituteId!)!);
-  await Promise.all([host, substitute].map((device) => device.until(() => true)));
+  await Promise.all(
+    [host, substitute].map((device) => device.until(() => true))
+  );
 
   const guarded = (device: Device, type: string, fields: object = {}) =>
     device.command(room, {
@@ -334,7 +337,9 @@ it("counts wrong PINs across both replicas", async () => {
     });
     return response.status;
   };
-  const first = await Promise.all(Array.from({ length: 60 }, (_, i) => guess(i)));
+  const first = await Promise.all(
+    Array.from({ length: 60 }, (_, i) => guess(i))
+  );
   expect(new Set(first)).toEqual(new Set([404]));
   expect([await guess(0), await guess(1)]).toEqual([429, 429]);
 });

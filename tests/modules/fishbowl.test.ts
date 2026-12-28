@@ -138,8 +138,20 @@ describe("setting up", () => {
 
   it.each([
     ["a team of one", [["p1"], ["p2", "p3"]]],
-    ["the same player twice", [["p1", "p2"], ["p2", "p3"]]],
-    ["someone who is not in the room", [["p1", "p2"], ["p3", "p9"]]],
+    [
+      "the same player twice",
+      [
+        ["p1", "p2"],
+        ["p2", "p3"],
+      ],
+    ],
+    [
+      "someone who is not in the room",
+      [
+        ["p1", "p2"],
+        ["p3", "p9"],
+      ],
+    ],
   ])("rejects teams with %s", (_, wrong) => {
     const game = new Game();
     expect(
@@ -182,7 +194,9 @@ describe("collecting names", () => {
 
   it("keeps one space where someone typed several", () => {
     const game = collecting().submit("p1", 0, "  Harry \u3000 Potter ");
-    expect(game.view(player("p1")).ownSubmissions[0]!.text).toBe("Harry Potter");
+    expect(game.view(player("p1")).ownSubmissions[0]!.text).toBe(
+      "Harry Potter"
+    );
   });
 
   it("rejects a change based on an outdated text", () => {
@@ -395,7 +409,9 @@ describe("three rounds", () => {
       ranks: [2, 1],
     });
     expect([...game.view().names!].sort()).toEqual([...names].sort());
-    expect(codeOf(() => game.guarded(player("p4"), "start"))).toBe("WRONG_PHASE");
+    expect(codeOf(() => game.guarded(player("p4"), "start"))).toBe(
+      "WRONG_PHASE"
+    );
   });
 
   it("plays only the names left in the round", () => {
@@ -452,9 +468,7 @@ describe("correcting the score", () => {
     expect(game.turn.queue).toContain(mistake!.promptId);
     const late = { turnId, promptId: mistake!.promptId, counted: true };
     game.timeOut();
-    expect(codeOf(() => game.run(host, "recount", late))).toBe(
-      "TURN_CLOSED"
-    );
+    expect(codeOf(() => game.run(host, "recount", late))).toBe("TURN_CLOSED");
   });
 
   it("reopens a round that seemed over", () => {
@@ -473,7 +487,11 @@ describe("correcting the score", () => {
     expect(fishbowl.status(game.state).finished).toBe(true);
     game.recount(game.turn.guesses[0]!.promptId);
     expect(fishbowl.status(game.state).finished).toBe(false);
-    expect(game.view()).toMatchObject({ phase: "WAITING", round: 2, names: null });
+    expect(game.view()).toMatchObject({
+      phase: "WAITING",
+      round: 2,
+      names: null,
+    });
     game.play(1);
     expect(game.view()).toMatchObject({ phase: "FINISHED", scores: [7, 5] });
   });
@@ -503,7 +521,9 @@ describe("secrecy", () => {
     expect(visibleTo(player("late"))).toEqual([]);
     expect(visibleTo(player("p2"))).toEqual([names[1]]);
     expect(visibleTo(player("p3"))).toEqual([names[2]]);
-    expect(JSON.stringify(game.view(player("p1")).secret)).not.toContain("queue");
+    expect(JSON.stringify(game.view(player("p1")).secret)).not.toContain(
+      "queue"
+    );
   });
 
   it("shows the host what was guessed, but only after the turn", () => {
@@ -518,7 +538,10 @@ describe("secrecy", () => {
     for (const id of unguessed) {
       expect(JSON.stringify(game.view())).not.toContain(`"${id}"`);
     }
-    for (const actor of [player("p1"), { id: "tv", role: "display" } as Actor]) {
+    for (const actor of [
+      player("p1"),
+      { id: "tv", role: "display" } as Actor,
+    ]) {
       expect(game.view(actor)).toMatchObject({ secret: null, guesses: null });
     }
   });
@@ -545,7 +568,15 @@ describe("the log", () => {
   it("rebuilds the exact state", () => {
     const game = ready({ maxPrompts: 3 }).play(1);
     game.recount(game.turn.guesses[0]!.promptId);
-    game.play(4).open().act("skip").act("switch").act("guess").timeOut().play(3).play(4);
+    game
+      .play(4)
+      .open()
+      .act("skip")
+      .act("switch")
+      .act("guess")
+      .timeOut()
+      .play(3)
+      .play(4);
     expect(game.state.phase).toBe("FINISHED");
     const saved = JSON.parse(JSON.stringify(game.events)) as MatchEvent[];
     expect(replay(fishbowl, game.settings, saved)).toEqual(game.state);

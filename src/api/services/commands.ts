@@ -110,13 +110,7 @@ export async function executeCommand(
         `INSERT INTO command_receipt
            (actor_id, match_id, request_id, fingerprint, outcome)
          VALUES ($1, $2, $3, $4, $5)`,
-        [
-          actor.id,
-          match.id,
-          requestId,
-          fingerprint,
-          JSON.stringify(outcome),
-        ]
+        [actor.id, match.id, requestId, fingerprint, JSON.stringify(outcome)]
       );
       return outcome;
     });

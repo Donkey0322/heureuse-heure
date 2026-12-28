@@ -46,7 +46,10 @@ export default defineConfig(({ command, mode }) => {
       proxy: Object.fromEntries(
         ["/api", "/socket.io"].map((path) => [
           path,
-          { target: process.env.API_TARGET ?? "http://127.0.0.1:3001", ws: true },
+          {
+            target: process.env.API_TARGET ?? "http://127.0.0.1:3001",
+            ws: true,
+          },
         ])
       ),
     },

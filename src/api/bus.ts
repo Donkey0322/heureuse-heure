@@ -166,11 +166,7 @@ export function createRedisBus(
       get: (key) => write(async (client) => Number(await client.get(key))),
       increment: (key, expiresInMs) =>
         write(async (client) => {
-          await client
-            .multi()
-            .incr(key)
-            .pExpire(key, expiresInMs, "NX")
-            .exec();
+          await client.multi().incr(key).pExpire(key, expiresInMs, "NX").exec();
         }),
     },
     async close() {

@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { button, enterNickname, openPhone, openRoom, roomPath } from "./helpers.ts";
+import {
+  button,
+  enterNickname,
+  openPhone,
+  openRoom,
+  roomPath,
+} from "./helpers.ts";
 
 /** Makes the server look asleep to this page until the result is called. */
 async function putToSleep(page: Page) {
@@ -19,7 +25,9 @@ async function putToSleep(page: Page) {
 const tidying = (page: Page) => page.getByText("Tidying up…");
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`a host waits for a sleeping server (motion: ${reducedMotion})`, async ({ page }) => {
+  test(`a host waits for a sleeping server (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion });
     const wake = await putToSleep(page);
     await page.goto("/");
@@ -30,12 +38,17 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await button(page, "Open room").click();
     await expect(tidying(page)).toBeVisible();
     wake();
-    await expect(page.getByRole("heading", { name: "Waiting for players" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Waiting for players" })
+    ).toBeVisible();
     await expect(tidying(page)).toBeHidden();
   });
 }
 
-test("guests wait for a sleeping server and then go on", async ({ page: host, browser }) => {
+test("guests wait for a sleeping server and then go on", async ({
+  page: host,
+  browser,
+}) => {
   await openRoom(host);
   const path = await roomPath(host);
 
@@ -88,6 +101,8 @@ test("without a network the answer comes at once", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Room code").fill("123456");
   await button(page, "Join room").click();
-  await expect(page.getByRole("alert")).toContainText("Could not reach the server");
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not reach the server"
+  );
   await expect(tidying(page)).toBeHidden();
 });

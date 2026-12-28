@@ -21,8 +21,11 @@ import { look } from "./look.ts";
 import { Button, ErrorNotice, Page, Title } from "./ui.tsx";
 
 const positions = {
-  trophy: "0 0", star: "50% 0",
-  lost: "0 100%", waiting: "50% 100%", offline: "100% 100%",
+  trophy: "0 0",
+  star: "50% 0",
+  lost: "0 100%",
+  waiting: "50% 100%",
+  offline: "100% 100%",
 };
 
 const float = keyframes`
@@ -32,7 +35,8 @@ const float = keyframes`
 export const Art = styled.div<{ $scene: keyof typeof positions }>`
   width: min(75vw, 22rem, 42svh);
   aspect-ratio: 1;
-  background: url(/scenes.webp) ${({ $scene }) => positions[$scene]} / 300% 200% no-repeat;
+  background: url(/scenes.webp) ${({ $scene }) => positions[$scene]} / 300% 200%
+    no-repeat;
   animation: ${float} 3.5s ease-in-out infinite;
 `;
 
@@ -43,8 +47,10 @@ const Center = styled.div`
   justify-content: center;
   flex-direction: column;
   text-align: center;
-  gap: .9rem;
-  button { margin-top: .5rem; }
+  gap: 0.9rem;
+  button {
+    margin-top: 0.5rem;
+  }
 `;
 
 const bounce = keyframes`
@@ -53,18 +59,24 @@ const bounce = keyframes`
 
 const Dots = styled.div`
   display: flex;
-  gap: .8rem;
-  margin-top: .75rem;
+  gap: 0.8rem;
+  margin-top: 0.75rem;
   i {
     width: 1rem;
     aspect-ratio: 1;
     border: var(--edge);
     border-radius: 50%;
     background: var(--berry);
-    animation: ${bounce} .9s ease-in-out infinite;
+    animation: ${bounce} 0.9s ease-in-out infinite;
   }
-  i:nth-child(2) { background: var(--lemon); animation-delay: .15s; }
-  i:last-child { background: var(--lilac); animation-delay: .3s; }
+  i:nth-child(2) {
+    background: var(--lemon);
+    animation-delay: 0.15s;
+  }
+  i:last-child {
+    background: var(--lilac);
+    animation-delay: 0.3s;
+  }
 `;
 
 const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
@@ -100,7 +112,7 @@ function LateHomeButton() {
 }
 
 const Loading = styled(Center)`
-  animation: ${appear} .2s ease-out;
+  animation: ${appear} 0.2s ease-out;
 `;
 
 const useCurtain = () =>
@@ -123,10 +135,17 @@ const Tidy = styled.div`
     height: auto;
     animation: ${float} 3.5s ease-in-out infinite;
   }
-  p { margin: .5rem 0 0; font-weight: 600; }
+  p {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+  }
   /* The button comes later, and must not move what is there already. */
-  > :last-child { min-height: 4.5rem; }
-  button { margin-top: 1.4rem; }
+  > :last-child {
+    min-height: 4.5rem;
+  }
+  button {
+    margin-top: 1.4rem;
+  }
 `;
 
 const Progress = styled.div`
@@ -144,7 +163,9 @@ const Progress = styled.div`
     height: 100%;
     border-radius: 1rem;
     background: repeating-linear-gradient(
-      120deg, var(--berry) 0 .9rem, #ffb8d1 .9rem 1.8rem
+      120deg,
+      var(--berry) 0 0.9rem,
+      #ffb8d1 0.9rem 1.8rem
     );
   }
   svg {
@@ -168,9 +189,12 @@ function TidyingUp({ since, awake }: { since: number; awake: boolean }) {
   return (
     <Tidy>
       <img src="/tidying-up.webp" alt="" width={1200} height={588} />
-      <Title as="p" role="status">{text.waking.title}</Title>
+      <Title as="p" role="status">
+        {text.waking.title}
+      </Title>
       <p>
-        {text.waking.hint}<br />
+        {text.waking.hint}
+        <br />
         {passed < 1 ? text.waking.soon : text.waking.late}
       </p>
       <Progress aria-hidden="true">
@@ -183,12 +207,17 @@ function TidyingUp({ since, awake }: { since: number; awake: boolean }) {
           <svg viewBox="0 0 24 24">
             <path
               d="M12 2l3 6.4 7 .9-5.1 4.9 1.3 7L12 17.8l-6.2 3.4 1.3-7L2 9.3l7-.9z"
-              fill="#ffd235" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round"
+              fill="#ffd235"
+              stroke="var(--ink)"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
             />
           </svg>
         </div>
       </Progress>
-      <div><LateHomeButton /></div>
+      <div>
+        <LateHomeButton />
+      </div>
     </Tidy>
   );
 }
@@ -199,7 +228,11 @@ function UnlessAsleep({ children }: { children: ReactNode }) {
   // Once shown it stays, because the room still has to answer after that.
   const [since, setSince] = useState(now);
   if (now !== null && now !== since) setSince(now);
-  return since === null ? children : <TidyingUp since={since} awake={now === null} />;
+  return since === null ? (
+    children
+  ) : (
+    <TidyingUp since={since} awake={now === null} />
+  );
 }
 
 /** Shown until a room answers for the first time. */
@@ -215,7 +248,11 @@ export function Connecting() {
           <UnlessAsleep>
             <Art $scene="star" />
             <Title role="status">{text.connecting}</Title>
-            <Dots aria-hidden="true"><i /><i /><i /></Dots>
+            <Dots aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </Dots>
             <LateHomeButton />
           </UnlessAsleep>
         </Loading>
@@ -229,7 +266,11 @@ const Disconnected = () => (
     <Art $scene="offline" />
     <Title>{text.disconnected}</Title>
     {text.reconnecting}
-    <Dots aria-hidden="true"><i /><i /><i /></Dots>
+    <Dots aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </Dots>
   </Loading>
 );
 
@@ -250,13 +291,16 @@ const Cover = styled.div<{ $opening: boolean }>`
     place-items: center;
     background: url(/sweep.svg) center / 100% 100%;
     transform: rotate(-8deg);
-    animation: ${({ $opening }) => ($opening ? sweepOut : sweepIn)} ${SWEEP_MS}ms
-      ${({ $opening }) => ($opening ? "ease-in" : "ease-out")} both;
+    animation: ${({ $opening }) => ($opening ? sweepOut : sweepIn)}
+      ${SWEEP_MS}ms ${({ $opening }) => ($opening ? "ease-in" : "ease-out")}
+      both;
   }
 `;
 
 /** Undoes the turn of the curtain around it. */
-const Upright = styled.div`rotate: 8deg;`;
+const Upright = styled.div`
+  rotate: 8deg;
+`;
 
 /** Its words appear only when the next page keeps everyone waiting. */
 const Wait = styled.div`
@@ -269,12 +313,18 @@ const Wait = styled.div`
     display: grid;
     justify-items: center;
     white-space: nowrap;
-    animation: ${appear} .3s ease-out 1.4s both;
+    animation: ${appear} 0.3s ease-out 1.4s both;
   }
-  p { font-weight: 700; }
-  button { margin-top: 1.4rem; }
+  p {
+    font-weight: 700;
+  }
+  button {
+    margin-top: 1.4rem;
+  }
   /* Leaves room for the words on a phone held sideways. */
-  @media (max-height: 30rem) { translate: 0 -4.5rem; }
+  @media (max-height: 30rem) {
+    translate: 0 -4.5rem;
+  }
 `;
 
 /** Covers one page while it changes into the next. */
@@ -293,8 +343,14 @@ export function Curtain() {
             <Wait>
               <Art $scene="star" />
               <div>
-                <Title as="p" role="status">{text.connecting}</Title>
-                <Dots aria-hidden="true"><i /><i /><i /></Dots>
+                <Title as="p" role="status">
+                  {text.connecting}
+                </Title>
+                <Dots aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </Dots>
                 <LateHomeButton />
               </div>
             </Wait>
@@ -308,19 +364,23 @@ export function Curtain() {
 /** Lies over the top edge, so that nothing moves under a thumb. */
 const OfflineBadge = styled.div`
   position: fixed;
-  top: .3rem;
+  top: 0.3rem;
   left: 50%;
   z-index: 5;
   transform: translateX(-50%);
-  padding: .1rem .9rem;
+  padding: 0.1rem 0.9rem;
   border: var(--edge);
   border-radius: 2rem;
   background: #f4e6ff;
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
   /* The round is shown in the middle, and a wide screen has free corners. */
-  @media (min-width: 48rem) { top: 1rem; left: 1rem; transform: none; }
+  @media (min-width: 48rem) {
+    top: 1rem;
+    left: 1rem;
+    transform: none;
+  }
 `;
 
 /** Changing between Wi-Fi and mobile data usually takes less than this. */
@@ -336,13 +396,20 @@ type RoomConnectionProps = {
 };
 
 /** Covers a room only when its connection stays away between turns. */
-export function RoomConnection({ online, playing, children }: RoomConnectionProps) {
+export function RoomConnection({
+  online,
+  playing,
+  children,
+}: RoomConnectionProps) {
   const [lostAt, setLostAt] = useState<number | null>(null);
   const lost = lostAt !== null && !playing;
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (online && lostAt !== null) {
-      timer = setTimeout(() => setLostAt(null), lostAt + READABLE_MS - Date.now());
+      timer = setTimeout(
+        () => setLostAt(null),
+        lostAt + READABLE_MS - Date.now()
+      );
     } else if (!online && !playing && lostAt === null) {
       timer = setTimeout(() => setLostAt(Date.now()), PATIENCE_MS);
     }
@@ -351,7 +418,9 @@ export function RoomConnection({ online, playing, children }: RoomConnectionProp
   return (
     <>
       {lost && <Disconnected />}
-      {!lost && !online && <OfflineBadge role="status">{text.offline}</OfflineBadge>}
+      {!lost && !online && (
+        <OfflineBadge role="status">{text.offline}</OfflineBadge>
+      )}
       {/* Hidden rather than removed, so that unsent text survives. */}
       <div hidden={lost}>{children}</div>
     </>
@@ -365,16 +434,30 @@ export const Puppy = styled.img.attrs({ src: "/puzzled.webp", alt: "" })`
   animation: ${float} 3.5s ease-in-out infinite;
 `;
 
-export function Problem({ message, children }: { message?: string; children?: ReactNode }) {
+export function Problem({
+  message,
+  children,
+}: {
+  message?: string;
+  children?: ReactNode;
+}) {
   return (
     <Page>
       <Center>
         {message ? (
-          <><Puppy /><ErrorNotice>{message}</ErrorNotice></>
+          <>
+            <Puppy />
+            <ErrorNotice>{message}</ErrorNotice>
+          </>
         ) : (
-          <><Art $scene="lost" /><Title>{text.pageNotFound}</Title></>
+          <>
+            <Art $scene="lost" />
+            <Title>{text.pageNotFound}</Title>
+          </>
         )}
-        {children ?? <Button onClick={() => navigate("/")}>{text.backHome}</Button>}
+        {children ?? (
+          <Button onClick={() => navigate("/")}>{text.backHome}</Button>
+        )}
       </Center>
     </Page>
   );

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { io } from "socket.io-client";
 import type { CommandResult, ErrorCode } from "../../types/protocol.ts";
 import type { RoomSnapshot } from "../../types/room.ts";

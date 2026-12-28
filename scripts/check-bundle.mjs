@@ -18,7 +18,9 @@ const listFiles = (dir) =>
 // macOS may store names decomposed, so compare everything in NFC.
 const nfc = (text) => text.normalize("NFC");
 
-const photos = listFiles(join(root, "src/app/assets")).filter((f) => PHOTO.test(f));
+const photos = listFiles(join(root, "src/app/assets")).filter((f) =>
+  PHOTO.test(f)
+);
 const { submissions } = JSON.parse(
   readFileSync(join(root, "tests/fixtures/fishbowl-prompts.json"), "utf8")
 );
@@ -35,26 +37,50 @@ if (!files.some((f) => basename(f) === "index.html")) {
 
 // Only these reviewed illustrations may ship as raster assets.
 const artwork = new Map([
-  ["scenes.webp", "dedfce5766380b0f7b5129df53e0a0915f9c7d7403f2ccb47e7d74bb48ef3642"],
-  ["puzzled.webp", "4a6798fe043ad591f1d265f14ff8a88476701b79e1f86ad54e22e40d993190ec"],
-  ["friends.webp", "fa0084dba5797351507629685863088bafb5fae27910e4e60f4ff4ef320a8a4d"],
-  ["cheer.webp", "997816d28412960f9ec1304fcbda990305dcc33a3aa6890be1ff4bd447dd085c"],
-  ["covers.webp", "7cc96e9b382b18475ddde499ebdd65d2c585627cdab23bd99852521c4c7c3901"],
-  ["tidying-up.webp", "8f5d3c241655a1f911b354587d3c3ce87198bbbf9bd73922782af9628b7536e4"],
-  ["wordmark.webp", "c23a206ea39de09a374f3b15f9ed32056de1af751debd024ab3cb7abb816a7fa"],
+  [
+    "scenes.webp",
+    "dedfce5766380b0f7b5129df53e0a0915f9c7d7403f2ccb47e7d74bb48ef3642",
+  ],
+  [
+    "puzzled.webp",
+    "4a6798fe043ad591f1d265f14ff8a88476701b79e1f86ad54e22e40d993190ec",
+  ],
+  [
+    "friends.webp",
+    "fa0084dba5797351507629685863088bafb5fae27910e4e60f4ff4ef320a8a4d",
+  ],
+  [
+    "cheer.webp",
+    "997816d28412960f9ec1304fcbda990305dcc33a3aa6890be1ff4bd447dd085c",
+  ],
+  [
+    "covers.webp",
+    "7cc96e9b382b18475ddde499ebdd65d2c585627cdab23bd99852521c4c7c3901",
+  ],
+  [
+    "tidying-up.webp",
+    "8f5d3c241655a1f911b354587d3c3ce87198bbbf9bd73922782af9628b7536e4",
+  ],
+  [
+    "wordmark.webp",
+    "c23a206ea39de09a374f3b15f9ed32056de1af751debd024ab3cb7abb816a7fa",
+  ],
 ]);
 const problems = [];
 for (const file of files) {
   const name = nfc(relative(dist, file));
   if (PHOTO.test(name)) {
-    const digest = createHash("sha256").update(readFileSync(file)).digest("hex");
+    const digest = createHash("sha256")
+      .update(readFileSync(file))
+      .digest("hex");
     if (artwork.get(name) !== digest) problems.push(`${name}: image file`);
   }
   let content = name;
   if (TEXT.test(name)) {
     const text = readFileSync(file, "utf8");
     content += `\n${nfc(text)}`;
-    if (/data:image\/(?!svg)/.test(text)) problems.push(`${name}: inlined image`);
+    if (/data:image\/(?!svg)/.test(text))
+      problems.push(`${name}: inlined image`);
   }
   for (const hint of forbidden) {
     if (content.includes(hint) || content.includes(encodeURIComponent(hint)))

@@ -16,32 +16,42 @@ const Standby = styled.header`
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: .75rem;
-  > div:first-child { width: min(43vw, 12rem); }
-  h1 { font-size: clamp(2rem, 5vw, 2.7rem); }
+  gap: 0.75rem;
+  > div:first-child {
+    width: min(43vw, 12rem);
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 2.7rem);
+  }
   span {
     display: inline-block;
-    padding: .1em .8em;
+    padding: 0.1em 0.8em;
     background: var(--mint);
     border: var(--edge);
     border-radius: 1em;
     font-weight: 700;
-    margin-bottom: .45rem;
+    margin-bottom: 0.45rem;
   }
-  @media (max-width: 38rem) { flex-direction: column; }
+  @media (max-width: 38rem) {
+    flex-direction: column;
+  }
 `;
 
 const LookUp = styled.div`
   text-align: center;
   font-size: 1.4rem;
   font-weight: 700;
-  img { display: block; height: 13svh; margin: .5rem auto; }
+  img {
+    display: block;
+    height: 13svh;
+    margin: 0.5rem auto;
+  }
 `;
 
 const YourTeam = styled.div<{ $color: string }>`
   width: fit-content;
-  margin: .25rem auto .9rem;
-  padding: .25rem 1rem;
+  margin: 0.25rem auto 0.9rem;
+  padding: 0.25rem 1rem;
   border: var(--edge);
   border-radius: 1.25rem;
   background: ${({ $color }) => $color};
@@ -50,7 +60,7 @@ const YourTeam = styled.div<{ $color: string }>`
 
 const HowTo = styled.div`
   max-width: 21rem;
-  margin: .6rem auto 1.4rem;
+  margin: 0.6rem auto 1.4rem;
   text-align: center;
   text-wrap: balance;
 `;
@@ -62,11 +72,15 @@ const YourNames = styled(Card)`
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: .75rem;
-    margin-bottom: .9rem;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
   }
-  h2 { margin: 0; }
-  form + form { margin-top: 1rem; }
+  h2 {
+    margin: 0;
+  }
+  form + form {
+    margin-top: 1rem;
+  }
 `;
 
 const Below = styled.div`
@@ -89,7 +103,10 @@ function Lobby({ snapshot }: { snapshot: Snapshot }) {
         <div>
           <span>Fishbowl</span>
           <Title>{text.lobby.waiting}</Title>
-          <p><strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>, {text.lobby.guestWaiting}</p>
+          <p>
+            <strong>{nicknameOf(snapshot, snapshot.me.id)}</strong>,{" "}
+            {text.lobby.guestWaiting}
+          </p>
         </div>
       </Standby>
       <Columns>
@@ -122,8 +139,7 @@ function Collecting({ snapshot, send }: StepProps) {
   // Offer one empty slot at a time, so that submitting fewer feels normal.
   const slots = Array.from({ length: maxPrompts }, (_, slot) => slot);
   const empty = slots.find((slot) => !own.some((each) => each.slot === slot));
-  const teammates = view.teams[team]!
-    .filter((id) => id !== me.id)
+  const teammates = view.teams[team]!.filter((id) => id !== me.id)
     .map((id) => nicknameOf(snapshot, id))
     .join(", ");
   return (
@@ -155,7 +171,9 @@ function Collecting({ snapshot, send }: StepProps) {
           })}
       </YourNames>
       <Below>
-        <div><span aria-hidden="true">🔒</span> {text.collecting.private}</div>
+        <div>
+          <span aria-hidden="true">🔒</span> {text.collecting.private}
+        </div>
         <div>
           {text.collecting.others(
             counts.filter((n) => n > 0).length,

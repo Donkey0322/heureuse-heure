@@ -41,7 +41,10 @@ function Room({ pin, token }: { pin: string; token: string }) {
   return (
     <Page wide>
       <LargeText />
-      <RoomConnection online={online} playing={snapshot.view.phase === "ACTIVE"}>
+      <RoomConnection
+        online={online}
+        playing={snapshot.view.phase === "ACTIVE"}
+      >
         <HostView
           snapshot={snapshot}
           send={send}

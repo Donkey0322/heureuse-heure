@@ -4,7 +4,7 @@ import type { AnyGame, MatchEvent } from "../../types/game.ts";
 export function replay(
   game: AnyGame,
   settings: unknown,
-  events: readonly MatchEvent[],
+  events: readonly MatchEvent[]
 ): unknown {
   let state = game.init(game.parseSettings(settings));
   for (const event of events) {
@@ -15,7 +15,7 @@ export function replay(
             state,
             event.actor,
             game.parseCommand(event.command),
-            event.context,
+            event.context
           );
   }
   return state;

@@ -37,15 +37,22 @@ const Heading = styled.header`
     border: var(--edge);
     background: var(--lemon);
     border-radius: 2rem;
-    padding: .1rem 1rem;
+    padding: 0.1rem 1rem;
     font-weight: 700;
   }
-  h1 { font-size: clamp(1.7rem, 7vw, 4rem); }
-  > div:last-child { font-size: 1rem; }
+  h1 {
+    font-size: clamp(1.7rem, 7vw, 4rem);
+  }
+  > div:last-child {
+    font-size: 1rem;
+  }
   /* Room to breathe on a phone, as far as its height allows. */
   @media (max-width: 48rem) {
-    padding: clamp(0rem, 1.4svh, .8rem) 0 clamp(.1rem, 1svh, .6rem);
-    h1 { margin: clamp(.1rem, 1.1svh, .6rem) 0 clamp(0rem, .5svh, .3rem); font-size: 2rem; }
+    padding: clamp(0rem, 1.4svh, 0.8rem) 0 clamp(0.1rem, 1svh, 0.6rem);
+    h1 {
+      margin: clamp(0.1rem, 1.1svh, 0.6rem) 0 clamp(0rem, 0.5svh, 0.3rem);
+      font-size: 2rem;
+    }
   }
 `;
 
@@ -54,28 +61,52 @@ const Digits = styled.div<{ $urgent: boolean }>`
   isolation: isolate;
   /* The full width, so that the burst behind the digits is not squeezed. */
   width: 100%;
-  margin: .12em 0;
+  margin: 0.12em 0;
   font-size: var(--clock-size, min(6rem, 21vw));
-  color: ${({ $urgent }) => $urgent ? "#ff689f" : "var(--ink)"};
-  letter-spacing: .045em;
+  color: ${({ $urgent }) => ($urgent ? "#ff689f" : "var(--ink)")};
+  letter-spacing: 0.045em;
   white-space: nowrap;
-  &[data-wide="true"] { font-size: min(10rem, 13vw, 22cqw); }
-  -webkit-text-stroke: ${({ $urgent }) => $urgent ? ".045em" : "0"} var(--ink);
+  &[data-wide="true"] {
+    font-size: min(10rem, 13vw, 22cqw);
+  }
+  -webkit-text-stroke: ${({ $urgent }) => ($urgent ? ".045em" : "0")} var(--ink);
   paint-order: stroke fill;
-  text-shadow: 0 .034em ${({ $urgent }) => $urgent ? "var(--ink)" : "var(--lilac)"};
-  span { display: inline-block; }
+  text-shadow: 0 0.034em
+    ${({ $urgent }) => ($urgent ? "var(--ink)" : "var(--lilac)")};
+  span {
+    display: inline-block;
+  }
   &[data-last="true"] {
-    span { animation: ${bounce} .44s ease-out; }
+    span {
+      animation: ${bounce} 0.44s ease-out;
+    }
     &::before {
       content: "";
       position: absolute;
       z-index: -1;
-      inset: -.12em 0;
+      inset: -0.12em 0;
       margin: auto;
       max-width: 2em;
       background: var(--lemon);
-      clip-path: polygon(0 45%,21% 35%,12% 5%,40% 16%,53% 0,63% 15%,86% 3%,80% 31%,100% 39%,84% 57%,98% 85%,69% 78%,54% 100%,39% 82%,8% 96%,19% 65%);
-      animation: ${bounce} .5s ease-out;
+      clip-path: polygon(
+        0 45%,
+        21% 35%,
+        12% 5%,
+        40% 16%,
+        53% 0,
+        63% 15%,
+        86% 3%,
+        80% 31%,
+        100% 39%,
+        84% 57%,
+        98% 85%,
+        69% 78%,
+        54% 100%,
+        39% 82%,
+        8% 96%,
+        19% 65%
+      );
+      animation: ${bounce} 0.5s ease-out;
     }
   }
   font-weight: 700;
@@ -86,8 +117,8 @@ const Digits = styled.div<{ $urgent: boolean }>`
 const RoundBanner = styled.div`
   background: var(--lemon);
   border-radius: 1rem;
-  padding: .35rem;
-  animation: ${bounce} .6s ease-out;
+  padding: 0.35rem;
+  animation: ${bounce} 0.6s ease-out;
 `;
 
 const URGENT_SECONDS = 10;
@@ -140,11 +171,7 @@ export function RoundHeading({ snapshot: { view } }: { snapshot: Snapshot }) {
 
 type Props = { snapshot: Snapshot; serverNow: () => number };
 
-function Countdown({
-  snapshot,
-  serverNow,
-  turn,
-}: Props & { turn: TurnView }) {
+function Countdown({ snapshot, serverNow, turn }: Props & { turn: TurnView }) {
   const { me, view } = snapshot;
   const seconds = useSecondsLeft(turn, serverNow);
   const team = view.teams.findIndex((ids) => ids.includes(me.id));

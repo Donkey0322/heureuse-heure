@@ -11,32 +11,68 @@ const Background = styled.main`
   background: #fff8e9 url(/waves.svg) center / 100% 100% no-repeat;
   position: relative;
   isolation: isolate;
-  &::before, &::after {
+  &::before,
+  &::after {
     content: "";
     position: absolute;
     width: clamp(1rem, 2.6vw, 3rem);
     aspect-ratio: 1;
     background: #ffd235;
-    clip-path: polygon(50% 0,65% 32%,100% 38%,75% 62%,81% 98%,50% 80%,18% 98%,24% 62%,0 38%,34% 32%);
+    clip-path: polygon(
+      50% 0,
+      65% 32%,
+      100% 38%,
+      75% 62%,
+      81% 98%,
+      50% 80%,
+      18% 98%,
+      24% 62%,
+      0 38%,
+      34% 32%
+    );
     transform: rotate(14deg);
     z-index: -1;
   }
-  &::before { top: 4%; left: 24%; }
-  &::after { bottom: 2%; right: 22%; transform: rotate(-15deg); }
+  &::before {
+    top: 4%;
+    left: 24%;
+  }
+  &::after {
+    bottom: 2%;
+    right: 22%;
+    transform: rotate(-15deg);
+  }
   /* On a phone the text needs the width, so the decoration stays in the corners. */
   @media (max-width: 48rem) {
     background:
       url(/waves-top.svg) top / 100% 4.75rem no-repeat,
       url(/waves-bottom.svg) bottom / 100% 6rem no-repeat,
       #fff8e9;
-    &::before, &::after { display: none; }
+    &::before,
+    &::after {
+      display: none;
+    }
   }
   overflow-wrap: anywhere;
-  &, * { box-sizing: border-box; min-width: 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  p { margin: .65rem 0; }
-  h1 { text-align: center; text-wrap: balance; }
-  h1 + p { text-align: center; }
+  &,
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  p {
+    margin: 0.65rem 0;
+  }
+  h1 {
+    text-align: center;
+    text-wrap: balance;
+  }
+  h1 + p {
+    text-align: center;
+  }
 
   a {
     color: #743cb5;
@@ -72,7 +108,8 @@ export const Page = ({ children, wide = false }: PageProps) => (
 
 export const Friends = styled.div`
   position: relative;
-  &::before, &::after {
+  &::before,
+  &::after {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -82,7 +119,11 @@ export const Friends = styled.div`
     bottom: -25%;
     right: 91%;
   }
-  &::after { background-position: right center; right: auto; left: 91%; }
+  &::after {
+    background-position: right center;
+    right: auto;
+    left: 91%;
+  }
 `;
 
 export const Title = styled.h1`
@@ -122,11 +163,19 @@ export const Button = styled.button`
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform .14s ease, box-shadow .14s ease;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
   @media (hover: hover) {
-    &:enabled:hover { transform: translateY(-2px); box-shadow: 0 calc(.25rem + 2px) var(--ink); }
+    &:enabled:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 calc(0.25rem + 2px) var(--ink);
+    }
   }
-  &:enabled:active { transform: translateY(.22rem); box-shadow: none; }
+  &:enabled:active {
+    transform: translateY(0.22rem);
+    box-shadow: none;
+  }
   &:disabled {
     background: #e6dee4;
     color: #705b67;
@@ -138,7 +187,7 @@ export const Button = styled.button`
 export const PlainButton = styled(Button)`
   width: 100%;
   min-height: 2.75rem;
-  padding: .25rem .6rem;
+  padding: 0.25rem 0.6rem;
   background: #fff;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -166,7 +215,10 @@ export const Field = styled.label`
   small {
     display: block;
     color: #605069;
-    &[role="alert"] { color: #a40d40; font-weight: 600; }
+    &[role="alert"] {
+      color: #a40d40;
+      font-weight: 600;
+    }
     font-weight: 400;
   }
 `;
@@ -180,15 +232,15 @@ const Notice = styled.p`
   padding: 0.75rem 1rem;
   border-left: 4px solid #743cb5;
   background: #f4e6ff;
-  border-radius: .5rem;
+  border-radius: 0.5rem;
   &[role="alert"] {
     display: flex;
     align-items: center;
-    gap: .8rem;
+    gap: 0.8rem;
     text-align: left;
     background: #ffe2ea;
     border-color: #ad1d53;
-    animation: ${nudge} .28s ease-out;
+    animation: ${nudge} 0.28s ease-out;
     &::before {
       content: "!" / "";
       text-align: center;
@@ -212,7 +264,11 @@ export const StatusNotice = ({ children }: { children: ReactNode }) => (
 );
 
 /** Explains why the server refused a command. Renders nothing without one. */
-export const RejectionNotice = ({ rejection }: { rejection: Rejected | null }) =>
+export const RejectionNotice = ({
+  rejection,
+}: {
+  rejection: Rejected | null;
+}) =>
   rejection && (
     <ErrorNotice>{text.error(rejection.code, rejection.details)}</ErrorNotice>
   );

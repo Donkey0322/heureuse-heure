@@ -1,13 +1,18 @@
 import { type Browser, devices, expect, type Page } from "@playwright/test";
 
-export async function openRoom(page: Page, settings: Record<string, string> = {}) {
+export async function openRoom(
+  page: Page,
+  settings: Record<string, string> = {}
+) {
   await page.goto("/");
   await page.getByRole("button", { name: "Open a room" }).click();
   for (const [label, value] of Object.entries(settings)) {
     await page.getByLabel(label).fill(value);
   }
   await page.getByRole("button", { name: "Open room" }).click();
-  await expect(page.getByRole("heading", { name: "Waiting for players" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Waiting for players" })
+  ).toBeVisible();
 }
 
 export async function openPhone(browser: Browser) {

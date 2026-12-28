@@ -2,13 +2,13 @@
 
 Releases follow the same order as the [portfolio](https://github.com/Donkey0322/Donkey0322/blob/main/portfolio/docs/deployment.md).
 
-| | Staging | Live |
-|---|---|---|
-| Branch | `main` | `production` |
-| Website on Vercel | `staging.heureuse.donkeylee.com` | `heureuse.donkeylee.com` |
-| API on Render | `api.staging.heureuse.donkeylee.com` | `api.heureuse.donkeylee.com` |
-| Render settings | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
-| Monthly cost | $0 | About $6, or $13 for events |
+|                   | Staging                                      | Live                                               |
+| ----------------- | -------------------------------------------- | -------------------------------------------------- |
+| Branch            | `main`                                       | `production`                                       |
+| Website on Vercel | `staging.heureuse.donkeylee.com`             | `heureuse.donkeylee.com`                           |
+| API on Render     | `api.staging.heureuse.donkeylee.com`         | `api.heureuse.donkeylee.com`                       |
+| Render settings   | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
+| Monthly cost      | $0                                           | About $6, or $13 for events                        |
 
 Each side has its own database. Staging has been online since 2026-12-27. The live website and API do not exist yet. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
@@ -50,12 +50,13 @@ Keep this order. The version on `main` before Fishbowl bundles every local photo
 
 1. In Vercel, import the repository with these variables:
 
-   | Name | Environment | Value |
-   |---|---|---|
-   | `VITE_API_URL` | Preview | `https://api.staging.heureuse.donkeylee.com` |
-   | `VITE_API_URL` | Production | `https://api.heureuse.donkeylee.com` |
+   | Name           | Environment | Value                                        |
+   | -------------- | ----------- | -------------------------------------------- |
+   | `VITE_API_URL` | Preview     | `https://api.staging.heureuse.donkeylee.com` |
+   | `VITE_API_URL` | Production  | `https://api.heureuse.donkeylee.com`         |
 
    Deploy once and let it fail. Vercel treats a project's [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) as the live site, whatever its branch, and the build refuses to publish `main` there. Later pushes to `main` go to staging.
+
 2. In **Settings > Environments > Production > Branch Tracking**, choose `production`.
 3. In **Settings > Domains**, add `heureuse.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows.
 4. Keep **Enable access to System Environment Variables** on. The build and the release checks use them.
@@ -81,14 +82,14 @@ The database costs money from this step on.
 
 ## Variables
 
-| Where | Name | Meaning |
-|---|---|---|
-| Vercel | `VITE_API_URL` | Address of the API, built into the website. |
-| Render | `DATABASE_URL` | Set by the Blueprint. |
-| Render | `CLIENT_ORIGIN` | Addresses of the website, separated by commas. |
-| Render | `CLIENT_IP_HEADER` | Header that holds the client's address. See below. |
-| Render | `REDIS_URL` | Only needed for more than one API instance. |
-| GitHub | `RELEASE_TOKEN` | Optional secret. A token for this repository with write access to contents, pull requests and workflows. Add it only if GitHub refuses the release branch or the PR. |
+| Where  | Name               | Meaning                                                                                                                                                              |
+| ------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel | `VITE_API_URL`     | Address of the API, built into the website.                                                                                                                          |
+| Render | `DATABASE_URL`     | Set by the Blueprint.                                                                                                                                                |
+| Render | `CLIENT_ORIGIN`    | Addresses of the website, separated by commas.                                                                                                                       |
+| Render | `CLIENT_IP_HEADER` | Header that holds the client's address. See below.                                                                                                                   |
+| Render | `REDIS_URL`        | Only needed for more than one API instance.                                                                                                                          |
+| GitHub | `RELEASE_TOKEN`    | Optional secret. A token for this repository with write access to contents, pull requests and workflows. Add it only if GitHub refuses the release branch or the PR. |
 
 ### Client addresses
 

@@ -10,10 +10,10 @@ Party games for people in the same room. The host opens a room on a computer or 
 
 ## Games
 
-| Game | Players | Status |
-|---|---|---|
-| **Fishbowl** | 4 or more, in two teams | Playable |
-| **Picture Quiz** | 1 host and players | [Planned](docs/REALTIME_GAME_SPEC.md) |
+| Game             | Players                 | Status                                |
+| ---------------- | ----------------------- | ------------------------------------- |
+| **Fishbowl**     | 4 or more, in two teams | Playable                              |
+| **Picture Quiz** | 1 host and players      | [Planned](docs/REALTIME_GAME_SPEC.md) |
 
 ### How Fishbowl works
 
@@ -46,7 +46,8 @@ To play with phones, connect them to the same network and open the `Network` add
 All of them except `pnpm test` need `pnpm db:up` first.
 
 ```sh
-pnpm check      # types, lint, tests, production build and bundle check
+pnpm format     # lays out every file the same way
+pnpm check      # layout, types, lint, tests, production build and bundle check
 pnpm test       # only the rules and other tests without a database
 pnpm test:db    # only the tests with PostgreSQL and Redis
 pnpm test:e2e   # a host and phones in the installed Chrome, not part of check
@@ -55,14 +56,14 @@ pnpm test:load  # stops one of two servers under 1,000 simulated devices
 
 ### Where things are
 
-| Folder | Contents |
-|---|---|
-| `src/app` | Website: React, styled-components and Vite |
-| `src/api` | Server: Node.js, Socket.IO, PostgreSQL and optional Redis |
-| `src/modules` | Game rules and message formats, without network or database code |
-| `src/constants`, `src/types`, `src/utils` | Code that website and server share |
-| `tests` | Tests of the rules, website, server, recovery and load |
-| `infra`, `scripts` | Hosting settings, release and build checks |
+| Folder                                    | Contents                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `src/app`                                 | Website: React, styled-components and Vite                       |
+| `src/api`                                 | Server: Node.js, Socket.IO, PostgreSQL and optional Redis        |
+| `src/modules`                             | Game rules and message formats, without network or database code |
+| `src/constants`, `src/types`, `src/utils` | Code that website and server share                               |
+| `tests`                                   | Tests of the rules, website, server, recovery and load           |
+| `infra`, `scripts`                        | Hosting settings, release and build checks                       |
 
 The server decides everything that counts: the clock, the score and who may see a name. Phones only show what it sends them. All text on the website is in [text.ts](src/app/text.ts).
 

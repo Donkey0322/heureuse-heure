@@ -28,7 +28,8 @@ it("covers the page before it changes and rests even when the work is quick", as
 
 it("stays closed from the request until the new page is ready", async () => {
   const { behindCurtain, holdCurtain, readCurtain } = await load();
-  const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+  const wait = (ms: number) =>
+    new Promise<void>((done) => setTimeout(done, ms));
   let ready = () => {};
   void behindCurtain(() => wait(2000)).then(() => (ready = holdCurtain()));
   await vi.advanceTimersByTimeAsync(5000);

@@ -28,7 +28,11 @@ type Props = {
   send: Send;
 };
 
-function Guess({ turnId, guess, send }: Pick<Props, "turnId" | "send"> & {
+function Guess({
+  turnId,
+  guess,
+  send,
+}: Pick<Props, "turnId" | "send"> & {
   guess: Props["guesses"][number];
 }) {
   const { busy, rejection, run } = useAction(send);

@@ -1,4 +1,9 @@
-import { Connecting, Problem, Puppy, RoomConnection } from "../components/Scenes.tsx";
+import {
+  Connecting,
+  Problem,
+  Puppy,
+  RoomConnection,
+} from "../components/Scenes.tsx";
 import styled from "styled-components";
 import { type FormEvent, useEffect, useState } from "react";
 import { MAX_NICKNAME_CHARACTERS } from "../../constants/room.ts";
@@ -24,8 +29,13 @@ import { text } from "../text.ts";
 const Retry = styled.div`
   max-width: 25rem;
   margin: auto;
-  button { display: block; margin: auto; }
-  input[aria-invalid="true"] { border-color: #ad1d53; }
+  button {
+    display: block;
+    margin: auto;
+  }
+  input[aria-invalid="true"] {
+    border-color: #ad1d53;
+  }
 `;
 
 type JoinProps = { pin: string; onJoined: (session: GuestSession) => void };
@@ -33,7 +43,9 @@ type JoinProps = { pin: string; onJoined: (session: GuestSession) => void };
 function JoinForm({ pin: original, onJoined }: JoinProps) {
   const [pin, setPin] = useState(original);
   const [editing, setEditing] = useState(false);
-  const [nickname, setNickname] = useState(() => readGuest(pin)?.nickname ?? "");
+  const [nickname, setNickname] = useState(
+    () => readGuest(pin)?.nickname ?? ""
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
 
@@ -88,9 +100,15 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
         {editing && <Puppy />}
         {error === "ROOM_NOT_FOUND" ? (
           <ErrorNotice>
-            <span><strong>{text.join.notFound}</strong><br />{text.join.hint}</span>
+            <span>
+              <strong>{text.join.notFound}</strong>
+              <br />
+              {text.join.hint}
+            </span>
           </ErrorNotice>
-        ) : error && <ErrorNotice>{text.error(error)}</ErrorNotice>}
+        ) : (
+          error && <ErrorNotice>{text.error(error)}</ErrorNotice>
+        )}
         <form onSubmit={(event) => void join(event)}>
           {editing && (
             <Field>
@@ -121,7 +139,11 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
             />
           </Field>
           <Button type="submit" disabled={busy || !nickname.trim()}>
-            {busy ? text.join.joining : editing ? text.join.retry : text.join.join}
+            {busy
+              ? text.join.joining
+              : editing
+                ? text.join.retry
+                : text.join.join}
           </Button>
         </form>
       </Retry>
@@ -132,7 +154,9 @@ function JoinForm({ pin: original, onJoined }: JoinProps) {
 type RoomProps = { pin: string; session: GuestSession; onLeave: () => void };
 
 function Room({ pin, session, onLeave }: RoomProps) {
-  const { snapshot, online, closed, send, serverNow } = useRoom<View>(session.token);
+  const { snapshot, online, closed, send, serverNow } = useRoom<View>(
+    session.token
+  );
 
   if (closed) {
     return (
@@ -159,7 +183,10 @@ function Room({ pin, session, onLeave }: RoomProps) {
 
   return (
     <Page wide={snapshot.view.phase === "FINISHED"}>
-      <RoomConnection online={online} playing={snapshot.view.phase === "ACTIVE"}>
+      <RoomConnection
+        online={online}
+        playing={snapshot.view.phase === "ACTIVE"}
+      >
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />
       </RoomConnection>
       {/* Out of reach of a clue giver's hurried thumb. */}

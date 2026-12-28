@@ -23,50 +23,71 @@ const drop = keyframes`
 
 const Crown = styled.svg`
   position: absolute;
-  top: -.95rem;
-  left: .65rem;
+  top: -0.95rem;
+  left: 0.65rem;
   width: min(20%, 3.5rem);
   transform: rotate(-14deg);
-  animation: ${drop} .5s .45s backwards;
+  animation: ${drop} 0.5s 0.45s backwards;
 `;
 
 const FinalBoard = styled(Board)`
   align-items: start;
-  margin-top: .6rem;
-  gap: .75rem;
+  margin-top: 0.6rem;
+  gap: 0.75rem;
   --score-size: 3.3rem;
   > div {
     grid-column: 1 / -1;
-    margin: -.5rem auto 0;
+    margin: -0.5rem auto 0;
     width: min(35vw, 10rem);
   }
   section {
     --from: -6%;
     position: relative;
-    padding: .5rem;
+    padding: 0.5rem;
     background: color-mix(in srgb, var(--team) 78%, white);
-    animation: ${arrive} .4s ease-out;
+    animation: ${arrive} 0.4s ease-out;
   }
-  section:last-child { --from: 6%; }
-  section h2 { margin: 0; padding: .2rem 0 0; background: none; border: 0; }
-  details { grid-column: 1 / -1; }
-  summary { font-size: .88rem; padding: .22rem 0; }
+  section:last-child {
+    --from: 6%;
+  }
+  section h2 {
+    margin: 0;
+    padding: 0.2rem 0 0;
+    background: none;
+    border: 0;
+  }
+  details {
+    grid-column: 1 / -1;
+  }
+  summary {
+    font-size: 0.88rem;
+    padding: 0.22rem 0;
+  }
 
   @media (min-width: 52em) {
     max-width: 61rem;
-    margin: .75rem auto 0;
+    margin: 0.75rem auto 0;
     grid-template-columns: 1fr 26% 1fr;
     align-items: center;
     --score-size: 4.6rem;
-    > div { grid-column: 2; grid-row: 1; width: 100%; margin: -6% auto; }
+    > div {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      margin: -6% auto;
+    }
     section {
       display: grid;
       grid-template-columns: 1fr 1fr;
       align-items: center;
-      padding: .45rem 1rem .2rem;
+      padding: 0.45rem 1rem 0.2rem;
     }
-    section h2 { font-size: min(10cqw, 1.7rem); }
-    section [role="status"] { font-size: min(25cqw, var(--score-size)); }
+    section h2 {
+      font-size: min(10cqw, 1.7rem);
+    }
+    section [role="status"] {
+      font-size: min(25cqw, var(--score-size));
+    }
   }
 `;
 
@@ -75,14 +96,20 @@ const Breakdown = styled.div`
   display: flex;
   justify-content: space-evenly;
   border-radius: 1rem;
-  padding: .15rem 0;
-  margin-top: .15rem;
-  b { margin-inline-start: .15em; }
+  padding: 0.15rem 0;
+  margin-top: 0.15rem;
+  b {
+    margin-inline-start: 0.15em;
+  }
   font-size: min(8.5cqw, 1.1rem);
   font-weight: 700;
   background: #fff9ed;
   white-space: nowrap;
-  @container (max-width: 10rem) { span { display: grid; } }
+  @container (max-width: 10rem) {
+    span {
+      display: grid;
+    }
+  }
 `;
 
 /** Puts the stage between the teams, so that a TV shows all of it at once. */
@@ -109,23 +136,24 @@ const corner = "1.3rem";
 
 const Team = styled.section<{ $color: string; $playing: boolean }>`
   --team: ${({ $color }) => $color};
-  padding: .75rem;
+  padding: 0.75rem;
   text-align: center;
   container-type: inline-size;
   border: var(--edge);
   border-radius: ${corner};
   background: #fffdf6;
   box-shadow: var(--lift);
-  outline: ${({ $playing }) => $playing ? ".24rem solid #ffbd26" : "none"};
-  outline-offset: .1rem;
+  outline: ${({ $playing }) => ($playing ? ".24rem solid #ffbd26" : "none")};
+  outline-offset: 0.1rem;
   overflow-wrap: anywhere;
 
   h2 {
-    margin: -.75rem -.75rem .35rem;
-    padding: .45rem .1rem;
+    margin: -0.75rem -0.75rem 0.35rem;
+    padding: 0.45rem 0.1rem;
     border-bottom: var(--edge);
     /* The curve inside the edge, or the fill would cover part of the edge. */
-    border-radius: calc(${corner} - var(--edge-width)) calc(${corner} - var(--edge-width)) 0 0;
+    border-radius: calc(${corner} - var(--edge-width))
+      calc(${corner} - var(--edge-width)) 0 0;
     background: var(--team);
     font-size: clamp(1.1rem, 12cqw, 2rem);
   }
@@ -139,7 +167,7 @@ const Team = styled.section<{ $color: string; $playing: boolean }>`
   li {
     display: flex;
     justify-content: center;
-    gap: .3em;
+    gap: 0.3em;
     white-space: nowrap;
   }
 
@@ -152,10 +180,10 @@ const Team = styled.section<{ $color: string; $playing: boolean }>`
 /** One line, however many points there are, so that both cards line up. */
 const ByRound = styled.small<{ $characters: number }>`
   display: block;
-  margin: 0 -.5rem;
+  margin: 0 -0.5rem;
   color: #63475d;
   white-space: nowrap;
-  font-size: min(.83rem, calc(205cqw / ${({ $characters }) => $characters}));
+  font-size: min(0.83rem, calc(205cqw / ${({ $characters }) => $characters}));
 `;
 
 const Score = styled.div`
@@ -205,8 +233,13 @@ export function TeamBoard({ snapshot, children }: Props) {
           >
             {final && view.ranks?.[team] === 1 && (
               <Crown aria-hidden="true" viewBox="0 0 60 42">
-                <path d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
-                  fill="var(--lemon)" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+                <path
+                  d="M10 38 4 11 19 21 30 4 41 21 56 11 50 38Z"
+                  fill="var(--lemon)"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
               </Crown>
             )}
             <h2>
@@ -217,11 +250,15 @@ export function TeamBoard({ snapshot, children }: Props) {
             {final ? (
               <Breakdown>
                 {view.roundScores.map((points, round) => (
-                  <span key={round}>{text.result.roundLabel(round + 1)} <b>{points[team]}</b></span>
+                  <span key={round}>
+                    {text.result.roundLabel(round + 1)} <b>{points[team]}</b>
+                  </span>
                 ))}
               </Breakdown>
             ) : (
-              <ByRound $characters={Math.max(...byRound.map((line) => line.length))}>
+              <ByRound
+                $characters={Math.max(...byRound.map((line) => line.length))}
+              >
                 {byRound[team]}
               </ByRound>
             )}
@@ -230,7 +267,9 @@ export function TeamBoard({ snapshot, children }: Props) {
                 <summary>{text.result.roster}</summary>
                 {roster}
               </details>
-            ) : roster}
+            ) : (
+              roster
+            )}
           </Team>
         );
       })}

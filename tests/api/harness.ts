@@ -95,7 +95,11 @@ export class Room {
     return participantId;
   }
 
-  envelope(type: string, fields: object = {}, requestId: string = randomUUID()) {
+  envelope(
+    type: string,
+    fields: object = {},
+    requestId: string = randomUUID()
+  ) {
     return {
       v: 2,
       requestId,
@@ -121,9 +125,7 @@ export class Room {
 
   async view(token = this.host) {
     const { view } = await this.snapshot(token);
-    return view as ReturnType<
-      typeof fishbowl.view
-    >;
+    return view as ReturnType<typeof fishbowl.view>;
   }
 
   /** Catches up with a change that no command of ours made. */

@@ -38,12 +38,18 @@ async function step(name: string, work: () => Promise<string | void>) {
     const note = await work();
     console.log(`ok    ${name}${note ? ` (${note})` : ""}`);
   } catch (error) {
-    console.log(`FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    console.log(
+      `FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`
+    );
     process.exitCode = 1;
   }
 }
 
-const post = (path: string, body: object, headers: Record<string, string> = {}) =>
+const post = (
+  path: string,
+  body: object,
+  headers: Record<string, string> = {}
+) =>
   fetch(api + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: web, ...headers },
@@ -99,7 +105,10 @@ await step("Website serves join links and knows the API", async () => {
   const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];
   ensure(script, "found no production script. Is the page behind a login?");
   const code = await (await fetch(web + script)).text();
-  ensure(code.includes(api), `the website does not contain ${api}. Set VITE_API_URL and deploy it again`);
+  ensure(
+    code.includes(api),
+    `the website does not contain ${api}. Set VITE_API_URL and deploy it again`
+  );
 });
 
 await step("API accepts this website", async () => {

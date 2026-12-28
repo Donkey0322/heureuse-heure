@@ -45,16 +45,16 @@ Deliver a browser game that a host can prepare, run and explain. A complete demo
 
 ## 2. Architecture decisions and responsibilities
 
-| Component | Proposed implementation | Owns |
-|---|---|---|
-| Browser | React, TypeScript and Vite | Host, display, player, solo and studio views, local countdown and receipt status. |
-| Shared contracts | Versioned TypeScript schemas with runtime validation | Command, acknowledgement, error and role-specific response shapes. |
-| Rules engine | Pure TypeScript functions with explicit time inputs | Allowed transitions, stage lookup, scoring, ties and voided rounds. |
-| Application | Two Node.js replicas serving HTTP and Socket.IO | Authorization, command handlers, snapshot reads, deadline reconciliation and event delivery. |
-| Durable state | PostgreSQL | Pack versions, room state, deadlines, identities, answers, command receipts and transactional outbox. |
-| Fan-out | A Redis stream, read by every replica | Tells replicas which rooms changed. |
-| Media | Private object storage, local equivalent for tests | Originals and generated derivatives, gated by audience and release phase. |
-| Operations | Structured logs, metrics and correlated traces | Evidence across command arrival, commit, acknowledgement and client resync. |
+| Component        | Proposed implementation                              | Owns                                                                                                  |
+| ---------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Browser          | React, TypeScript and Vite                           | Host, display, player, solo and studio views, local countdown and receipt status.                     |
+| Shared contracts | Versioned TypeScript schemas with runtime validation | Command, acknowledgement, error and role-specific response shapes.                                    |
+| Rules engine     | Pure TypeScript functions with explicit time inputs  | Allowed transitions, stage lookup, scoring, ties and voided rounds.                                   |
+| Application      | Two Node.js replicas serving HTTP and Socket.IO      | Authorization, command handlers, snapshot reads, deadline reconciliation and event delivery.          |
+| Durable state    | PostgreSQL                                           | Pack versions, room state, deadlines, identities, answers, command receipts and transactional outbox. |
+| Fan-out          | A Redis stream, read by every replica                | Tells replicas which rooms changed.                                                                   |
+| Media            | Private object storage, local equivalent for tests   | Originals and generated derivatives, gated by audience and release phase.                             |
+| Operations       | Structured logs, metrics and correlated traces       | Evidence across command arrival, commit, acknowledgement and client resync.                           |
 
 The database decides game outcomes. Lost broadcasts can be repaired from a fresh snapshot. A single application process may run the scheduler and outbox worker locally. In staging both replicas must be able to assume those duties safely.
 
@@ -91,19 +91,19 @@ The solo route creates a one-player session with automatic advancement using the
 
 Identifiers are opaque and stable across reconnects. Persist instants in UTC and transmit epoch milliseconds. Each wire payload includes a schema version. Suggested records follow.
 
-| Record | Essential fields and constraints |
-|---|---|
-| `Asset` | Owner, source hash, private storage key, dimensions, usage record, audience clearance, derivative keys. |
-| `PackDraft` | Owner, revision, title, ordered draft questions, last edit time. Use revision checks to detect concurrent edits. |
-| `PackVersion` | Immutable version ID, pack ID, revision, allowed audience, questions, publication time. |
-| `Question` | Version-scoped ID, prompt, four distinct choice IDs and labels, one correct ID, three crops and three rendered assets. |
-| `Room` | ID, active PIN, owner, pack version, settings, question order, current round, phase, control version, expiry. |
-| `Participant` | Room, player ID, nickname, session binding, join time, eligibility. Socket IDs are transient. |
-| `Round` | ID, room, ordinal, question, frozen choice order, rules version, stage boundaries, effective close time, outcome. Unique room and ordinal. |
-| `Answer` | Round, player, choice, accepted timestamp, stage, receipt ID, potential points. Unique pair of round and player. |
-| `CommandReceipt` | Actor, room, request ID, command fingerprint, committed outcome. Unique request per actor and room. |
-| `RoomEvent` | Event ID, room, control version, type, timestamp, sanitized facts and correlation ID. |
-| `Outbox` | Event ID, audience, sequence or version, retry count, claim expiry and dispatch status. Created with the corresponding change. |
+| Record           | Essential fields and constraints                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Asset`          | Owner, source hash, private storage key, dimensions, usage record, audience clearance, derivative keys.                                    |
+| `PackDraft`      | Owner, revision, title, ordered draft questions, last edit time. Use revision checks to detect concurrent edits.                           |
+| `PackVersion`    | Immutable version ID, pack ID, revision, allowed audience, questions, publication time.                                                    |
+| `Question`       | Version-scoped ID, prompt, four distinct choice IDs and labels, one correct ID, three crops and three rendered assets.                     |
+| `Room`           | ID, active PIN, owner, pack version, settings, question order, current round, phase, control version, expiry.                              |
+| `Participant`    | Room, player ID, nickname, session binding, join time, eligibility. Socket IDs are transient.                                              |
+| `Round`          | ID, room, ordinal, question, frozen choice order, rules version, stage boundaries, effective close time, outcome. Unique room and ordinal. |
+| `Answer`         | Round, player, choice, accepted timestamp, stage, receipt ID, potential points. Unique pair of round and player.                           |
+| `CommandReceipt` | Actor, room, request ID, command fingerprint, committed outcome. Unique request per actor and room.                                        |
+| `RoomEvent`      | Event ID, room, control version, type, timestamp, sanitized facts and correlation ID.                                                      |
+| `Outbox`         | Event ID, audience, sequence or version, retry count, claim expiry and dispatch status. Created with the corresponding change.             |
 
 ### Invariants
 
@@ -157,18 +157,18 @@ For a round starting at `1800000000000` with five-second stages, this example ar
 
 ### 5.2 Room lifecycle and controls
 
-| State | Permitted action or trigger | Result |
-|---|---|---|
-| `LOBBY` | Join, change settings, lock entry, remove guest | Roster and settings update. Existing guests may resume a locked room. |
-| `LOBBY` | Host starts with at least one eligible player and a valid pack | Freeze order and rules, lock new entry, create first `PREPARING` round. |
-| `PREPARING` | First clue ready for release | Schedule a common opening, then enter `OPEN`. Keep the clue private until opening. On preparation timeout, offer retry or void. |
-| `OPEN` | Stage boundary | Release the next clue. Keep the same round ID and prior answers. |
-| `OPEN` | Deadline or host closes early | Enter `CLOSED`, stop accepting new answers and retain receipts. |
-| `CLOSED` | Host reveals | Enter `REVEALED`, publish correct choice, aggregate distribution and personal points. |
-| `PREPARING`, `OPEN` or `CLOSED` | Host confirms void | Enter `VOIDED`, preserve receipts, award zero and show the reason. |
-| `REVEALED` or `VOIDED` | Host advances | Show `STANDINGS`. |
-| `STANDINGS` | Host continues | Create the next round or enter `FINISHED` after the last round. |
-| Any nonterminal state | Room expires or host confirms ending | Void an unresolved round, retain completed scores, enter `FINISHED`. |
+| State                           | Permitted action or trigger                                    | Result                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `LOBBY`                         | Join, change settings, lock entry, remove guest                | Roster and settings update. Existing guests may resume a locked room.                                                           |
+| `LOBBY`                         | Host starts with at least one eligible player and a valid pack | Freeze order and rules, lock new entry, create first `PREPARING` round.                                                         |
+| `PREPARING`                     | First clue ready for release                                   | Schedule a common opening, then enter `OPEN`. Keep the clue private until opening. On preparation timeout, offer retry or void. |
+| `OPEN`                          | Stage boundary                                                 | Release the next clue. Keep the same round ID and prior answers.                                                                |
+| `OPEN`                          | Deadline or host closes early                                  | Enter `CLOSED`, stop accepting new answers and retain receipts.                                                                 |
+| `CLOSED`                        | Host reveals                                                   | Enter `REVEALED`, publish correct choice, aggregate distribution and personal points.                                           |
+| `PREPARING`, `OPEN` or `CLOSED` | Host confirms void                                             | Enter `VOIDED`, preserve receipts, award zero and show the reason.                                                              |
+| `REVEALED` or `VOIDED`          | Host advances                                                  | Show `STANDINGS`.                                                                                                               |
+| `STANDINGS`                     | Host continues                                                 | Create the next round or enter `FINISHED` after the last round.                                                                 |
+| Any nonterminal state           | Room expires or host confirms ending                           | Void an unresolved round, retain completed scores, enter `FINISHED`.                                                            |
 
 Stage changes use the persisted schedule. A missed timer must catch up to the current instant without releasing future stages. A disconnected host can resume control after authentication. The clock keeps running and a closed room waits for the host or expiry. Solo sessions automate host transitions and allow the player to advance after feedback.
 
@@ -176,12 +176,12 @@ Stage changes use the persisted schedule. A missed timer must catch up to the cu
 
 Proposed defaults are five questions, five seconds per stage and 300 / 200 / 100 points. The host can choose a positive question count up to the available pack size and a stage length within the supported bounds. Freeze these settings on start.
 
-| Elapsed authoritative time | Stage | Correct | Incorrect or absent |
-|---|---|---|---|
-| 0 to under 5 seconds | Detail | 300 | 0 |
-| 5 to under 10 seconds | Wider view | 200 | 0 |
-| 10 to under 15 seconds | Full clue | 100 | 0 |
-| 15 seconds onward | Closed | Reject new submissions | No change |
+| Elapsed authoritative time | Stage      | Correct                | Incorrect or absent |
+| -------------------------- | ---------- | ---------------------- | ------------------- |
+| 0 to under 5 seconds       | Detail     | 300                    | 0                   |
+| 5 to under 10 seconds      | Wider view | 200                    | 0                   |
+| 10 to under 15 seconds     | Full clue  | 100                    | 0                   |
+| 15 seconds onward          | Closed     | Reject new submissions | No change           |
 
 Use half-open intervals. For each new answer acquire a shared lock on the current round, then sample the database wall clock. Use that instant for eligibility and stage. A close or void takes an exclusive lock on the same row. Keep transactions short. Measure lock wait and its effect on late submissions. A delayed scheduler cannot extend the deadline.
 
@@ -189,13 +189,13 @@ Send a server time sample, phase, current stage and absolute boundaries. Estimat
 
 ### 5.4 Commands and recovery
 
-| Operation | Required inputs beyond session and room | Success |
-|---|---|---|
-| `room.join` | PIN or join link, nickname, request ID | Stable participant session and lobby snapshot. |
-| `host.configure` | Request ID, expected control version, validated settings | Updated lobby state. |
-| `host.transition` | Request ID, expected control version, action, current round ID when present | Committed transition and new control version. |
-| `answer.submit` | Request ID, round ID, choice ID | Private answer receipt. |
-| `room.sync` | Session and last observed version if known | Current role-scoped snapshot including the player's accepted choice when applicable. |
+| Operation         | Required inputs beyond session and room                                     | Success                                                                              |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `room.join`       | PIN or join link, nickname, request ID                                      | Stable participant session and lobby snapshot.                                       |
+| `host.configure`  | Request ID, expected control version, validated settings                    | Updated lobby state.                                                                 |
+| `host.transition` | Request ID, expected control version, action, current round ID when present | Committed transition and new control version.                                        |
+| `answer.submit`   | Request ID, round ID, choice ID                                             | Private answer receipt.                                                              |
+| `room.sync`       | Session and last observed version if known                                  | Current role-scoped snapshot including the player's accepted choice when applicable. |
 
 **Submission procedure**
 
@@ -217,13 +217,13 @@ Send a server time sample, phase, current stage and absolute boundaries. Estimat
 
 ### 5.6 Views and accessibility
 
-| View | Primary interaction | Essential failure state |
-|---|---|---|
-| Host | Select pack and pace, see roster and answer count, close, reveal, void and advance | Disable stale actions and resync after takeover or reconnect. |
-| Display | Show join link, PIN, stage, countdown, reveal and standings at a distance | Show a clear reconnecting state and recover the correct phase. |
-| Player | Join from QR or PIN, tap one large labeled option, inspect receipt and result | Keep a pending answer distinct from a confirmed one across refresh. |
-| Studio | Save, preview, revise and publish | Preserve draft edits and identify invalid questions. |
-| Solo | Start from the public homepage, complete five questions and replay | Recover the same session after refresh or explain expiry. |
+| View    | Primary interaction                                                                | Essential failure state                                             |
+| ------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Host    | Select pack and pace, see roster and answer count, close, reveal, void and advance | Disable stale actions and resync after takeover or reconnect.       |
+| Display | Show join link, PIN, stage, countdown, reveal and standings at a distance          | Show a clear reconnecting state and recover the correct phase.      |
+| Player  | Join from QR or PIN, tap one large labeled option, inspect receipt and result      | Keep a pending answer distinct from a confirmed one across refresh. |
+| Studio  | Save, preview, revise and publish                                                  | Preserve draft edits and identify invalid questions.                |
+| Solo    | Start from the public homepage, complete five questions and replay                 | Recover the same session after refresh or explain expiry.           |
 
 Use English labels by default, with Traditional Chinese as a planned option. Provide keyboard support, visible focus, text alongside colors and reduced-motion behavior. Avoid leaking answers in accessible labels, filenames or public telemetry. Provide a non-spoiling clue description where available. Test a narrow phone, a laptop and a 16:9 projected display.
 
@@ -247,7 +247,7 @@ See the [repository shape](PROJECT_CONTEXT.md#5-repository-shape). Recovery, bro
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check      # type check, lint, tests, production build, bundle check
+pnpm check      # layout, type check, lint, tests, production build, bundle check
 pnpm preview    # serve the production build
 ```
 
@@ -270,15 +270,15 @@ pnpm test       # rules, 33 tests, plus the web tests
 pnpm test:db    # transactions against PostgreSQL, 20 tests
 ```
 
-| Acceptance condition | Test |
-|---|---|
-| Stage boundaries | Halfway and deadline at minus one millisecond, exactly and plus one. |
-| Duplicate and conflicting input | Eight copies of one request, 25 races between two host tabs, 25 races between a pass and a credit with both orders observed. |
-| Host close against scheduler close | Ten overdue turns closed by the host and four workers together. Each closed once. |
-| Lost acknowledgement | The same request through a second connection pool, after the turn had ended, returns the original receipt. |
-| Interrupted save | A database error injected before commit leaves the state, log and outbox unchanged. |
-| Recomputed scores | The log is replayed after each race and equals the stored state. |
-| Ties and invalid roles | Shared ranks, and every host command attempted by a player and a display. |
+| Acceptance condition               | Test                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Stage boundaries                   | Halfway and deadline at minus one millisecond, exactly and plus one.                                                         |
+| Duplicate and conflicting input    | Eight copies of one request, 25 races between two host tabs, 25 races between a pass and a credit with both orders observed. |
+| Host close against scheduler close | Ten overdue turns closed by the host and four workers together. Each closed once.                                            |
+| Lost acknowledgement               | The same request through a second connection pool, after the turn had ended, returns the original receipt.                   |
+| Interrupted save                   | A database error injected before commit leaves the state, log and outbox unchanged.                                          |
+| Recomputed scores                  | The log is replayed after each race and equals the stored state.                                                             |
+| Ties and invalid roles             | Shared ranks, and every host command attempted by a player and a display.                                                    |
 
 Eighteen deliberate faults were introduced one at a time in a disposable copy, such as removing the row lock, reading the clock before the lock or leaking a scene to other players. The tests caught all of them.
 
@@ -312,15 +312,15 @@ A command takes nine database round trips, six of them while it holds the match 
 
 All thresholds below are **proposed engineering targets**. Attach the revision, region, machine sizes, transport, dataset, workload seed, sample count and date to every report.
 
-| Scenario | Method | Initial acceptance target |
-|---|---|---|
-| Correctness | Compare a seeded reference simulation to committed answers, receipts and standings | Zero duplicate scores, lost acknowledged answers or unexplained score differences. |
-| Fishbowl reconnect | Two replicas, 100 rooms × 10 simulated clients with turns in progress. Terminate one replica, so that about 500 clients reconnect together. | Zero lost or duplicate guesses. Aim for p95 ≤ 5 seconds from termination to a usable snapshot. Report failures and maximum. |
-| Picture Quiz peak load | Two replicas, 20 rooms × 50 simulated players, five synchronized rounds. Send 80% of first attempts in the final two seconds. | Measure p50/p95/p99 from send to receipt. Aim for p95 ≤ 300 ms on a same-region run. Report timeouts, retries and late rejections separately. |
-| Recovery | Repeat post-commit interruption 30 times and measure from restored connectivity to a usable snapshot | Same receipt every time, p95 recovery ≤ 5 seconds. Report failures and maximum. |
-| Stage fairness | Record server boundary to visible clue on representative phones and compare across devices | Report p50/p95 skew, image failures and stage-specific rejection rates. Tune before setting a public target. |
-| Isolation | Request another room's state, another player's receipt, restricted actions and future assets in integration tests | Zero unauthorized reads or writes in the test matrix. |
-| Hosting | Observe three organizers preparing and running separate events | Record setup time, completion, assistance requested and repeat usage. |
+| Scenario               | Method                                                                                                                                      | Initial acceptance target                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Correctness            | Compare a seeded reference simulation to committed answers, receipts and standings                                                          | Zero duplicate scores, lost acknowledged answers or unexplained score differences.                                                            |
+| Fishbowl reconnect     | Two replicas, 100 rooms × 10 simulated clients with turns in progress. Terminate one replica, so that about 500 clients reconnect together. | Zero lost or duplicate guesses. Aim for p95 ≤ 5 seconds from termination to a usable snapshot. Report failures and maximum.                   |
+| Picture Quiz peak load | Two replicas, 20 rooms × 50 simulated players, five synchronized rounds. Send 80% of first attempts in the final two seconds.               | Measure p50/p95/p99 from send to receipt. Aim for p95 ≤ 300 ms on a same-region run. Report timeouts, retries and late rejections separately. |
+| Recovery               | Repeat post-commit interruption 30 times and measure from restored connectivity to a usable snapshot                                        | Same receipt every time, p95 recovery ≤ 5 seconds. Report failures and maximum.                                                               |
+| Stage fairness         | Record server boundary to visible clue on representative phones and compare across devices                                                  | Report p50/p95 skew, image failures and stage-specific rejection rates. Tune before setting a public target.                                  |
+| Isolation              | Request another room's state, another player's receipt, restricted actions and future assets in integration tests                           | Zero unauthorized reads or writes in the test matrix.                                                                                         |
+| Hosting                | Observe three organizers preparing and running separate events                                                                              | Record setup time, completion, assistance requested and repeat usage.                                                                         |
 
 Run a warm-up, at least three measured runs and a separate fault run. Report attempted, accepted, rejected, unconfirmed and retried submissions with clear denominators. Include an on-time control workload to separate late arrivals from transport failures. Compare server-side commit latency with client round-trip latency. Simulated socket clients and real-device rendering tests measure different parts of the experience.
 

@@ -49,7 +49,6 @@ export function nextTurn(state: State) {
   return {
     round,
     team,
-    performerId:
-      state.substituteId ?? members[turnsTaken % members.length]!,
+    performerId: state.substituteId ?? members[turnsTaken % members.length]!,
   };
 }

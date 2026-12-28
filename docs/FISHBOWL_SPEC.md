@@ -22,11 +22,11 @@ The website reminds everyone of the current round's rule. It cannot check it. Th
 
 ## 2. Roles and screens
 
-| Role | Sees | Can do |
-|---|---|---|
-| 關主 · Host | QR code, teams, both scores, clock, round and who is next. No name before the game ends, except the guesses of the latest turn when they open the list to fix the score. | Set up the room, start the game, replace an absent clue giver, decide which guesses count, play again, close the room. |
-| 提示者 · Clue giver | One name at a time during their own turn | Start the clock, count a guessed name, skip one at a time. |
-| 參加者 · Player | A standby screen: teammates, scores, clock and who is playing | Write names. Otherwise the phone can stay in a pocket. |
+| Role                | Sees                                                                                                                                                                     | Can do                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 關主 · Host         | QR code, teams, both scores, clock, round and who is next. No name before the game ends, except the guesses of the latest turn when they open the list to fix the score. | Set up the room, start the game, replace an absent clue giver, decide which guesses count, play again, close the room. |
+| 提示者 · Clue giver | One name at a time during their own turn                                                                                                                                 | Start the clock, count a guessed name, skip one at a time.                                                             |
+| 參加者 · Player     | A standby screen: teammates, scores, clock and who is playing                                                                                                            | Write names. Otherwise the phone can stay in a pocket.                                                                 |
 
 The host's page is meant for a computer connected to a TV, so it is large and safe for everyone to see. The game runs without the host, who only steps in to correct a score. A host who wants to play joins with their own phone, like everyone else.
 
@@ -54,18 +54,18 @@ LOBBY -> COLLECTING -> WAITING <-> ACTIVE
 
 Persist the teams, submissions, the bowl, every turn with its queue and guesses, and the settings. The round, the next clue giver and all scores are derived from the turns, so they cannot disagree with them.
 
-| Command | From | Guard and effect |
-|---|---|---|
-| `fishbowl.configure` | Host | In LOBBY or COLLECTING, replace the settings. |
-| `fishbowl.lockRoster` | Host | From LOBBY, fix both teams and enter COLLECTING. |
-| `fishbowl.submit` | Team member | In COLLECTING, write the actor's own slot with a revision check. |
-| `fishbowl.lockPool` | Host | Check that there are enough names, fill the bowl and enter WAITING. |
-| `fishbowl.substitute` | Host | In WAITING, let a teammate take the next turn. |
-| `fishbowl.start` | Next clue giver | In WAITING, draw the names and start the clock. |
-| `fishbowl.guess` | Clue giver | Count the named prompt if it is the one on screen, then show the next. |
-| `fishbowl.skip` | Clue giver | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting. |
-| `fishbowl.switch` | Clue giver | After a skip, change between the skipped prompt and the one that replaced it. |
-| `fishbowl.recount` | Host | Before the next turn, change whether a guess counts. |
+| Command               | From            | Guard and effect                                                                               |
+| --------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| `fishbowl.configure`  | Host            | In LOBBY or COLLECTING, replace the settings.                                                  |
+| `fishbowl.lockRoster` | Host            | From LOBBY, fix both teams and enter COLLECTING.                                               |
+| `fishbowl.submit`     | Team member     | In COLLECTING, write the actor's own slot with a revision check.                               |
+| `fishbowl.lockPool`   | Host            | Check that there are enough names, fill the bowl and enter WAITING.                            |
+| `fishbowl.substitute` | Host            | In WAITING, let a teammate take the next turn.                                                 |
+| `fishbowl.start`      | Next clue giver | In WAITING, draw the names and start the clock.                                                |
+| `fishbowl.guess`      | Clue giver      | Count the named prompt if it is the one on screen, then show the next.                         |
+| `fishbowl.skip`       | Clue giver      | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting. |
+| `fishbowl.switch`     | Clue giver      | After a skip, change between the skipped prompt and the one that replaced it.                  |
+| `fishbowl.recount`    | Host            | Before the next turn, change whether a guess counts.                                           |
 
 Host commands and `start` carry the expected control version. `guess`, `skip` and `switch` name the turn and the prompt they were meant for, so a second tap cannot count the next name.
 
@@ -87,13 +87,13 @@ A stored match can only be read by the rules version that wrote it. When a relea
 
 ## 6. Delivery and acceptance
 
-| Milestone | Status |
-|---|---|
-| F0 — Catalog and routing | Done |
-| F1 — Team preparation | Done |
-| F2 — Live turns | Done |
-| F3 — Recovery and isolation | Done |
-| F4 — Same-room game switch | After Picture Quiz is playable: switch between the two games with the same PIN, and verify separate scores. |
+| Milestone                   | Status                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| F0 — Catalog and routing    | Done                                                                                                        |
+| F1 — Team preparation       | Done                                                                                                        |
+| F2 — Live turns             | Done                                                                                                        |
+| F3 — Recovery and isolation | Done                                                                                                        |
+| F4 — Same-room game switch  | After Picture Quiz is playable: switch between the two games with the same PIN, and verify separate scores. |
 
 **Evidence** — Observed on 2026-12-27 on one Apple M3 computer with Chrome, PostgreSQL 17 and Redis 7 in Docker. Phones were emulated. No real phone has been tested.
 
@@ -105,18 +105,18 @@ pnpm test:e2e    # a host and four phones in the installed Chrome
 pnpm test:load   # kills one of two servers under 1,000 simulated devices
 ```
 
-| Condition | Test |
-|---|---|
+| Condition                        | Test                                                                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Three rounds with the same names | Played in the browser with a skip, a mistake and a second match, see [playing.spec.ts](../tests/e2e/playing.spec.ts), and in the [rules](../tests/modules/fishbowl.test.ts). |
-| The name disappears on time | A clue giver's phone, one hour wrong and offline, hides the name at zero. It is not shown again after reconnecting. |
-| Secrecy | Everything sent to the host, a projector, the teammate and the opponents during a turn is recorded. It contains only names that the recipient wrote. |
-| Scores can be explained | The state rebuilt from the log equals the stored one after every race and match. |
-| Double taps | 25 races between two identical taps, and 25 between a skip and a guess with both orders observed. |
-| Time limit | Tested one millisecond before and at the end of the grace period, also for a tap waiting for the lock. |
-| Lost receipt | One replica is killed after saving a guess and before answering. The other returns the original receipt, see [recovery.test.ts](../tests/cluster/recovery.test.ts). |
-| Losing each server in turn | A turn continues in the browser, see [failover.spec.ts](../tests/e2e/failover.spec.ts). |
-| Redis is unreachable | Play continues by polling PostgreSQL. |
-| Old rules | A room stored by an earlier rules version is closed and does not disturb the others. |
+| The name disappears on time      | A clue giver's phone, one hour wrong and offline, hides the name at zero. It is not shown again after reconnecting.                                                          |
+| Secrecy                          | Everything sent to the host, a projector, the teammate and the opponents during a turn is recorded. It contains only names that the recipient wrote.                         |
+| Scores can be explained          | The state rebuilt from the log equals the stored one after every race and match.                                                                                             |
+| Double taps                      | 25 races between two identical taps, and 25 between a skip and a guess with both orders observed.                                                                            |
+| Time limit                       | Tested one millisecond before and at the end of the grace period, also for a tap waiting for the lock.                                                                       |
+| Lost receipt                     | One replica is killed after saving a guess and before answering. The other returns the original receipt, see [recovery.test.ts](../tests/cluster/recovery.test.ts).          |
+| Losing each server in turn       | A turn continues in the browser, see [failover.spec.ts](../tests/e2e/failover.spec.ts).                                                                                      |
+| Redis is unreachable             | Play continues by polling PostgreSQL.                                                                                                                                        |
+| Old rules                        | A room stored by an earlier rules version is closed and does not disturb the others.                                                                                         |
 
 The tests above pass with rules version 4. The two checks below were made with version 2 and not repeated.
 
@@ -125,10 +125,10 @@ Five deliberate faults were introduced in a disposable copy, such as showing the
 The [reconnect load test](../tests/load/reconnect.ts) uses 100 rooms with 10 devices each and kills one replica while clue givers count names.
 
 | Run | Devices that reconnected | Kill to usable snapshot, p50 / p95 / max | Guesses lost or duplicated |
-|---|---|---|---|
-| 1 | 500 of 1,000 | 1,022 / 1,506 / 1,524 ms | 0 of 100 |
-| 2 | 500 of 1,000 | 1,072 / 1,494 / 1,519 ms | 0 of 100 |
-| 3 | 500 of 1,000 | 1,083 / 1,500 / 1,524 ms | 0 of 100 |
+| --- | ------------------------ | ---------------------------------------- | -------------------------- |
+| 1   | 500 of 1,000             | 1,022 / 1,506 / 1,524 ms                 | 0 of 100                   |
+| 2   | 500 of 1,000             | 1,072 / 1,494 / 1,519 ms                 | 0 of 100                   |
+| 3   | 500 of 1,000             | 1,083 / 1,500 / 1,524 ms                 | 0 of 100                   |
 
 Most of that time is the client's randomized delay of 0.5 to 1.5 seconds before it reconnects. Clients, load balancer, servers and databases shared one computer, so these figures say nothing about hosted machines, mobile networks or real phones. A server that hangs instead of dying is noticed only after the heartbeat timeout of up to 45 seconds, and that case is untested.
 
