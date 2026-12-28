@@ -9,7 +9,7 @@ import { catalog } from "@/constants/catalog.ts";
 
 import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
 import { LastRoom } from "@/app/components/LastRoom.tsx";
-import { Card, Page, Title } from "@/app/components/ui.tsx";
+import { Card, LargeText, Page, Title } from "@/app/components/ui.tsx";
 import { GameNotReady } from "@/app/components/WrongPlace.tsx";
 import { SettingsForm } from "@/app/games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "@/app/lib/api.ts";
@@ -263,6 +263,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
 
   return (
     <Page wide>
+      <LargeText />
       <Layout {...introProps}>
         <Intro>
           <Title>{game.title}</Title>
