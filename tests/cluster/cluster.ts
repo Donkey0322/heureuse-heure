@@ -37,6 +37,7 @@ class Replica {
     await once(this.child!, "message");
   }
   dieAt = (fault: Fault) => this.instruct({ fault });
+  setIdle = (idle: boolean) => this.instruct({ idle });
   setClockOffset = (clockOffsetMs: number) => this.instruct({ clockOffsetMs });
 
   get alive() {

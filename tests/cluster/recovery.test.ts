@@ -27,6 +27,7 @@ beforeEach(async () => {
     cluster.replicas.map(async (replica) => {
       if (!replica.alive) await replica.start();
       await replica.setClockOffset(0);
+      await replica.setIdle(false);
       await expect
         .poll(async () => (await replica.health()).sync, { timeout: 5000 })
         .toBe("live");
@@ -106,12 +107,15 @@ it("tells the other replica at once, long before it would look itself", async ()
 });
 
 it("repeats a broadcast whose replica died before recording it", async () => {
-  const [A] = cluster.replicas;
+  const [A, B] = cluster.replicas;
   const { room, giver, host, guess } = await playing();
 
+  // B could announce the guess first, and then A would never get to die.
+  await B.setIdle(true);
   await A.dieAt("after-broadcast");
   await giver.command(room, guess).catch(() => undefined);
   await A.died();
+  await B.setIdle(false);
   await host.until(scored);
   await expect
     .poll(async () => {
