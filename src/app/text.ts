@@ -163,12 +163,17 @@ export const text = {
   home: {
     roomCode: "Room code",
     roomCodeHint: "6 digits",
-    returnTo: (pin: string) => `Return to room ${pin}`,
     join: "Join room",
     checking: "Checking…",
     comingSoon: "Coming soon",
     close: "Close",
     open: "Open a room",
+  },
+
+  lastRoom: {
+    title: "Last room",
+    returnTo: (pin: string) => `Return to ${pin}`,
+    returnToRoom: (pin: string) => `Return to room ${pin}`,
   },
 
   /** About a game, before anyone opens a room for it. */
@@ -188,8 +193,6 @@ export const text = {
     timeStep: "5 seconds",
     decrease: (unit: string) => `Remove ${unit}`,
     increase: (unit: string) => `Add ${unit}`,
-    existing: (pin: string) => `Last room · ${pin}`,
-    returnToRoom: "Return",
     opening: "Opening…",
     open: "Open room",
   },
@@ -228,7 +231,7 @@ export const text = {
     save: "Save settings",
     inBowl: (players: number, names: number) =>
       `${count(players, "player")}, up to ${count(names, "name")} in the bowl`,
-    saved: "Saved.",
+    saved: "Saved!",
     unsaved: "The new settings are not saved yet",
   },
 

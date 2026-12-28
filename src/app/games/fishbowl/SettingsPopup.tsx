@@ -11,44 +11,57 @@ import { text } from "@/app/text.ts";
 
 import { SettingsForm } from "./SettingsForm.tsx";
 
-const peek = keyframes`
-  from {transform:translateY(130%) rotate(7deg);}
-  70% {transform:translateY(-6%);}
-  to {transform:translateY(0);}
+const pop = keyframes`
+  from { transform: scale(0.85); }
+  60% { transform: scale(1.06); }
 `;
 
-const Toast = styled.div`
-  position: fixed;
-  z-index: 8;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  right: 1rem;
+/** Looks like the button that it covers. */
+const Done = styled.div`
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem 1.2rem 0.25rem 0.6rem;
-  background: var(--mint);
+  justify-content: center;
+  gap: 0.5rem;
   border: var(--edge);
-  border-radius: 2rem;
-  box-shadow: var(--lift);
+  border-radius: 1rem;
+  background: #dff1ff;
+  font-size: 1.15rem;
   font-weight: 700;
+  /* Whoever taps it means the button. */
   pointer-events: none;
-  animation: ${peek} 0.35s ease-out;
-  &::before {
-    content: "";
-    width: 3.3rem;
-    aspect-ratio: 1;
-    margin-top: -1.3rem;
-    background: url(/friends.webp) right center / 200% auto no-repeat;
+  animation: ${pop} 0.3s ease-out;
+  svg {
+    width: 1.2em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    border-radius: 1.2rem;
+    font-size: 1.6rem;
   }
 `;
 
-function SavedToast() {
+function Saved() {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(false), 2600);
     return () => window.clearTimeout(timer);
   }, []);
-  return visible ? <Toast role="status">{text.settings.saved}</Toast> : null;
+  return (
+    visible && (
+      <Done role="status">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 13l5.5 5.5L20 6" />
+        </svg>
+        {text.settings.saved}
+      </Done>
+    )
+  );
 }
 
 const Fields = styled.div`
@@ -56,8 +69,10 @@ const Fields = styled.div`
   form {
     display: grid;
   }
-  button[type="submit"] {
+  form > :last-child {
     justify-self: center;
+  }
+  button[type="submit"] {
     font-size: 1.15rem;
   }
   @media (min-width: 60rem) and (min-height: 35rem) {
@@ -83,6 +98,8 @@ export function SettingsPopup({
   onEdited: (edited: boolean) => void;
 }) {
   const { busy, done, rejection, run } = useAction(send);
+  /** Something changed since the last save. */
+  const [touched, setTouched] = useState(false);
   return (
     <Popup label={text.settings.title} title={text.settings.title} width={52}>
       <Fields>
@@ -99,17 +116,21 @@ export function SettingsPopup({
           submitLabel={text.settings.save}
           busyLabel={text.confirming}
           busy={busy}
-          onEdited={onEdited}
-          onSubmit={(settings) =>
+          confirmation={done && !touched && <Saved />}
+          onEdited={(edited) => {
+            setTouched(true);
+            onEdited(edited);
+          }}
+          onSubmit={(settings) => {
+            setTouched(false);
             void run({
               type: "fishbowl.configure",
               expectedVersion: view.version,
               settings,
-            })
-          }
+            });
+          }}
         />
       </Fields>
-      {done && <SavedToast />}
       <RejectionNotice rejection={rejection} />
     </Popup>
   );

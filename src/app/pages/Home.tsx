@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { catalog } from "@/constants/catalog.ts";
 
 import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
+import { LastRoom } from "@/app/components/LastRoom.tsx";
 import { RoomCode } from "@/app/components/RoomCode.tsx";
 import { Arrow } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom } from "@/app/lib/api.ts";
@@ -156,19 +157,12 @@ function intro(root: HTMLElement, show: Show) {
   });
 }
 
-/** The way back for someone who left a room that is still open. */
 function ReturnToRoom() {
   const [hosted] = useState(readLatestHost);
   const [joined] = useState(readLatestGuest);
   const pin = hosted ?? joined;
-  if (!pin) return null;
   return (
-    <button
-      className="action return"
-      onClick={() => enterRoom(`/${hosted ? "host" : "r"}/${pin}`)}
-    >
-      {text.home.returnTo(pin)}
-    </button>
+    pin && <LastRoom className="return" pin={pin} hosted={hosted !== null} />
   );
 }
 

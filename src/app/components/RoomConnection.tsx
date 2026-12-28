@@ -171,25 +171,38 @@ function Disconnected({ title, comfort }: { title?: string; comfort: string }) {
   );
 }
 
-/** Lies over the top edge, so that nothing moves under a thumb. */
-const OfflineBadge = styled.div`
+/** Hangs from the edge, so that it covers little and moves nothing. */
+const OfflineTab = styled.div`
   position: fixed;
-  top: 0.3rem;
+  top: 0;
   left: 50%;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   transform: translateX(-50%);
-  padding: 0.1rem 0.9rem;
-  border: var(--edge);
-  border-radius: 2rem;
-  background: #f4e6ff;
-  font-size: 0.85rem;
+  padding: 0.1rem 0.9rem 0.2rem;
+  border-radius: 0 0 0.9rem 0.9rem;
+  background: var(--ink);
+  color: #fffdf6;
+  font-size: 0.88rem;
   font-weight: 700;
   white-space: nowrap;
+  pointer-events: none;
+  svg {
+    width: 1.3em;
+    fill: none;
+    stroke: var(--lemon);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   /* The round is shown in the middle, so a wide screen has it by the home icon. */
   @media (min-width: 48rem) {
-    top: 1.4rem;
     left: calc(4vw + max(44px, 2.8rem) + 0.6rem);
     transform: none;
+    padding: 0.3rem 1.2rem 0.4rem;
+    font-size: 1.15rem;
   }
   @media (min-width: 75rem) {
     left: calc(2vw + max(44px, 2.8rem) + 0.6rem);
@@ -197,9 +210,12 @@ const OfflineBadge = styled.div`
   /* A phone on its side has the round there, and room only at the bottom. */
   @media (orientation: landscape) and (max-height: 34rem) {
     top: auto;
-    bottom: 0.1rem;
+    bottom: 0;
     left: 50%;
     transform: translateX(-50%);
+    padding: 0.1rem 0.9rem;
+    border-radius: 0.9rem 0.9rem 0 0;
+    font-size: 0.88rem;
   }
 `;
 
@@ -245,7 +261,12 @@ export function RoomConnection({
     <>
       {lost && <Disconnected title={title} comfort={comfort} />}
       {!lost && !online && (
-        <OfflineBadge role="status">{text.offline}</OfflineBadge>
+        <OfflineTab role="status">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 9Q12 1.5 21 9M7 13.5Q12 9 17 13.5M12 18v.2M4 3l16 18" />
+          </svg>
+          {text.offline}
+        </OfflineTab>
       )}
       {/* Hidden rather than removed, so that unsent text survives. */}
       <div hidden={lost}>{children}</div>

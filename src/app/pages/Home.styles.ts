@@ -574,8 +574,6 @@ export const Lobby = styled.main`
     position: absolute;
     left: 1rem;
     top: 1rem;
-    font-size: 0.92rem;
-    background: var(--lilac);
   }
   .error {
     width: 100%;
@@ -588,13 +586,12 @@ export const Lobby = styled.main`
   @media (max-width: 56rem) {
     .return {
       position: static;
-      margin: 0 0 1.1rem;
-      min-height: 2.15rem;
+      margin: 0 0 0.9rem;
     }
   }
   @media (max-width: 730px) {
     &:has(.return) .art {
-      aspect-ratio: 2.85;
+      aspect-ratio: 3.15;
     }
   }
   @media (max-width: 360px) {
@@ -636,10 +633,6 @@ export const Lobby = styled.main`
     }
     .bunny {
       left: 96%;
-    }
-    .return {
-      font-size: 0.78rem;
-      padding: 0.25rem;
     }
   }
   @media (min-width: 560px) and (max-height: 500px) {

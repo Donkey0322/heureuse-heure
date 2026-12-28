@@ -34,6 +34,22 @@ const Layout = styled.div`
     --peek: 1.8s;
   }
 
+  /* On its side, a phone has the room beside the television. */
+  @media (orientation: landscape) and (max-height: 34rem) {
+    display: grid;
+    grid-template-columns: minmax(0, 19rem) minmax(0, 21rem);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.25rem, 5vw, 3rem);
+    max-width: none;
+    min-height: calc(100svh - 5.6rem);
+    padding: 0;
+    > :first-child {
+      width: 100%;
+      margin-block: 3rem 1.1rem;
+    }
+  }
+
   h1 {
     margin: 0;
     font-size: clamp(1.7rem, 8.4vw, 2.05rem);
@@ -93,6 +109,18 @@ const Layout = styled.div`
   }
   .code:has([aria-invalid="true"]):not(:focus-within) i {
     border-color: #ad1d53;
+  }
+  @media (orientation: landscape) and (max-height: 34rem) {
+    form > * {
+      margin-top: 0.7rem;
+    }
+    #nickname,
+    .code i {
+      height: 3.1rem;
+    }
+    button[type="submit"] {
+      min-height: 3.2rem;
+    }
   }
 `;
 
@@ -192,7 +220,7 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
   };
 
   return (
-    <Page>
+    <Page wide>
       <Layout style={{ paddingBottom: room }}>
         <Television friends={!editing}>
           {/* What the big screen will show, so that people know where to look. */}
@@ -209,52 +237,54 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
             </>
           )}
         </Television>
-        {notFound ? (
-          <div role="alert" key="problem">
-            <h1>{text.join.notFound}</h1>
-            <p>{text.join.hint}</p>
-          </div>
-        ) : (
-          <div key="question">
-            <h1>{text.join.title}</h1>
-            <p>{text.join.purpose}</p>
-          </div>
-        )}
-        {error && !notFound && <ErrorNotice {...text.error(error)} />}
-        <form ref={form} onSubmit={(event) => void join(event)}>
-          {editing && (
-            <RoomCode
-              pin={pin}
-              busy={busy}
-              invalid={notFound && pin !== ""}
-              onChange={(value) => {
-                setPin(value);
-                setError(null);
-              }}
-            />
+        <div>
+          {notFound ? (
+            <div role="alert" key="problem">
+              <h1>{text.join.notFound}</h1>
+              <p>{text.join.hint}</p>
+            </div>
+          ) : (
+            <div key="question">
+              <h1>{text.join.title}</h1>
+              <p>{text.join.purpose}</p>
+            </div>
           )}
-          <HiddenLabel htmlFor="nickname" $hidden={!editing}>
-            {text.join.nickname}
-          </HiddenLabel>
-          <input
-            id="nickname"
-            required
-            maxLength={MAX_NICKNAME_CHARACTERS}
-            autoComplete="nickname"
-            enterKeyHint="go"
-            placeholder={text.join.nickname}
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-          />
-          <Join type="submit" disabled={busy || !nickname.trim()}>
-            {busy
-              ? text.join.joining
-              : editing
-                ? text.join.retry
-                : text.join.join}
-            {!busy && nickname.trim() && <Arrow />}
-          </Join>
-        </form>
+          {error && !notFound && <ErrorNotice {...text.error(error)} />}
+          <form ref={form} onSubmit={(event) => void join(event)}>
+            {editing && (
+              <RoomCode
+                pin={pin}
+                busy={busy}
+                invalid={notFound && pin !== ""}
+                onChange={(value) => {
+                  setPin(value);
+                  setError(null);
+                }}
+              />
+            )}
+            <HiddenLabel htmlFor="nickname" $hidden={!editing}>
+              {text.join.nickname}
+            </HiddenLabel>
+            <input
+              id="nickname"
+              required
+              maxLength={MAX_NICKNAME_CHARACTERS}
+              autoComplete="nickname"
+              enterKeyHint="go"
+              placeholder={text.join.nickname}
+              value={nickname}
+              onChange={(event) => setNickname(event.target.value)}
+            />
+            <Join type="submit" disabled={busy || !nickname.trim()}>
+              {busy
+                ? text.join.joining
+                : editing
+                  ? text.join.retry
+                  : text.join.join}
+              {!busy && nickname.trim() && <Arrow />}
+            </Join>
+          </form>
+        </div>
       </Layout>
     </Page>
   );

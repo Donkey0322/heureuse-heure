@@ -8,7 +8,8 @@ import type { ErrorCode } from "@/types/protocol.ts";
 import { catalog } from "@/constants/catalog.ts";
 
 import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
-import { Button, Card, Page, Title } from "@/app/components/ui.tsx";
+import { LastRoom } from "@/app/components/LastRoom.tsx";
+import { Card, Page, Title } from "@/app/components/ui.tsx";
 import { GameNotReady } from "@/app/components/WrongPlace.tsx";
 import { SettingsForm } from "@/app/games/fishbowl/SettingsForm.tsx";
 import { createRoom, errorCodeOf } from "@/app/lib/api.ts";
@@ -21,6 +22,9 @@ import {
 } from "@/app/lib/session.ts";
 import { useIntro } from "@/app/lib/useIntro.ts";
 import { text } from "@/app/text.ts";
+
+/** A phone on its side has no height for one card below the other. */
+const sideways = "(orientation: landscape) and (max-height: 34rem)";
 
 const Layout = styled.div`
   display: grid;
@@ -39,6 +43,14 @@ const Layout = styled.div`
     gap: 1.25rem;
     max-width: 29rem;
     font-size: 1rem;
+  }
+  @media ${sideways} {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr);
+    align-content: center;
+    justify-content: center;
+    gap: 1.25rem;
+    max-width: 44rem;
+    min-height: calc(100svh - 5.6rem);
   }
 `;
 
@@ -73,6 +85,17 @@ const Intro = styled(Card)`
     }
     h1 {
       font-size: 2.25rem;
+    }
+  }
+  @media ${sideways} {
+    &::before {
+      aspect-ratio: 2.05;
+    }
+    h1 {
+      font-size: 2rem;
+    }
+    p {
+      display: none;
     }
   }
 `;
@@ -114,6 +137,16 @@ const Rounds = styled.ol`
       padding: 0.45rem 2vw;
     }
   }
+  @media ${sideways} {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    @media (max-width: 48rem) {
+      display: none;
+    }
+    span {
+      padding: 0.3rem 0.5rem;
+    }
+  }
 `;
 
 const Options = styled(Card)`
@@ -137,6 +170,17 @@ const Options = styled(Card)`
       padding: 0.55rem;
     }
   }
+  @media ${sideways} {
+    padding: 0.7rem 1rem 0.9rem;
+    h2 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    /* The settings. */
+    form > :has(input) {
+      margin: 0.35rem 0;
+    }
+  }
 `;
 
 const Equipment = styled.div`
@@ -148,38 +192,21 @@ const Equipment = styled.div`
     font-size: 0.88rem;
     padding: 0.65rem 0;
   }
+  @media ${sideways} {
+    padding: 0.4rem 0 0.5rem;
+  }
 `;
 
-const LastRoom = styled(Button)`
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.35rem 0.8rem;
-  background: var(--lilac);
-  margin-bottom: 1.4rem;
-  font-size: 1.22rem;
-  text-align: left;
-  @media (max-width: 59rem) {
-    font-size: 1rem;
-    margin-bottom: 1rem;
-  }
-  font-weight: 600;
-  &::before {
-    content: "";
-    background: url(/friends.webp) left center / 200% auto no-repeat;
-    flex: 0 0 2.7rem;
-    aspect-ratio: 1;
-  }
-  span {
-    margin-left: auto;
-    white-space: nowrap;
-    font-weight: 700;
-  }
-  @media (max-width: 23rem) {
-    font-size: 0.9rem;
-    padding: 0.4rem;
-    gap: 0.3rem;
+const Return = styled(LastRoom)`
+  && {
+    width: 100%;
+    margin-bottom: 1.25rem;
+    @media (max-width: 59rem) {
+      margin-bottom: 1rem;
+    }
+    @media ${sideways} {
+      margin-bottom: 0.6rem;
+    }
   }
 `;
 
@@ -250,16 +277,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
           </Rounds>
         </Intro>
         <div>
-          {latest && (
-            <LastRoom
-              disabled={busy}
-              aria-label={text.home.returnTo(latest)}
-              onClick={() => enterRoom(`/host/${latest}`)}
-            >
-              {text.newRoom.existing(latest)}
-              <span>{text.newRoom.returnToRoom} →</span>
-            </LastRoom>
-          )}
+          {latest && <Return pin={latest} hosted disabled={busy} />}
           <Options>
             <h2>{text.settings.title}</h2>
             <SettingsForm

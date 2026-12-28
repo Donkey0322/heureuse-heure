@@ -66,9 +66,9 @@ test("guests join by QR code and by PIN, and survive a reload", async ({
   ).toBeVisible();
   await host.getByLabel("Seconds per turn").fill("60");
   await host.getByRole("button", { name: "Save settings" }).click();
-  await expect(host.getByText("Saved.")).toBeVisible();
+  await expect(host.getByText("Saved!")).toBeVisible();
   await expect(scanned.getByText("60 seconds each")).toBeVisible();
-  await expect(host.getByText("Saved.")).toBeHidden();
+  await expect(host.getByText("Saved!")).toBeHidden();
 
   await Promise.all([host.reload(), scanned.reload()]);
   await expect(host.getByText("2 joined")).toBeVisible();
@@ -422,7 +422,7 @@ test("host and guest can go home and return, until the host closes the room", as
   await guest.getByRole("button", { name: "Back to home" }).click();
   for (const page of [host, guest]) {
     await expect(page.getByLabel("Room code")).toBeVisible();
-    await expect(page.getByText("Return to room")).toBeHidden();
+    await expect(page.getByText("Last room")).toBeHidden();
   }
 });
 
@@ -457,7 +457,7 @@ test("the last room banner returns the host to the same room", async ({
   await page.getByRole("button", { name: "Open a room" }).click();
   await page.setViewportSize({ width: 375, height: 812 });
   const banner = page.getByRole("button", { name: `Return to room ${pin}` });
-  await expect(banner).toContainText(`Last room · ${pin}`);
+  await expect(banner).toContainText(`Last room Return to ${pin}`);
   await banner.click();
   await expect(page).toHaveURL(room);
   await expect(

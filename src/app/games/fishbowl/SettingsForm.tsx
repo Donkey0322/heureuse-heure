@@ -24,6 +24,11 @@ const SubmitButton = styled(Button)`
   }
 `;
 
+const Submit = styled.div`
+  position: relative;
+  display: grid;
+`;
+
 const Counter = styled.div<{ $large: boolean }>`
   display: flex;
   align-items: center;
@@ -183,6 +188,8 @@ type Props = {
   onEdited?: (edited: boolean) => void;
   /** Between the fields and the button. */
   children?: ReactNode;
+  /** Lies over the button once the settings are stored. */
+  confirmation?: ReactNode;
   /** With pictures, and readable from afar on a TV. */
   large?: boolean;
   /** Says what the settings lead to. */
@@ -197,6 +204,7 @@ export function SettingsForm({
   onSubmit,
   onEdited,
   children,
+  confirmation,
   large = false,
   describe,
 }: Props) {
@@ -283,10 +291,13 @@ export function SettingsForm({
       })}
       {note && <Note aria-live="polite">{note}</Note>}
       {children}
-      <SubmitButton type="submit" disabled={busy}>
-        <span>{submitLabel}</span>
-        <span>{busyLabel}</span>
-      </SubmitButton>
+      <Submit>
+        <SubmitButton type="submit" disabled={busy}>
+          <span>{submitLabel}</span>
+          <span>{busyLabel}</span>
+        </SubmitButton>
+        {confirmation}
+      </Submit>
     </form>
   );
 }
