@@ -1,4 +1,4 @@
-import { createDatabase } from "./db/database.ts";
+import { createDatabase, waitForDatabase } from "./db/database.ts";
 import { migrate } from "./db/migrate.ts";
 import { startServer } from "./server.ts";
 
@@ -13,7 +13,12 @@ const {
 if (!DATABASE_URL) throw new Error("Set DATABASE_URL.");
 
 const database = createDatabase(DATABASE_URL);
-await migrate(database);
+// The hosting shows only this output, so say what a stuck start waits for.
+console.log("Connecting to the database");
+await waitForDatabase(database);
+console.log("Updating the tables");
+const applied = await migrate(database);
+console.log(applied.length ? `Applied ${applied.join(", ")}` : "Up to date");
 const server = await startServer(database, {
   port: Number(PORT ?? 3001),
   redisUrl: REDIS_URL,
