@@ -98,16 +98,18 @@ export function createHttpHandler(
     request: IncomingMessage,
     enter: (database: Database, input: unknown) => Promise<T>
   ): Promise<T> => {
-    const address = addressOf(request);
-    if (await wrongPins.exceeded(address)) throw new GameError("RATE_LIMITED");
-    try {
-      return await enter(database, await readJson(request));
-    } catch (error) {
-      if (error instanceof GameError && error.code === "ROOM_NOT_FOUND") {
-        await wrongPins.record(address);
+    // Before the attempt starts, or slow senders could hold up all others.
+    const input = await readJson(request);
+    return wrongPins.attempt(addressOf(request), async (count) => {
+      try {
+        return await enter(database, input);
+      } catch (error) {
+        if (error instanceof GameError && error.code === "ROOM_NOT_FOUND") {
+          await count();
+        }
+        throw error;
       }
-      throw error;
-    }
+    });
   };
 
   const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> =
@@ -123,12 +125,12 @@ export function createHttpHandler(
       },
 
       "POST /api/rooms": async (request) => {
-        const address = addressOf(request);
-        if (await roomsCreated.exceeded(address))
-          throw new GameError("RATE_LIMITED");
-        const room = await createRoom(database, await readJson(request));
-        await roomsCreated.record(address);
-        return room;
+        const input = await readJson(request);
+        return roomsCreated.attempt(addressOf(request), async (count) => {
+          const room = await createRoom(database, input);
+          await count();
+          return room;
+        });
       },
 
       "POST /api/rooms/find": (request) => tryPin(request, findRoom),
