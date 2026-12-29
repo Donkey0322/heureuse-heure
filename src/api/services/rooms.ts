@@ -18,6 +18,7 @@ import {
   findRoomRequest,
   joinRoomRequest,
   nextMatchRequest,
+  removePlayerRequest,
   sessionToken,
 } from "@/modules/protocol/schemas.ts";
 
@@ -331,6 +332,39 @@ export async function startNextMatch(
   });
 }
 
+/**
+ * Takes a guest out of the room, until the match needs its players. The guest
+ * can join again as someone new, because without accounts nobody can be told
+ * from a stranger. Repeating the call changes nothing.
+ */
+export async function removePlayer(
+  database: Database,
+  input: unknown
+): Promise<{ participantId: string }> {
+  const { token, participantId } = parse(removePlayerRequest, input);
+  return transaction(database, async (client) => {
+    const session = await authenticate(client, token, "UPDATE");
+    if (session.actor.role !== "host") throw new GameError("FORBIDDEN");
+    const now = await database.clock(client);
+    requireOpen(session, now);
+
+    const { roomId, activeMatchId } = session;
+    if (!(await listPlayers(client, roomId)).includes(participantId)) {
+      return { participantId };
+    }
+    const match = (await lockMatch(client, roomId, activeMatchId))!;
+    const status = match.game.status(match.state);
+    if (!status.gathering) {
+      throw new GameError("WRONG_PHASE", { phase: status.phase });
+    }
+    await client.query("DELETE FROM participant WHERE id = $1", [
+      participantId,
+    ]);
+    await notifyRoom(client, roomId, now);
+    return { participantId };
+  });
+}
+
 /** Ends the room for everyone. Repeating the call changes nothing. */
 export async function closeRoom(
   database: Database,
@@ -384,6 +418,8 @@ export type LoadedRoom = {
   open: boolean;
   /** Grows with every change to the room. */
   revision: number;
+  /** Whether someone is still in the room. */
+  has(actor: Actor): boolean;
   /** Projects an open room for one of its participants. */
   snapshotFor(actor: Actor): RoomSnapshot;
 };
@@ -426,6 +462,7 @@ export async function loadRoom(
     return {
       open: row.closes_at > now && followsCurrentRules(row),
       revision: row.revision,
+      has: ({ id }) => row.participants.some((each) => each.id === id),
       snapshotFor: (actor) => ({
         v: 2,
         serverTimeMs: now,

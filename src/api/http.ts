@@ -17,6 +17,7 @@ import {
   createRoom,
   findRoom,
   joinRoom,
+  removePlayer,
   startNextMatch,
 } from "./services/rooms.ts";
 
@@ -148,6 +149,12 @@ export function createHttpHandler(
         const match = await startNextMatch(database, await readJson(request));
         onChange();
         return match;
+      },
+
+      "POST /api/rooms/remove": async (request) => {
+        const player = await removePlayer(database, await readJson(request));
+        onChange();
+        return player;
       },
 
       "POST /api/rooms/close": async (request) => {

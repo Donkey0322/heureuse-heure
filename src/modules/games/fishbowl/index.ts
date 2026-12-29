@@ -348,6 +348,7 @@ export const fishbowl: GameDefinition<State, Settings, Command, View> = {
     version: state.version,
     deadline: dueDeadline(state),
     finished: state.phase === "FINISHED",
+    gathering: state.phase === "LOBBY",
   }),
 
   view,

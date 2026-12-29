@@ -251,6 +251,12 @@ export const Button = styled.button`
   }
 `;
 
+/** For what cannot be undone. */
+export const Danger = styled(Button)`
+  background: #d3265f;
+  color: #fff;
+`;
+
 export const Arrow = () => (
   <svg aria-hidden="true" viewBox="0 0 24 24">
     <path d="M4 12h16M13 5l7 7-7 7" />

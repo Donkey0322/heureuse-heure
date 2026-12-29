@@ -416,6 +416,84 @@ it("shows a name to the clue giver only, until time runs out", async () => {
   });
 });
 
+it("lets only the host remove a guest, who can come back as someone new", async () => {
+  const { room, host } = await openRoom();
+  const { token: hostToken } = host.socket.auth as { token: string };
+  const removed = await join(room.pin, "Mia");
+  const other = await join(room.pin, "Leo");
+  await Promise.all(
+    [host, removed.device, other.device].map((device) =>
+      device.until((snapshot) => countGuests(snapshot) === 2)
+    )
+  );
+  const participantId = removed.device.latest!.me.id;
+  const remove = (token: string, id = participantId) =>
+    post("/api/rooms/remove", { token, participantId: id });
+
+  expect((await remove(other.token)).status).toBe(403);
+  // Nobody can remove the host, or a guest of another room.
+  const elsewhere = await openRoom();
+  const stranger = await join(elsewhere.room.pin, "Zoe");
+  await stranger.device.until(() => true);
+  await remove(hostToken, host.latest!.me.id);
+  await remove(hostToken, stranger.device.latest!.me.id);
+
+  // The second request stands for a retry after a lost answer.
+  for (let i = 0; i < 2; i++)
+    expect((await remove(hostToken)).status).toBe(200);
+  await expect.poll(() => removed.device.ended).toBe("REMOVED");
+  await expect.poll(() => removed.device.socket.connected).toBe(false);
+  await Promise.all(
+    [host, other.device].map((device) =>
+      device.until((snapshot) => countGuests(snapshot) === 1)
+    )
+  );
+  await elsewhere.host.until((snapshot) => countGuests(snapshot) === 1);
+  expect(other.device.ended).toBeUndefined();
+  expect(host.ended).toBeUndefined();
+
+  const late = connect(removed.token);
+  await expect.poll(() => late.ended).toBe("UNAUTHENTICATED");
+  await join(room.pin, "Mia");
+  await host.until((snapshot) => countGuests(snapshot) === 2);
+});
+
+it("removes nobody once the teams are fixed, until the next match", async () => {
+  const room = await (await Room.open(test.database)).prepare();
+  const [participantId] = [...room.tokens.keys()];
+  const remove = () =>
+    post("/api/rooms/remove", { token: room.host, participantId });
+  expect(await remove()).toMatchObject({
+    status: 400,
+    body: { code: "WRONG_PHASE" },
+  });
+  for (let round = 0; round < 3; round++) {
+    const { performer } = await room.startTurn();
+    await room.guess(performer, 4);
+  }
+  expect((await remove()).body).toMatchObject({ code: "WRONG_PHASE" });
+  const next = await post("/api/rooms/next-match", {
+    token: room.host,
+    finishedMatchId: room.matchId,
+    gameId: "fishbowl",
+  });
+  expect(next.status).toBe(200);
+  expect((await remove()).status).toBe(200);
+});
+
+it("never takes a guest who is just arriving for a removed one", async () => {
+  const { room, host } = await openRoom();
+  const guests = await Promise.all(
+    Array.from({ length: 30 }, (_, n) => join(room.pin, `P${n}`))
+  );
+  await Promise.all(
+    [host, ...guests.map(({ device }) => device)].map((device) =>
+      device.until((snapshot) => countGuests(snapshot) === 30)
+    )
+  );
+  expect(guests.filter(({ device }) => device.ended)).toEqual([]);
+});
+
 it("starts another match in the same room, once", async () => {
   const room = await (await Room.open(test.database)).prepare();
   const guestToken = [...room.tokens.values()][0]!;

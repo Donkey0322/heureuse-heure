@@ -22,17 +22,17 @@ The website reminds everyone of the current round's rule. It cannot check it. Th
 
 ## 2. Roles and screens
 
-| Role                | Sees                                                                                                                                                                     | Can do                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| 關主 · Host         | QR code, teams, both scores, clock, round and who is next. No name before the game ends, except the guesses of the latest turn when they open the list to fix the score. | Set up the room, start the game, replace an absent clue giver, decide which guesses count, play again, close the room. |
-| 提示者 · Clue giver | One name at a time during their own turn                                                                                                                                 | Start the clock, count a guessed name, skip one at a time.                                                             |
-| 參加者 · Player     | A standby screen: teammates, scores, clock and who is playing                                                                                                            | Write names. Otherwise the phone can stay in a pocket.                                                                 |
+| Role                | Sees                                                                                                                                                                     | Can do                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 關主 · Host         | QR code, teams, both scores, clock, round and who is next. No name before the game ends, except the guesses of the latest turn when they open the list to fix the score. | Set up the room, remove a player, start the game, replace an absent clue giver, decide which guesses count, play again, close the room. |
+| 提示者 · Clue giver | One name at a time during their own turn                                                                                                                                 | Start the clock, count a guessed name, skip one at a time.                                                                              |
+| 參加者 · Player     | A standby screen: teammates, scores, clock and who is playing                                                                                                            | Write names. Otherwise the phone can stay in a pocket.                                                                                  |
 
 The host's page is meant for a computer connected to a TV, so it is large and safe for everyone to see. The game runs without the host, who only steps in to correct a score. A host who wants to play joins with their own phone, like everyone else.
 
 ## 3. Rules
 
-- Two teams of at least two players. The page suggests balanced teams and the host can move people until the teams are locked. Guests who join later watch.
+- Two teams of at least two players. The page suggests balanced teams and the host can move people until the teams are locked. Until then the host can also remove someone, who can join again with the code. Guests who join later watch.
 - Each person writes up to five names. The host can choose a maximum from 1 to 10, and a turn length from 15 to 180 seconds, 45 by default. Both can change until the game starts, but the maximum cannot drop below what someone already sent.
 - A name has at most 40 characters. A name that is already in the bowl is refused, ignoring case, width and spacing. People can change their own names until the game starts.
 - The game can start once there are at least as many names as players, whoever wrote them.

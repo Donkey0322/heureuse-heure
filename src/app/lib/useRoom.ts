@@ -43,6 +43,7 @@ export function useRoom<View>(token: string) {
 
   useEffect(() => {
     let firstOfConnection = true;
+    let over = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const socket: RoomSocket = io(API_URL || undefined, {
       transports: ["websocket"],
@@ -65,11 +66,14 @@ export function useRoom<View>(token: string) {
       setSnapshot(next as RoomSnapshot<View>);
       setOnline(true);
     });
-    socket.on("closed", setClosed);
+    socket.on("closed", (code) => {
+      over = true;
+      setClosed(code);
+    });
     socket.on("disconnect", (reason) => {
       setOnline(false);
       // The library reconnects by itself except after a server's disconnect.
-      if (reason === "io server disconnect") {
+      if (reason === "io server disconnect" && !over) {
         retry = setTimeout(() => socket.connect(), RETRY_MS);
       }
     });

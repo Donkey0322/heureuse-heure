@@ -58,6 +58,12 @@ export const startNextMatch = (request: {
   settings: unknown;
 }) => post<{ matchId: string }>("/api/rooms/next-match", request);
 
+/** Takes a guest out of the room, until the teams are fixed. */
+export const removePlayer = (request: {
+  token: string;
+  participantId: string;
+}) => post<{ participantId: string }>("/api/rooms/remove", request);
+
 /** Ends the room for everyone. */
 export const closeRoom = (request: { token: string }) =>
   post<{ roomId: string }>("/api/rooms/close", request);

@@ -55,6 +55,10 @@ const errors: Partial<
     title: "Too many attempts",
     hint: "Wait a minute and try again",
   },
+  REMOVED: {
+    title: "The host removed you",
+    hint: "Was it a mistake? Ask the host",
+  },
   ROOM_EXPIRED: {
     title: "This room has closed",
     hint: "Ask the host for a new code",
@@ -149,6 +153,8 @@ export const text = {
     thanks: "Thanks for playing!",
     notInRoom: "You are not in this room",
     joinAgain: "Join again to keep playing",
+    removed: "The host removed you",
+    removedHint: "Was it a mistake? Ask the host",
     newRoom: "Open a new room",
   },
 
@@ -267,6 +273,14 @@ export const text = {
     everyoneIn: "Is everyone in?",
     wait: "Wait for more",
     lock: "Lock teams",
+    remove: "Remove a player",
+    removeTitle: "Remove a player",
+    removeHint: "Who should leave the room?",
+    removeConfirm: (name: string) => `Remove ${name}?`,
+    removeConfirmHint: "They can still join again with the room code.",
+    removeConfirmed: "Yes, remove",
+    removing: "Removing…",
+    keep: "Keep them",
     startHint:
       "Teams cannot change after this. Anyone who joins later watches.",
     /** Below their number. */

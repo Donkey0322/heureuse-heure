@@ -12,7 +12,7 @@ import { text } from "@/app/text.ts";
 import { ErrorNotice } from "./ErrorNotice.tsx";
 import { Popup } from "./Popup.tsx";
 import { Answers, Question } from "./Question.tsx";
-import { Button } from "./ui.tsx";
+import { Button, Danger } from "./ui.tsx";
 
 const Trigger = styled(Button)`
   background: #fffdf6;
@@ -23,11 +23,6 @@ const Trigger = styled(Button)`
   &:hover {
     background: #ffe2eb;
   }
-`;
-
-const Danger = styled(Button)`
-  background: #d3265f;
-  color: #fff;
 `;
 
 export function CloseRoom({ pin, token }: { pin: string; token: string }) {

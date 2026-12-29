@@ -7,6 +7,7 @@ export const errorCodes = [
   "INVALID_SETTINGS",
   "REQUEST_CONFLICT",
   "GAME_UNAVAILABLE",
+  "REMOVED",
   "ROOM_NOT_FOUND",
   "ROOM_EXPIRED",
   "ROOM_FULL",

@@ -44,6 +44,11 @@ export const nextMatchRequest = z.strictObject({
 
 export const closeRoomRequest = z.strictObject({ token: sessionToken });
 
+export const removePlayerRequest = z.strictObject({
+  token: sessionToken,
+  participantId: id,
+});
+
 export const displayRequest = z.strictObject({
   token: sessionToken,
   displayToken: sessionToken,
