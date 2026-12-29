@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-29)
+
+### Delivery
+
+- run the live site on Node.js 26 ([211e2cb](https://github.com/Donkey0322/heureuse-heure/commit/211e2cbc98f733c36d84bd2a704013119fdbf73f))
+
 ## 1.1.1 (2026-12-29)
 
 ### Fixes
