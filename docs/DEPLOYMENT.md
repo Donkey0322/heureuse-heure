@@ -143,8 +143,8 @@ Checked on 2026-12-29 on the hosted services:
 
 - After Vercel and both Render Blueprints were connected to a new repository, rooms opened on staging and on the live site.
 - 1.1.2 moved both sides to Node.js 26. Render's logs show 26.15.1 for both APIs, and Publish release opened a room on the live site.
+- Guests on different networks have separate limits. On staging, a phone on another network joined a room while the development computer's network was refused for wrong PINs.
 
 Not checked yet:
 
-- That guests on different networks have separate limits.
 - Waking a sleeping server, response times on mobile networks and real phones.
