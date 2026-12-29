@@ -6,6 +6,7 @@ import type { ClientEvents, ServerEvents } from "@/types/realtime.ts";
 import type { Server as HttpServer } from "node:http";
 
 import { GameError } from "@/modules/games/error.ts";
+import { sessionToken } from "@/modules/protocol/schemas.ts";
 
 import { executeCommand } from "./services/commands.ts";
 import { getRevisions } from "./services/outbox.ts";
@@ -111,7 +112,11 @@ export function createRealtime(
   }
 
   io.use((socket, next) => {
-    const token = String(socket.handshake.auth.token ?? "");
+    // Strangers can send anything here, and an error thrown in this function
+    // would stop the server.
+    const parsed = sessionToken.safeParse(socket.handshake.auth.token);
+    if (!parsed.success) return next(new Error("UNAUTHENTICATED"));
+    const token = parsed.data;
     getSession(database, token).then(
       ({ roomId, actor }) => {
         Object.assign(socket.data, { token, roomId, actor });
