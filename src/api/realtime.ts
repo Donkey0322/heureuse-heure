@@ -82,6 +82,7 @@ export function createRealtime(
   async function update(roomId: string) {
     const ids = io.sockets.adapter.rooms.get(roomId);
     if (!ids) return;
+    const present = new Set(ids);
     const room = await loadRoom(database, roomId);
     // Read again: devices may have come and gone while the room was loading.
     for (const id of io.sockets.adapter.rooms.get(roomId) ?? []) {
@@ -89,6 +90,11 @@ export function createRealtime(
       if (!socket) continue;
       if (!room.open) {
         socket.emit("closed", "ROOM_EXPIRED");
+        socket.disconnect();
+      } else if (!room.has(socket.data.actor)) {
+        // Someone who came while the room was loading gets another update.
+        if (!present.has(id)) continue;
+        socket.emit("closed", "REMOVED");
         socket.disconnect();
       } else if (socket.data.revision !== room.revision) {
         socket.emit("snapshot", room.snapshotFor(socket.data.actor));

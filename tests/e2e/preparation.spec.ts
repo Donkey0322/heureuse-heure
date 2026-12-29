@@ -165,3 +165,49 @@ test("a higher maximum opens more slots without losing a draft", async ({
   await button(an, "大雄").click();
   await expect(an.getByLabel("Name 1")).toHaveValue("大雄");
 });
+
+test("the host removes a player, who can scan the code to return", async ({
+  page: host,
+  browser,
+}) => {
+  await openRoom(host);
+  await expect(button(host, "Remove a player")).toBeHidden();
+  const path = await roomPath(host);
+  const [mia, leo] = (await joinAll(browser, path, ["Mia", "Leo"])) as [
+    Page,
+    Page,
+  ];
+  const dialog = host.getByRole("dialog");
+  await button(host, "Remove a player").click();
+  await dialog.getByRole("button", { name: "Mia" }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Remove Mia?" })
+  ).toBeVisible();
+  // A slip of the finger removes nobody.
+  await dialog.getByRole("button", { name: "Keep them" }).click();
+  await expect(dialog.getByRole("listitem")).toHaveText(["Mia", "Leo"]);
+  await dialog.getByRole("button", { name: "Mia" }).click();
+  await dialog.getByRole("button", { name: "Yes, remove" }).click();
+  // Ready for the next one.
+  await expect(dialog.getByRole("listitem")).toHaveText(["Leo"]);
+
+  await expect(
+    mia.getByRole("heading", { name: "The host removed you" })
+  ).toBeVisible();
+  // Longer than the pause before a lost connection returns.
+  await mia.waitForTimeout(2_500);
+  await expect(
+    mia.getByRole("heading", { name: "The host removed you" })
+  ).toBeVisible();
+  await expect(leo.getByText("you are in")).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(team(host, "Team A")).toHaveText(["Leo"]);
+  await button(mia, "Back to home").click();
+  await expect(button(mia, "Open a room")).toBeVisible();
+  await mia.goto(path);
+  await mia.getByLabel("Your nickname").fill("Mia");
+  await button(mia, "Join").click();
+  await expect(mia.getByText("you are in")).toBeVisible();
+  await expect(team(host, "Team B")).toHaveText(["Mia"]);
+});

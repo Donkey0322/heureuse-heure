@@ -18,6 +18,8 @@ type Props = {
   playAgain: () => Promise<unknown>;
   /** How to join, shown until the teams are fixed. */
   joinCard: ReactNode;
+  /** Works until the teams are fixed. */
+  removePlayer: (participantId: string) => Promise<unknown>;
 };
 
 export function HostView({
@@ -26,6 +28,7 @@ export function HostView({
   serverNow,
   playAgain,
   joinCard,
+  removePlayer,
 }: Props) {
   const { matchId, view } = snapshot;
   // Remembers which stored settings were edited, so that saving, or a change
@@ -55,6 +58,7 @@ export function HostView({
         unsaved={unsaved}
         settings={settings}
         joinCard={joinCard}
+        removePlayer={removePlayer}
       />
     );
   }

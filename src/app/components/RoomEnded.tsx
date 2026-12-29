@@ -26,6 +26,11 @@ type Props = {
 /** A room that has closed is the end of a good evening, and not a mistake. */
 export function RoomEnded({ reason, children }: Props) {
   const over = reason === "ROOM_EXPIRED";
+  const [title, hint] = over
+    ? [text.ended.closed, text.ended.thanks]
+    : reason === "REMOVED"
+      ? [text.ended.removed, text.ended.removedHint]
+      : [text.ended.notInRoom, text.ended.joinAgain];
   return (
     <Notice
       picture={
@@ -37,8 +42,8 @@ export function RoomEnded({ reason, children }: Props) {
           )}
         </Television>
       }
-      title={over ? text.ended.closed : text.ended.notInRoom}
-      hint={over ? text.ended.thanks : text.ended.joinAgain}
+      title={title}
+      hint={hint}
     >
       {children}
     </Notice>

@@ -17,6 +17,7 @@ import { text } from "@/app/text.ts";
 
 import { Heading, Screen, Squad, StepTools } from "./HostScreen.tsx";
 import { guestsOf, nicknameOf } from "./participants.ts";
+import { RemovePlayer } from "./RemovePlayer.tsx";
 import { TeamIcon } from "./TeamIcon.tsx";
 import { placeGuests, switchTeam, teamFills, teamTints } from "./teams.ts";
 
@@ -129,6 +130,7 @@ type Props = {
   unsaved: boolean;
   settings: ReactNode;
   joinCard: ReactNode;
+  removePlayer: (participantId: string) => Promise<unknown>;
 };
 
 /** Gathers the players, on the first screen that the whole room sees. */
@@ -138,6 +140,7 @@ export function HostLobby({
   unsaved,
   settings,
   joinCard,
+  removePlayer,
 }: Props) {
   const { roomId, view } = snapshot;
   const ids = guestsOf(snapshot).map(({ id }) => id);
@@ -198,6 +201,13 @@ export function HostLobby({
       <StepTools>
         <span>{text.play.forHost}</span>
         {settings}
+        {ids.length > 0 && (
+          <RemovePlayer
+            snapshot={snapshot}
+            teams={teams}
+            remove={removePlayer}
+          />
+        )}
         <span role="status">
           {text.lobby.joined(ids.length)} ·{" "}
           {unsaved

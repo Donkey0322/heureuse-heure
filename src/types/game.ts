@@ -19,6 +19,8 @@ export type Status = {
   /** When `reconcile` next has work to do. */
   deadline: number | null;
   finished: boolean;
+  /** Whether guests can still be removed, as the match does not need any yet. */
+  gathering: boolean;
 };
 
 /**

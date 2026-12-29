@@ -8,7 +8,7 @@ import type { ErrorCode } from "@/types/protocol.ts";
 import { ErrorNotice, RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { Popup } from "@/app/components/Popup.tsx";
 import { Names, Question } from "@/app/components/Question.tsx";
-import { Button, PlainButton } from "@/app/components/ui.tsx";
+import { Button } from "@/app/components/ui.tsx";
 import { errorCodeOf } from "@/app/lib/api.ts";
 import { useAction } from "@/app/lib/useAction.ts";
 import { text } from "@/app/text.ts";
@@ -19,6 +19,7 @@ import { HostReady } from "./HostReady.tsx";
 import { HostTurn } from "./HostTurn.tsx";
 import { nicknameOf } from "./participants.ts";
 import { RoundOver } from "./RoundOver.tsx";
+import { Stand } from "./Stand.tsx";
 import { TeamIcon } from "./TeamIcon.tsx";
 import { teamFills, teamTints } from "./teams.ts";
 
@@ -27,14 +28,6 @@ const Again = styled(Button)`
   padding-inline: 2.4rem;
   border-radius: 1.25rem;
   font-size: 1.65rem;
-`;
-
-const Stand = styled(PlainButton)`
-  min-height: 44px;
-  padding: 0.25em 1em 0.3em;
-  border-radius: 0.6em;
-  font-size: 1.4em;
-  font-weight: 700;
 `;
 
 /** In a dialog, because it is only needed when a clue giver is missing. */

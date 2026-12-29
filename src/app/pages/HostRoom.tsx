@@ -15,7 +15,7 @@ import {
   PageNotFound,
 } from "@/app/components/WrongPlace.tsx";
 import { HostView } from "@/app/games/fishbowl/HostView.tsx";
-import { startNextMatch } from "@/app/lib/api.ts";
+import { removePlayer, startNextMatch } from "@/app/lib/api.ts";
 import { navigate, redirect } from "@/app/lib/router.ts";
 import {
   clearHost,
@@ -73,6 +73,9 @@ function Room({ pin, token }: { pin: string; token: string }) {
             })
           }
           joinCard={<JoinCard pin={snapshot.pin} />}
+          removePlayer={(participantId) =>
+            removePlayer({ token, participantId })
+          }
         />
       </RoomConnection>
       <KeepAwake />

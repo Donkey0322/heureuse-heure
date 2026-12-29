@@ -29,16 +29,18 @@ function Room({ pin, session, onLeave }: RoomProps) {
   }, []);
 
   if (closed) {
+    // Someone who was removed has to scan the code again to return.
+    const over = closed !== "UNAUTHENTICATED";
     return (
       <RoomEnded reason={closed}>
         <Button
           onClick={() => {
             clearGuest(pin);
-            if (closed === "ROOM_EXPIRED") navigate("/");
+            if (over) navigate("/");
             else onLeave();
           }}
         >
-          {closed === "ROOM_EXPIRED" ? text.backHome : text.join.joinAgain}
+          {over ? text.backHome : text.join.joinAgain}
         </Button>
       </RoomEnded>
     );
