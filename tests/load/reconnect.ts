@@ -54,6 +54,7 @@ class Device {
     this.socket = io(origin, {
       transports: ["websocket"],
       auth: { token: sessionToken },
+      extraHeaders: { "X-Forwarded-For": token() },
       forceNew: true,
     });
     let fresh = true;

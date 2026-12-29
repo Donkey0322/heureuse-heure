@@ -2,9 +2,11 @@ import { createServer } from "node:http";
 
 import type { Database } from "./db/database.ts";
 import type { HttpOptions } from "./http.ts";
+import type { RealtimeOptions } from "./realtime.ts";
 import type { AddressInfo } from "node:net";
 
 import { createLocalBus, createRedisBus } from "./bus.ts";
+import { createAddressReader } from "./clientAddress.ts";
 import { createHttpHandler } from "./http.ts";
 import { createRealtime } from "./realtime.ts";
 import { closeOverdueMatches } from "./services/matches.ts";
@@ -15,6 +17,7 @@ const SWEEP_MS = 5000;
 
 export type ServerOptions = Omit<HttpOptions, "onChange"> & {
   port: number;
+  connectionsPerAddress?: RealtimeOptions["connectionsPerAddress"];
   /** Connects several replicas. Without it, run only one. */
   redisUrl?: string | undefined;
   /** How often to look for deadlines and notifications nobody announced. */
@@ -23,7 +26,13 @@ export type ServerOptions = Omit<HttpOptions, "onChange"> & {
 
 export async function startServer(
   database: Database,
-  { port, redisUrl, pollMs = 500, ...httpOptions }: ServerOptions
+  {
+    port,
+    redisUrl,
+    pollMs = 500,
+    connectionsPerAddress,
+    ...httpOptions
+  }: ServerOptions
 ) {
   let working: Promise<void> | undefined;
   let again = false;
@@ -74,7 +83,11 @@ export async function startServer(
   const http = createServer(
     createHttpHandler(database, bus, { ...httpOptions, onChange: wake })
   );
-  const realtime = createRealtime(http, database, { onChange: wake });
+  const realtime = createRealtime(http, database, {
+    addressOf: createAddressReader(httpOptions.clientIpHeader),
+    connectionsPerAddress,
+    onChange: wake,
+  });
   const timer = setInterval(wake, pollMs);
 
   await new Promise<void>((resolve, reject) => {

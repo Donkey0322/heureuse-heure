@@ -9,6 +9,7 @@ import type {
 
 import { GameError } from "@/modules/games/error.ts";
 
+import { createAddressReader } from "./clientAddress.ts";
 import { createRateLimit } from "./rateLimit.ts";
 import {
   addDisplay,
@@ -90,15 +91,7 @@ export function createHttpHandler(
   // Guests at an event often share one address, so only wrong PINs count.
   const wrongPins = createRateLimit("pins", 60, MINUTE, bus.counters);
 
-  const addressOf = (request: IncomingMessage) => {
-    // Proxies append to a list, so earlier entries can be forged.
-    const reported = clientIpHeader
-      ? String(request.headers[clientIpHeader.toLowerCase()] ?? "")
-          .split(",")
-          .at(-1)
-      : undefined;
-    return reported?.trim() || request.socket.remoteAddress || "unknown";
-  };
+  const addressOf = createAddressReader(clientIpHeader);
 
   /** One limit for all requests with a PIN, or guessing would become easier. */
   const tryPin = async <T>(
