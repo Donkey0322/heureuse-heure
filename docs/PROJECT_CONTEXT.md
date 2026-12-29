@@ -93,7 +93,7 @@ In Fishbowl the host's own page is the shared screen, because it never contains 
 | Cross-instance delivery | Owner direction     | Keep the two-replica recovery demonstration with Redis Streams. Run one replica for ordinary use.                |
 | Web hosting             | Owner direction     | Vercel at `heureuse.donkeylee.com`.                                                                              |
 | Release flow            | Owner direction     | `main` to staging, then a release PR into `production`, as in the portfolio.                                     |
-| Service hosting         | Proposed            | Render in Singapore at `api.heureuse.donkeylee.com`, next to its database.                                       |
+| Service hosting         | Existing foundation | Render in Singapore at `api.heureuse.donkeylee.com`, next to its database.                                       |
 | Authoring               | Proposed            | Private originals, derived clue images, explicit audience scope and immutable versions.                          |
 | Verification            | Proposed            | Deterministic rule tests, real database races, multi-browser journeys, controlled failure and load runs.         |
 
@@ -140,12 +140,13 @@ heureuse-heure/
 │   ├── types/               game interface and wire formats
 │   └── utils/               small helpers without game knowledge
 ├── tests/                   app, modules, api, cluster, e2e, load and fixtures
-├── infra/                   local dependencies, later staging and release
-├── scripts/                 bundle check
+├── infra/                   local dependencies and hosting settings
+├── scripts/                 release and build checks
 └── docs/
     ├── PROJECT_CONTEXT.md
     ├── REALTIME_GAME_SPEC.md
-    └── FISHBOWL_SPEC.md
+    ├── FISHBOWL_SPEC.md
+    └── DEPLOYMENT.md
 ```
 
 `app` and `api` may import the shared directories. They must not import each other, and shared code must not import either of them, Node.js built-ins or React. `constants`, `types` and `utils` must not import `modules`. Put anything that only one game uses in that game's directory. [Oxlint](../.oxlintrc.json) enforces these rules for static and dynamic imports, which keeps server code out of the browser bundle. It also rejects promises that nobody awaits. [Prettier](../.prettierrc.json) decides the layout and the order of imports, and `pnpm check` fails if a file does not follow it. Write `@/` for `src/` instead of `../`, and `./` within a directory. Oxlint rejects anything else and corrects it in `src`. Add subdirectories as they gain runnable code.

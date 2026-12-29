@@ -19,7 +19,7 @@ Each side has its own database. Staging has been online since 2026-12-27 and the
 4. **Merge that PR with a merge commit.** Do not squash it. Merging deploys the website and the API, and interrupts running games, so never merge during an event.
 5. **Wait for [Publish release](../.github/workflows/publish.yml).** Once both run the merged commit, it opens a room on the live site, tags the version and publishes the GitHub Release.
 
-The first release is 1.0.0. After that a fix raises the last number, a feature the middle one and a breaking change the first. Commits such as `docs` or `chore` do not start a release.
+The first release is 1.0.0. After that a fix raises the last number, a feature the middle one and a breaking change the first. Only `feat`, `fix`, `perf`, `revert`, `ci` and breaking changes start a release. Others, such as `build`, `docs` or `chore`, ship with the next one. To ship them sooner, push an empty commit that names the change, for example `git commit --allow-empty -m "ci: run the live site on Node.js 26"`.
 
 ### When something goes wrong
 
@@ -30,6 +30,7 @@ The first release is 1.0.0. After that a fix raises the last number, a feature t
   - After `Connecting to the database`, the log says why each attempt failed. The server gives up after five attempts, about a minute.
   - After `Updating the tables`, a migration is still running or waits for a lock.
 - **Publish release failed after a successful deployment:** rerun it. It never tags a version twice.
+- **The project was connected to another repository:** Vercel and Render can reset the live branch to `main` without saying so. Set it back to `production` in Vercel's **Branch Tracking** and in the live Blueprint before the next push.
 
 ## One-time setup
 
@@ -37,8 +38,8 @@ Keep this order.
 
 ### 1. GitHub
 
-1. Merge `fishbowl` into `main` and push it.
-2. Create the branch `production` from that `main` and push it.
+1. Push `main`.
+2. Create the branch `production` from it and push that too.
 3. In **Settings > Actions > General**, turn on **Allow GitHub Actions to create and approve pull requests**.
 4. In **Settings > Rules > Rulesets**, block deletion and force pushes on `main` and `production`. On `production`, also require a pull request and allow only merge commits. Do not require the Verify check there, because it does not run on release PRs. Leave direct pushes to `main` possible, because the release workflow commits the version there.
 
@@ -129,6 +130,11 @@ Checked on 2026-12-27 on the hosted services:
 Checked on 2026-12-28 on the hosted services:
 
 - Prepare release and Publish release shipped 1.0.0, and Publish release opened a room on the live site.
+
+Checked on 2026-12-29 on the hosted services:
+
+- After Vercel and both Render Blueprints were connected to a new repository, rooms opened on staging and on the live site.
+- 1.1.2 moved both sides to Node.js 26. Render's logs show 26.15.1 for both APIs, and Publish release opened a room on the live site.
 
 Not checked yet:
 
