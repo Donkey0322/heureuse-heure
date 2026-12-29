@@ -11,9 +11,11 @@ import { createHttpHandler } from "./http.ts";
 import { createRealtime } from "./realtime.ts";
 import { closeOverdueMatches } from "./services/matches.ts";
 import { dispatchOutbox } from "./services/outbox.ts";
+import { deleteOldRooms } from "./services/rooms.ts";
 
 /** Repairs updates that Redis lost, however unlikely that is. */
 const SWEEP_MS = 5000;
+const CLEAN_MS = 60 * 60 * 1000;
 
 export type ServerOptions = Omit<HttpOptions, "onChange"> & {
   port: number;
@@ -70,6 +72,19 @@ export async function startServer(
       .finally(() => (working = undefined));
   }
 
+  let cleaning: Promise<void> | undefined;
+  /** Apart from the worker, so that it never delays the end of a turn. */
+  function clean() {
+    cleaning ??= deleteOldRooms(database)
+      .then((count) => {
+        if (count > 0) console.log(`Deleted ${count} old rooms`);
+      })
+      .catch((error: unknown) =>
+        console.error("Could not delete old rooms", error)
+      )
+      .finally(() => (cleaning = undefined));
+  }
+
   const busOptions = {
     onChange: (roomIds: string[]) => realtime.refreshAll(roomIds),
     onConnect: () => {
@@ -94,13 +109,17 @@ export async function startServer(
     http.once("error", reject);
     http.listen(port, resolve);
   });
+  // Also now, because free hosting stops a server after a quiet period.
+  clean();
+  const cleaner = setInterval(clean, CLEAN_MS);
 
   return {
     port: (http.address() as AddressInfo).port,
     async close() {
       clearInterval(timer);
+      clearInterval(cleaner);
       await realtime.close();
-      await working;
+      await Promise.all([working, cleaning]);
       await bus.close();
     },
   };

@@ -24,8 +24,10 @@ A **room** owns the PIN, host, display grants, membership, join policy and expir
     The newest notification of a room is its revision. Every five seconds, and every half second while Redis is unreachable, each replica compares revisions in PostgreSQL with what it last sent and repairs the difference. Without `REDIS_URL` a single replica needs no Redis.
 11. Without an acknowledgement a client repeats the same command envelope until it learns the outcome.
 12. Limit wrong PINs and new rooms per network address. Finding and joining a room share one limit. Successful attempts do not count, because guests at an event often share one address. Replicas share the counters through Redis, under hashed addresses. Without Redis each replica counts alone.
+    Each replica also limits sockets. A participant can send 60 commands in ten seconds. The server ignores any more without an answer, so the client repeats them later and nothing gets lost. A participant can hold ten connections, and another one closes the oldest. An address can hold 500.
 13. The host can add up to five projectors with `POST /api/rooms/display`. Each has its own token, sees only the public view and cannot send commands. Fishbowl does not need one, so the website has no projector page yet. Picture Quiz will add it.
-14. A stored match is read only by the rules version that wrote it. A release that changes a game's rules closes the rooms that were still using the old ones, with `ROOM_EXPIRED`.
+14. Delete a room 30 days after its end, with its participants, matches, logs and receipts. A room ends when the host closes it or 12 hours after it was opened. The server looks for old rooms when it starts and every hour.
+15. A stored match is read only by the rules version that wrote it. A release that changes a game's rules closes the rooms that were still using the old ones, with `ROOM_EXPIRED`.
 
 **Cross-game acceptance** — Finish Picture Quiz, start Fishbowl with the same PIN, then reconnect a phone that missed the switch. Verify the new lobby, retained identity, fresh scores and private prompt boundaries. Replay a stale quiz answer, duplicate switch and delayed deadline. Verify one new match, a stable prior recap and zero cross-game score changes.
 

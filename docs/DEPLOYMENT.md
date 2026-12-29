@@ -97,10 +97,18 @@ The database costs money from this step on. Before you deploy, check that Render
 
 ### Client addresses
 
-The API limits wrong PINs and new rooms per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. On staging, Cloudflare refused requests that forged it, and other forged headers had no effect. If that changes:
+The API limits wrong PINs, new rooms and open connections per address, so it must know the client's address. Render does not document which header holds it. The settings use Cloudflare's `CF-Connecting-IP`, because Render's traffic passes through Cloudflare. On staging, Cloudflare refused requests that forged it, and other forged headers had no effect. If that changes:
 
 - **`--limits` reports that wrong PINs were let through.** Clients can forge the header. Change `CLIENT_IP_HEADER`.
 - **The phone on mobile data is refused too.** Everyone shares one address, so the header is missing. Change `CLIENT_IP_HEADER`.
+
+### Security headers
+
+[vercel.json](../vercel.json) sends a Content-Security-Policy with every page. The browser then loads and contacts only what it lists. Add an address there before the website uses another API, image host or font. `pnpm preview` and the browser tests use the same headers, and `check:deployment` fails if the policy does not allow the API. The policy also blocks Vercel's toolbar on staging.
+
+### Old rooms
+
+The API deletes rooms 30 days after they end, with everything guests wrote. Only a database backup can bring them back. `ROOM_KEPT_MS` in [rooms.ts](../src/api/services/rooms.ts) sets the time.
 
 ## Before a real event
 
