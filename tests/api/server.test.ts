@@ -14,7 +14,7 @@ import { createTestDatabase, newToken, Room } from "./harness.ts";
 let test: Awaited<ReturnType<typeof createTestDatabase>>;
 let server: Awaited<ReturnType<typeof startServer>>;
 const devices: Device[] = [];
-const connect = (token: string) => {
+const connect = (token: unknown) => {
   const device = new Device(server.port, token);
   devices.push(device);
   return device;
@@ -306,6 +306,19 @@ it("turns away unknown sessions and ended rooms", async () => {
   const late = connect((host.socket.auth as { token: string }).token);
   await expect.poll(() => late.ended).toBe("ROOM_EXPIRED");
   await expect.poll(() => late.socket.connected).toBe(false);
+});
+
+it.each([
+  ["a missing token", undefined],
+  ["a number", 1],
+  ["a list", [newToken()]],
+  ["an object that cannot become text", { toString: 1, valueOf: 1 }],
+])("turns away %s and keeps running", async (_, token) => {
+  const stranger = connect(token);
+  await expect.poll(() => stranger.ended).toBe("UNAUTHENTICATED");
+
+  const { host } = await openRoom();
+  await host.until(() => true);
 });
 
 it("lets only the host close the room, for everyone and for good", async () => {

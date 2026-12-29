@@ -19,7 +19,8 @@ export class Device {
   readonly received: string[] = [];
   ended: string | undefined;
 
-  constructor(port: number, token: string) {
+  /** Takes any token, because a stranger may send anything. */
+  constructor(port: number, token: unknown) {
     this.socket = io(`http://localhost:${port}`, {
       transports: ["websocket"],
       auth: { token },
