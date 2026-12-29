@@ -46,7 +46,8 @@ export default defineConfig({
       gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
     },
     {
-      command: `pnpm exec vite --port ${WEB_PORT} --strictPort`,
+      // The production build with its headers, in a folder of its own.
+      command: `pnpm exec vite build --outDir node_modules/.e2e && pnpm exec vite preview --outDir node_modules/.e2e --port ${WEB_PORT} --strictPort`,
       url: `http://localhost:${WEB_PORT}`,
       env: { API_TARGET: `http://127.0.0.1:${API_PORT}` },
     },

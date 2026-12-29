@@ -5,6 +5,18 @@
   "buildCommand": "npm run build && npm run check:bundle",
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'self' https://api.heureuse.donkeylee.com wss://api.heureuse.donkeylee.com https://api.staging.heureuse.donkeylee.com wss://api.staging.heureuse.donkeylee.com; font-src 'self' data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ],
   "git": {
     "deploymentEnabled": { "**": false, "main": true, "production": true }
   }
