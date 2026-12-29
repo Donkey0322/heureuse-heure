@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 (2026-12-29)
+
+### Fixes
+
+- check session tokens before using them ([c8a7d58](https://github.com/Donkey0322/heureuse-heure/commit/c8a7d581d29b5c1de3901dd48329a1e6b848ac44))
+
 ## 1.1.2 (2026-12-29)
 
 ### Delivery
