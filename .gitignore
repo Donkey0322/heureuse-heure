@@ -29,3 +29,6 @@ playwright-report
 
 # Local UI screenshots
 docs/ui-screenshots
+
+# Local photos, not cleared for publication
+/local-photos
