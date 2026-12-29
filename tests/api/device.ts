@@ -20,10 +20,15 @@ export class Device {
   ended: string | undefined;
 
   /** Takes any token, because a stranger may send anything. */
-  constructor(port: number, token: unknown) {
+  constructor(
+    port: number,
+    token: unknown,
+    extraHeaders: Record<string, string> = {}
+  ) {
     this.socket = io(`http://localhost:${port}`, {
       transports: ["websocket"],
       auth: { token },
+      extraHeaders,
       forceNew: true,
       reconnection: false,
     });

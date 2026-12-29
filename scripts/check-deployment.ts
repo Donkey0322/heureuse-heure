@@ -110,6 +110,13 @@ await step("Website serves join links and knows the API", async () => {
     code.includes(api),
     `the website does not contain ${api}. Set VITE_API_URL and deploy it again`
   );
+  const policy = page.headers.get("content-security-policy") ?? "";
+  ensure(
+    [api, api.replace("http", "ws")].every((origin) =>
+      policy.split(/[ ;]+/).includes(origin)
+    ),
+    `the website's Content-Security-Policy does not allow ${api}. Add it to vercel.json`
+  );
 });
 
 await step("API accepts this website", async () => {

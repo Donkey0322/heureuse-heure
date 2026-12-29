@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import net from "node:net";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 
 import type { Snapshot } from "./device.ts";
@@ -262,6 +264,53 @@ it("limits wrong PINs per address but not guests sharing one", async () => {
   for (let n = 0; n < 60; n++) await find(wrongPin, "finder");
   expect((await attempt(room.pin, "finder")).status).toBe(429);
   expect((await find(room.pin, "party")).status).toBe(200);
+});
+
+it("keeps to its limits when all requests arrive at once", async () => {
+  const { room } = await openRoom();
+  const wrongPin = room.pin === "000000" ? "000001" : "000000";
+  const statuses = async (count: number, path: string, body: () => object) => {
+    const address = newToken();
+    const answers = await Promise.all(
+      Array.from({ length: count }, () => post(path, body(), address))
+    );
+    const having = (status: number) =>
+      answers.filter((answer) => answer.status === status).length;
+    return { ok: having(200), wrong: having(404), refused: having(429) };
+  };
+
+  const [guesses, guests, rooms] = await Promise.all([
+    statuses(200, "/api/rooms/find", () => ({ pin: wrongPin })),
+    // More than the limit, but none of them is wrong.
+    statuses(200, "/api/rooms/find", () => ({ pin: room.pin })),
+    statuses(50, "/api/rooms", () => ({
+      gameId: "fishbowl",
+      hostToken: newToken(),
+    })),
+  ]);
+  expect(guesses).toEqual({ ok: 0, wrong: 60, refused: 140 });
+  expect(guests).toEqual({ ok: 200, wrong: 0, refused: 0 });
+  expect(rooms).toEqual({ ok: 20, wrong: 0, refused: 30 });
+});
+
+it("lets nobody hold up others at the same address with unfinished requests", async () => {
+  const { room } = await openRoom();
+  const unfinished = Array.from({ length: 70 }, () => {
+    const socket = net.connect(server.port, "localhost");
+    socket.on("error", () => undefined);
+    socket.write(
+      "POST /api/rooms/find HTTP/1.1\r\nHost: x\r\nX-Forwarded-For: cafe\r\nContent-Length: 99\r\n\r\n{"
+    );
+    return socket;
+  });
+  try {
+    await Promise.all(unfinished.map((socket) => once(socket, "connect")));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const found = await post("/api/rooms/find", { pin: room.pin }, "cafe");
+    expect(found.status).toBe(200);
+  } finally {
+    unfinished.forEach((socket) => socket.destroy());
+  }
 });
 
 it("tells whether a guest could join, and nothing else", async () => {

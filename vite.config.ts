@@ -1,6 +1,20 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+
+// The browser talks to one origin, so phones need only the website's port.
+const proxy = Object.fromEntries(
+  ["/api", "/socket.io"].map((path) => [
+    path,
+    { target: process.env.API_TARGET ?? "http://127.0.0.1:3001", ws: true },
+  ])
+);
+
+/** What Vercel sends with every page, so that a preview behaves the same. */
+const { headers } = JSON.parse(
+  readFileSync(new URL("./vercel.json", import.meta.url), "utf8")
+) as { headers: { headers: { key: string; value: string }[] }[] };
 
 // https://vitejs.dev/config/
 export default defineConfig(() => {
@@ -40,15 +54,14 @@ export default defineConfig(() => {
       hmr: {
         overlay: false,
       },
-      // The browser talks to one origin, so phones need only this port.
-      proxy: Object.fromEntries(
-        ["/api", "/socket.io"].map((path) => [
-          path,
-          {
-            target: process.env.API_TARGET ?? "http://127.0.0.1:3001",
-            ws: true,
-          },
-        ])
+      proxy,
+    },
+    preview: {
+      proxy,
+      headers: Object.fromEntries(
+        headers.flatMap((rule) =>
+          rule.headers.map(({ key, value }) => [key, value])
+        )
       ),
     },
     test: {

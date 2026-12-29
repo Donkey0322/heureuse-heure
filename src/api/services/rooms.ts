@@ -28,6 +28,9 @@ import { notifyRoom, revisionOfRoom } from "./outbox.ts";
 
 // Provisional limits, to be confirmed by playtests.
 const ROOM_LIFETIME_MS = 12 * 60 * 60 * 1000;
+/** How long a room stays stored after its end, with all that guests wrote. */
+const ROOM_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+const DELETE_BATCH = 50;
 const MAX_PLAYERS = 50;
 const MAX_DISPLAYS = 5;
 const PIN_ATTEMPTS = 20;
@@ -351,6 +354,30 @@ export async function closeRoom(
     }
     return { roomId };
   });
+}
+
+/**
+ * Deletes the rooms that ended long ago, with their guests, matches and logs,
+ * and returns how many. Any number of servers may run this at once.
+ */
+export async function deleteOldRooms(database: Database): Promise<number> {
+  for (let deleted = 0; ;) {
+    // In batches, so that no transaction holds many locks for long.
+    const count = await transaction(database, async (client) => {
+      const now = await database.clock(client);
+      const { rowCount } = await client.query(
+        `DELETE FROM room WHERE id = ANY (ARRAY(
+           SELECT id FROM room
+           WHERE coalesce(ended_at, expires_at) <= to_timestamp($1 / 1000.0)
+           LIMIT ${DELETE_BATCH} FOR UPDATE SKIP LOCKED
+         ))`,
+        [now - ROOM_KEPT_MS]
+      );
+      return rowCount ?? 0;
+    });
+    deleted += count;
+    if (count < DELETE_BATCH) return deleted;
+  }
 }
 
 export type LoadedRoom = {
