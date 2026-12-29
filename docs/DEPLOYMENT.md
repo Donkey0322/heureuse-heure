@@ -8,7 +8,6 @@ Releases follow the same order as the [portfolio](https://github.com/Donkey0322/
 | Website on Vercel | `staging.heureuse.donkeylee.com`             | `heureuse.donkeylee.com`                           |
 | API on Render     | `api.staging.heureuse.donkeylee.com`         | `api.heureuse.donkeylee.com`                       |
 | Render settings   | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
-| Monthly cost      | $0                                           | About $6, or $13 for events                        |
 
 Each side has its own database. Staging has been online since 2026-12-27 and the live site since 2026-12-28. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
 
@@ -34,7 +33,7 @@ The first release is 1.0.0. After that a fix raises the last number, a feature t
 
 ## One-time setup
 
-Keep this order. The version on `main` before Fishbowl bundles every local photo, so connecting Vercel to it would publish them.
+Keep this order.
 
 ### 1. GitHub
 
@@ -77,7 +76,7 @@ Staging is enough for playtests. The next step is only needed for a live site.
 
 ### 5. Live site
 
-The database costs money from this step on. Render should show a total of $6.30 per month before you deploy. If it shows $10.50, `diskSizeGB` is missing on `production`, and a disk cannot be made smaller later.
+The database costs money from this step on. Before you deploy, check that Render shows a disk of 1 GB. If it shows 15 GB, `diskSizeGB` is missing on `production`, and a disk cannot be made smaller later.
 
 1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
 2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.
@@ -104,7 +103,7 @@ The API limits wrong PINs and new rooms per address, so it must know the client'
 
 ## Before a real event
 
-- **Use a paid API.** The free one sleeps after 15 minutes without traffic, takes about a minute to wake and can restart at any time. In `production.yaml`, change the service to `0.5c-512mb` and release that change. Compare the price with [the estimate](PROJECT_CONTEXT.md#hosting-and-cost).
+- **Use a paid API.** The free one sleeps after 15 minutes without traffic, takes about a minute to wake and can restart at any time. In `production.yaml`, change the service to `0.5c-512mb` and release that change.
 - **Check Vercel's terms.** The free Hobby plan is for [personal, non-commercial use](https://vercel.com/docs/limits/fair-use-guidelines).
 - **Rehearse** with real phones on the venue's network.
 

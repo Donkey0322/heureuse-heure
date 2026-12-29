@@ -6,7 +6,7 @@
 
 Party games for people in the same room. The host opens a room on a computer or TV, and guests join on their phones with a QR code or a six-digit room code. Nobody installs an app or makes an account.
 
-**Try it:** [staging.heureuse.donkeylee.com](https://staging.heureuse.donkeylee.com) is the test version. The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
+**Try it:** [heureuse.donkeylee.com](https://heureuse.donkeylee.com). The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
 
 ## Games
 
@@ -67,10 +67,6 @@ pnpm test:load  # stops one of two servers under 1,000 simulated devices
 
 The server decides everything that counts: the clock, the score and who may see a name. Phones only show what it sends them. All text on the website is in [text.ts](src/app/text.ts).
 
-### Local photos
-
-`src/app/assets` holds photos that are not cleared for publication. Only the slideshow at `/slideshow` uses them, and it exists only on the development server. `pnpm check:bundle` fails if a production build contains any of them.
-
 ## Deployment
 
 The website runs on Vercel and the API on Render.
@@ -85,5 +81,5 @@ The [live site](https://heureuse.donkeylee.com) and [Staging](https://staging.he
 
 - [Fishbowl specification](docs/FISHBOWL_SPEC.md): rules, screens, recovery and test evidence
 - [Real-time game specification](docs/REALTIME_GAME_SPEC.md): rooms and connections shared by all games, and the plan for Picture Quiz
-- [Project context](docs/PROJECT_CONTEXT.md): goals, decisions and costs
+- [Project context](docs/PROJECT_CONTEXT.md): goals and decisions
 - [Deployment](docs/DEPLOYMENT.md): hosting and releases

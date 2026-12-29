@@ -1,10 +1,9 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import Terminal from "vite-plugin-terminal";
 import { defineConfig } from "vitest/config";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(() => {
   const {
     VERCEL,
     VERCEL_ENV,
@@ -25,11 +24,6 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       react(),
-      // Prints the slideshow's hints in the terminal. Its virtual console module
-      // cannot be bundled, so keep it to the dev server.
-      command === "serve" &&
-        mode === "development" &&
-        Terminal({ console: "terminal" }),
       // Tells the release workflow which commit is live.
       VERCEL_GIT_COMMIT_SHA !== "" && {
         name: "deployment-marker",

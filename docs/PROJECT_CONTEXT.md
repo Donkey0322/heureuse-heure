@@ -39,10 +39,7 @@ The project owner prioritizes **technical depth over delivery speed**. Demonstra
 The following observations describe the working tree on 2026-12-27, after M0, the Fishbowl part of M1, F0–F3 and the second version of the Fishbowl rules.
 
 - [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's page and the guest's page. Fishbowl can be opened. Picture Quiz is marked as coming soon.
-- The original [slideshow](../src/app/dev/Slideshow.tsx) runs only on the development server at `/slideshow`. It shuffles local URLs, starts with a blank screen, advances by click or right arrow and prints filename-derived hints in the terminal.
-- The slideshow reads `src/app/assets/地標/`. The five collections hold 729 images: 地標 (71), 卡通人物 (217), 明星 (218), 資管系 (130) and 運動選手 (93). Commit `9d41489` added them to Git and they are on `origin/main`. File counts say nothing about unique questions or publication rights.
-- **Before making the repository public**, remove the collections from Git history as well as the working tree. Deleting the files in a new commit leaves the old copies reachable. Agree on a backup with the owner first.
-- [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. The earlier production build failure came from the terminal plugin, which now loads only on the development server. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
+- [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. [tsx](https://tsx.is) resolves its `@/` paths. Section 5 describes the directories.
 - All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
 - Picture Quiz and a pack editor are planned work. Recovery and load were measured on one computer only.
@@ -102,18 +99,11 @@ In Fishbowl the host's own page is the shared screen, because it never contains 
 
 Identity provider, object store, framework for HTTP routes and monitoring vendor remain open. The repository pins pnpm and Node.js in `package.json`. Choose them against the release tests in the specification. Record any significant change to this baseline with its rationale.
 
-### Hosting and cost
+### Hosting
 
 Vercel serves the static web client. Socket.IO, turn deadlines and the outbox worker need a long-running process, and the recovery demonstration needs a specific replica to terminate. Run those on Render. Keep the service and database in the same region.
 
-| Setup                                | Contents                                           | Estimated monthly cost |
-| ------------------------------------ | -------------------------------------------------- | ---------------------- |
-| Staging and first playtests          | Free service and free PostgreSQL                   | $0                     |
-| Live site between events             | Free service, PostgreSQL at $6                     | About $6               |
-| Live events                          | One service at $7, PostgreSQL at $6                | About $13              |
-| Recovery demonstration and load runs | Two services, PostgreSQL at $6, Redis at about $10 | About $30              |
-
-Prices are in USD and were checked on 2026-12-25. Database storage adds $0.30 per GB, so the 1 GB set in `production.yaml` makes the live database $6.30. Without that setting Render creates 15 GB, for $10.50. The Redis price comes from a third-party summary. Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan. Move PostgreSQL to the $19 tier if load runs show it is the bottleneck.
+Vercel's free Hobby plan is for personal, non-commercial use only, so a paid event needs its Pro plan.
 
 - A free Render service sleeps after 15 minutes without traffic and takes about one minute to wake. Meanwhile the website shows a waiting screen to anyone who opens or joins a room. A free database expires 30 days after creation. Use paid instances for real events. See [Render's free tier](https://render.com/docs/free).
 - Avoid deploying during an event. A restart of the single replica interrupts connections while the turn clock keeps running.
@@ -139,7 +129,7 @@ The owner chose a single package with the client in `src/app`, the server in `sr
 ```text
 heureuse-heure/
 ├── src/
-│   ├── app/                 browser client: pages, components, local photos
+│   ├── app/                 browser client: pages and components
 │   ├── api/                 server
 │   │   ├── db/              connection, transactions and SQL migrations
 │   │   └── services/        rooms, matches and command handling
@@ -196,13 +186,5 @@ Invite three organizers with upcoming events to run sessions independently. Obse
 | Hosts return for recurring events        | Repeat sessions on distinct dates and requests for shared editing | Evaluate team workspaces, reusable themes and event history. |
 
 Measure game selection, second-game starts in the same room and participant drop-off during game switches. Later experiments include audience polls and alternate reveal formats. Billing, public matchmaking and a creator marketplace require separate product validation.
-
-## 8. Instructions to Codex
-
-1. Read the project context and relevant specifications in `docs/` and inspect the working tree before implementing a milestone. Distinguish the existing prototype, proposed decisions and verified results.
-2. Preserve local media and pending edits. Exercise public builds from a clean fixture and inspect generated assets for unintended content.
-3. Keep scoring deterministic and server-authoritative. Validate commands and test both successful and interrupted paths.
-4. Update these documents together when changing a rule, contract, release target or milestone. Record exact verification commands and observed results with the implementation.
-5. Keep production data, live credentials and destructive failure injection out of routine tests. Use an isolated environment for load and recovery demonstrations.
 
 **North-star goal** — An organizer can gather guests once, run different games and explain each result even after a connection drops.

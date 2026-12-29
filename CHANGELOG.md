@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-29)
+
+### Fixes
+
+- update packages with known weaknesses ([2bbb08d](https://github.com/Donkey0322/heureuse-heure/commit/2bbb08d8c7ddc49f89027d39439b3388d8820225))
+
 ## 1.1.0 (2026-12-28)
 
 ### Features
