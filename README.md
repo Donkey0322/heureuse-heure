@@ -31,7 +31,7 @@ The [Fishbowl specification](docs/FISHBOWL_SPEC.md) has all the rules.
 
 ## Development
 
-You need Node.js 22 (`nvm use`), the pnpm version pinned in `package.json`, and Docker.
+You need Node.js 26 (`nvm use`), pnpm (`npm install -g pnpm`), and Docker. pnpm switches to the version pinned in `package.json` by itself.
 
 ```sh
 pnpm install --frozen-lockfile
