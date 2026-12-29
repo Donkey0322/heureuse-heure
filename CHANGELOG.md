@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+
+### Features
+
+- delete rooms 30 days after they end ([8649afe](https://github.com/Donkey0322/heureuse-heure/commit/8649afe82ee960779e484b84ba024674a6a80573))
+
+### Fixes
+
+- keep to the limits when requests arrive together ([0159c29](https://github.com/Donkey0322/heureuse-heure/commit/0159c291e63e1cf38b2aa4d93bfcffe2f2f0f299))
+- limit commands and connections ([2c7bf70](https://github.com/Donkey0322/heureuse-heure/commit/2c7bf7097ef79c7664d90f3a2e030cb6ab4fbd0e))
+- tell browsers what the website may load ([dd9931b](https://github.com/Donkey0322/heureuse-heure/commit/dd9931b8258e753f051651183cf85515e749b3cd))
+
 ## 1.1.3 (2026-12-29)
 
 ### Fixes
