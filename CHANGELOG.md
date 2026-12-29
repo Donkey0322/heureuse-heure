@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+
+### Features
+
+- let the host remove a player ([0228dc9](https://github.com/Donkey0322/heureuse-heure/commit/0228dc9adc4a17bd1a32c5e9dd9731fb0c686559))
+
 ## 1.2.0 (2026-12-29)
 
 ### Features
