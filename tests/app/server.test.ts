@@ -48,9 +48,32 @@ it("asks once for everyone who waits, and again when it may have fallen asleep",
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
-it("tries again after a failure", async () => {
+it("keeps waiting while the host of a starting server refuses requests", async () => {
+  const { readAsleepSince, wakeServer } = await load();
+  const awake = wakeServer();
+  for (let i = 0; i < 4; i++) {
+    // The page may not read the refusal, but learns that something answered.
+    answer(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ mode: "no-cors" })
+    );
+    answer(true);
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  expect(readAsleepSince()).not.toBeNull();
+  answer(true);
+  expect(await awake).toBe(true);
+  expect(readAsleepSince()).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(9);
+});
+
+it("gives up at once when nothing answers, and tries again later", async () => {
   const { wakeServer } = await load();
   const failed = wakeServer();
+  answer(false);
+  await vi.advanceTimersByTimeAsync(0);
   answer(false);
   expect(await failed).toBe(false);
   const next = wakeServer();

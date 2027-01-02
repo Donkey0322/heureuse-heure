@@ -1,6 +1,6 @@
 import type { Prompt, State, Turn } from "./state.ts";
 
-import { ROUND_COUNT, TEAM_COUNT } from "./limits.ts";
+import { MIN_REST_MS, ROUND_COUNT, TEAM_COUNT } from "./limits.ts";
 
 /** Names that nobody has guessed yet in a round. */
 export function promptsLeft(state: State, round: number): Prompt[] {
@@ -37,19 +37,41 @@ export function currentRound(state: State): number | null {
   return null;
 }
 
+/** The time that a turn had left when it emptied the bowl, if it is of use. */
+function restOf({ closeReason, closedAt, deadlineAt }: Turn): number {
+  if (closeReason !== "empty") return 0;
+  const rest = deadlineAt - closedAt!;
+  return rest >= MIN_REST_MS ? rest : 0;
+}
+
 /**
- * Whose turn is next. Teams alternate and each team's players take turns, also
- * from one round to the next.
+ * Whose turn is next. Whoever empties the bowl goes on with the time they have
+ * left. Otherwise teams alternate and each team's players take turns, also from
+ * one round to the next.
  */
 export function nextTurn(state: State) {
   const round = currentRound(state);
   if (round === null) return null;
-  const team = state.turns.length % TEAM_COUNT;
+  const last = state.turns.at(-1);
+  const rest = last ? restOf(last) : 0;
+  if (last && rest > 0) {
+    return {
+      round,
+      team: last.team,
+      performerId: state.substituteId ?? last.performerId,
+      resumed: true,
+      durationMs: rest,
+    };
+  }
+  const taken = state.turns.filter(({ resumed }) => !resumed).length;
+  const team = taken % TEAM_COUNT;
   const members = state.teams[team]!;
-  const turnsTaken = Math.floor(state.turns.length / TEAM_COUNT);
+  const byTeam = Math.floor(taken / TEAM_COUNT);
   return {
     round,
     team,
-    performerId: state.substituteId ?? members[turnsTaken % members.length]!,
+    performerId: state.substituteId ?? members[byTeam % members.length]!,
+    resumed: false,
+    durationMs: state.settings.turnSeconds * 1000,
   };
 }

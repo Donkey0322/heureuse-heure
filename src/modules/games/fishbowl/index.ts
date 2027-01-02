@@ -183,13 +183,13 @@ function start(
 ) {
   requireVersion(state, command.expectedVersion);
   requirePhase(state, "WAITING");
-  const next = nextTurn(state)!;
+  const { durationMs, ...next } = nextTurn(state)!;
   if (next.performerId !== actor.id) throw new GameError("FORBIDDEN");
   state.turns.push({
     id: `turn-${state.turns.length + 1}`,
     ...next,
     openedAt: context.now,
-    deadlineAt: context.now + state.settings.turnSeconds * 1000,
+    deadlineAt: context.now + durationMs,
     closedAt: null,
     closeReason: null,
     // Drawn again each time, so a name that was put back can come up anywhere.
@@ -309,7 +309,7 @@ function reconcile(state: State, now: number): State {
 
 export const fishbowl: GameDefinition<State, Settings, Command, View> = {
   id: "fishbowl",
-  rulesVersion: 4,
+  rulesVersion: 5,
 
   parseSettings(input) {
     const result = settingsSchema.safeParse(input ?? {});

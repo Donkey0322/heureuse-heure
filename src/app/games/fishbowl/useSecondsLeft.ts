@@ -33,6 +33,6 @@ export function useSecondsLeft(turn: TurnView, serverNow: () => number) {
  * with the time. It takes a second to get there, so this looks a second ahead.
  */
 export function wayOf(turn: TurnView, seconds: number) {
-  const total = (turn.deadlineAt - turn.openedAt) / 1000;
+  const total = turn.fullMs / 1000;
   return Math.min(1, Math.max(0, (total - seconds + 1) / total));
 }

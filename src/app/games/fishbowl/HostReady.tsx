@@ -85,7 +85,11 @@ export function HostReady({ snapshot, next, children }: Props) {
             >
               {name}
             </Name>
-            <p>{text.play.startOnPhone}</p>
+            <p>
+              {next.secondsLeft === null
+                ? text.play.startOnPhone
+                : text.play.goOnPhone(next.secondsLeft)}
+            </p>
             <Tips>
               {text.rounds[round]!.tips.map((tip, index) => (
                 <li key={tip}>

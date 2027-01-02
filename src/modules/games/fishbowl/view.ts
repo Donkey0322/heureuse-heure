@@ -16,8 +16,9 @@ export type TurnView = {
   round: number;
   team: number;
   performerId: string;
-  openedAt: number;
   deadlineAt: number;
+  /** The length of a whole turn. One that goes on has only the rest of it. */
+  fullMs: number;
   closeReason: Turn["closeReason"];
   points: number;
 };
@@ -46,7 +47,13 @@ export type View = {
   /** The latest turn, until the next one starts. */
   turn: TurnView | null;
   /** Who gives clues next. Present between turns. */
-  next: { round: number; team: number; performerId: string } | null;
+  next: {
+    round: number;
+    team: number;
+    performerId: string;
+    /** What the clue giver has left, if their turn goes on. */
+    secondsLeft: number | null;
+  } | null;
   /** Who gives clues after the running turn, unless that turn ends the game. */
   follower: string | null;
   /** Present for the clue giver during their turn only. */
@@ -70,6 +77,16 @@ function viewSecret(state: State, turn: Turn): ClueGiverView {
     prompt: promptOf(state, shown!),
     canSkip: turn.skipped === null && turn.queue.length > 1,
     other: other ? promptOf(state, other) : null,
+  };
+}
+
+function viewNext(state: State): View["next"] {
+  const { round, team, performerId, resumed, durationMs } = nextTurn(state)!;
+  return {
+    round,
+    team,
+    performerId,
+    secondsLeft: resumed ? Math.ceil(durationMs / 1000) : null,
   };
 }
 
@@ -113,13 +130,13 @@ export function view(state: State, viewer: Actor): View {
           round: turn.round,
           team: turn.team,
           performerId: turn.performerId,
-          openedAt: turn.openedAt,
           deadlineAt: turn.deadlineAt,
+          fullMs: state.settings.turnSeconds * 1000,
           closeReason: turn.closeReason,
           points: scoreTurn(turn),
         }
       : null,
-    next: state.phase === "WAITING" ? nextTurn(state) : null,
+    next: state.phase === "WAITING" ? viewNext(state) : null,
     follower: active ? (nextTurn(state)?.performerId ?? null) : null,
     // By ID alone, so no host or shared screen can ever receive it.
     secret:

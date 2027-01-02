@@ -447,6 +447,24 @@ test("closing the game preview keeps the room code and Fishbowl opens setup", as
   await expect(page.getByLabel("Seconds per turn")).toBeVisible();
 });
 
+test("the page can be found under both of its names", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Heureuse Heure.*Fishbowl.*痾呵痾呵/);
+  // The Chinese name is for search engines only.
+  await expect(page.getByText("痾呵痾呵")).toBeHidden();
+  for (const [path, type] of [
+    ["/robots.txt", "text/plain"],
+    ["/sitemap.xml", "xml"],
+    ["/preview.jpg", "image/jpeg"],
+  ] as const) {
+    const response = await request.get(path);
+    expect(response.headers()["content-type"]).toContain(type);
+  }
+});
+
 test("the last room banner returns the host to the same room", async ({
   page,
 }) => {

@@ -91,7 +91,7 @@ In Fishbowl the host's own page is the shared screen, because it never contains 
 | Runtime                 | Proposed            | Node.js and Socket.IO, with versioned commands and role-specific snapshots.                                      |
 | Consistency             | Proposed            | PostgreSQL transactions own timing decisions, submissions, scores and the outbox.                                |
 | Cross-instance delivery | Owner direction     | Keep the two-replica recovery demonstration with Redis Streams. Run one replica for ordinary use.                |
-| Web hosting             | Owner direction     | Vercel at `heureuse.donkeylee.com`.                                                                              |
+| Web hosting             | Owner direction     | Vercel at `uhoh.donkeylee.com`.                                                                                  |
 | Release flow            | Owner direction     | `main` to staging, then a release PR into `production`, as in the portfolio.                                     |
 | Service hosting         | Existing foundation | Render in Singapore at `api.heureuse.donkeylee.com`, next to its database.                                       |
 | Authoring               | Proposed            | Private originals, derived clue images, explicit audience scope and immutable versions.                          |

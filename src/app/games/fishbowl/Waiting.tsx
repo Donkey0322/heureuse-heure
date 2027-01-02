@@ -17,6 +17,7 @@ import {
   Frame,
   Inside,
   Members,
+  narrow,
   quiet,
   Role,
   Scene,
@@ -75,6 +76,14 @@ const News = styled.div`
   }
   > strong {
     background: var(--lemon);
+  }
+  @media ${narrow} {
+    gap: 0.3rem;
+    padding-top: 0.4rem;
+    > * {
+      padding-inline: 0.5rem;
+      font-size: 0.9rem;
+    }
   }
 `;
 
@@ -244,9 +253,13 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
   }
   const team = view.teams.findIndex((ids) => ids.includes(me.id));
   const name = nicknameOf(snapshot, next.performerId);
+  const { secondsLeft } = next;
   const shared = {
     snapshot,
     news: <LastTurn turn={turn} round={view.round} />,
+    band: turn?.performerId === me.id && (
+      <Band $calm>{text.result.askHost}</Band>
+    ),
   };
   if (next.performerId === me.id) {
     return (
@@ -254,10 +267,18 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
         {...shared}
         fill={teamFills[team]}
         art={<Scene $scene="star" />}
-        title={text.play.yourTurnNow(name)}
+        title={
+          secondsLeft === null
+            ? text.play.yourTurnNow(name)
+            : text.play.goOn(name)
+        }
         alone
       >
-        <p>{text.play.howToStart}</p>
+        <p>
+          {secondsLeft === null
+            ? text.play.howToStart
+            : text.play.goOnHint(secondsLeft)}
+        </p>
         <StartTurn key={view.version} version={view.version} send={send} />
       </Situation>
     );
@@ -270,7 +291,11 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
         art={<Scene $scene="bowl" />}
         title={text.play.getReady}
       >
-        <p>{text.play.waitingForClues(name)}</p>
+        <p>
+          {secondsLeft === null
+            ? text.play.waitingForClues(name)
+            : text.play.goOnSoon(name, secondsLeft)}
+        </p>
       </Situation>
     );
   }
@@ -289,12 +314,17 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
     <Situation
       {...shared}
       art={<Scene $scene="waiting" />}
-      title={text.play.nextTeam(text.teamNames[next.team]!)}
-      band={
-        turn?.performerId === me.id && <Band $calm>{text.result.askHost}</Band>
+      title={
+        secondsLeft === null
+          ? text.play.nextTeam(text.teamNames[next.team]!)
+          : text.play.teamGoesOn(text.teamNames[next.team]!)
       }
     >
-      <p>{text.play.waitingForStart(name)}</p>
+      <p>
+        {secondsLeft === null
+          ? text.play.waitingForStart(name)
+          : text.play.goOnSoon(name, secondsLeft)}
+      </p>
     </Situation>
   );
 }

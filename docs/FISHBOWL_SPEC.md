@@ -1,12 +1,12 @@
 # Heureuse Heure — Fishbowl Game Specification
 
 **Game ID** `fishbowl`\
-**Version** 1.0, rules version 4, 2026-12-27\
+**Version** 1.0, rules version 5, 2027-01-01\
 **Status** Implemented, playable on [Staging](https://staging.heureuse.donkeylee.com) and tested, including recovery across two local replicas. Rules chosen by the owner, except those marked as defaults in Section 7. Not yet played by real people.
 
 [Project context](PROJECT_CONTEXT.md) covers discovery and hosting. The [shared room contract](REALTIME_GAME_SPEC.md#platform-room-contract) defines identity, match switching, receipts and recovery.
 
-> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `cb6d0c9`. Version 3 lets a clue giver skip again after guessing the name they owe. Version 4 leaves corrections of the score to the host.
+> Rules version 1, with places, actions and a judging host, was replaced on 2026-12-27. It is in the Git history up to `cb6d0c9`. Version 3 lets a clue giver skip again after guessing the name they owe. Version 4 leaves corrections of the score to the host. Version 5 lets whoever empties the bowl keep the time they have left.
 
 ## 1. Player experience
 
@@ -36,12 +36,12 @@ The host's page is meant for a computer connected to a TV, so it is large and sa
 - Each person writes up to five names. The host can choose a maximum from 1 to 10, and a turn length from 15 to 180 seconds, 45 by default. Both can change until the game starts, but the maximum cannot drop below what someone already sent.
 - A name has at most 40 characters. A name that is already in the bowl is refused, ignoring case, width and spacing. People can change their own names until the game starts.
 - The game can start once there are at least as many names as players, whoever wrote them.
-- Teams alternate, and the players of a team take turns, also from one round to the next.
+- Teams alternate, and the players of a team take turns, also from one round to the next. Only someone who empties the bowl with time left plays twice in a row.
 - The clue giver starts the clock on their own phone. The names left in the bowl are drawn in a new random order for each turn.
 - Each guessed name scores one point and shows the next one.
-- The clue giver can owe one name at a time. A skip costs no points. After it, they can stay on the new name or go back to the skipped one, and change between those two. No third name appears until one of them is guessed. The skipped name stays within reach until it is guessed or the turn ends. Only guessing it allows the next skip. The last name cannot be skipped.
+- The clue giver can owe one name at a time. A skip costs no points. After it, they can stay on the new name or go back to the skipped one, and change between those two. No third name appears until one of them is guessed. The skipped name stays within reach until it is guessed or the turn ends. Only guessing it allows the next skip. The last name cannot be skipped, and the phone says so in the place of the button.
 - **When the time is up the name disappears from the clue giver's phone.** The phone does this by itself on the server's clock, even without a connection. The name returns to the bowl and nobody is told what it was.
-- When the bowl is empty the turn and the round end. All names return, and the other team starts the next round.
+- When the bowl is empty the round ends, the clock stops and all names return. The same clue giver goes on in the next round with the time they had left, once they start the clock again. With less than one second left, the other team starts the next round. If the host takes back a guess from that turn, the same person goes on in the round that reopened.
 - After a turn, the host can decide that a guess does not count, for example after a mistaken tap or a broken rule, or restore it, until the next turn starts. Players cannot change the score. The list stays folded on the host's screen, because everyone can see it and a name in it may come back into play. The name returns to the bowl, which may reopen a round or a game that seemed over.
 - The highest total after three rounds wins. Teams can tie. The names are shown to everyone at the end.
 
@@ -54,18 +54,18 @@ LOBBY -> COLLECTING -> WAITING <-> ACTIVE
 
 Persist the teams, submissions, the bowl, every turn with its queue and guesses, and the settings. The round, the next clue giver and all scores are derived from the turns, so they cannot disagree with them.
 
-| Command               | From            | Guard and effect                                                                               |
-| --------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
-| `fishbowl.configure`  | Host            | In LOBBY or COLLECTING, replace the settings.                                                  |
-| `fishbowl.lockRoster` | Host            | From LOBBY, fix both teams and enter COLLECTING.                                               |
-| `fishbowl.submit`     | Team member     | In COLLECTING, write the actor's own slot with a revision check.                               |
-| `fishbowl.lockPool`   | Host            | Check that there are enough names, fill the bowl and enter WAITING.                            |
-| `fishbowl.substitute` | Host            | In WAITING, let a teammate take the next turn.                                                 |
-| `fishbowl.start`      | Next clue giver | In WAITING, draw the names and start the clock.                                                |
-| `fishbowl.guess`      | Clue giver      | Count the named prompt if it is the one on screen, then show the next.                         |
-| `fishbowl.skip`       | Clue giver      | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting. |
-| `fishbowl.switch`     | Clue giver      | After a skip, change between the skipped prompt and the one that replaced it.                  |
-| `fishbowl.recount`    | Host            | Before the next turn, change whether a guess counts.                                           |
+| Command               | From            | Guard and effect                                                                                      |
+| --------------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
+| `fishbowl.configure`  | Host            | In LOBBY or COLLECTING, replace the settings.                                                         |
+| `fishbowl.lockRoster` | Host            | From LOBBY, fix both teams and enter COLLECTING.                                                      |
+| `fishbowl.submit`     | Team member     | In COLLECTING, write the actor's own slot with a revision check.                                      |
+| `fishbowl.lockPool`   | Host            | Check that there are enough names, fill the bowl and enter WAITING.                                   |
+| `fishbowl.substitute` | Host            | In WAITING, let a teammate take the next turn.                                                        |
+| `fishbowl.start`      | Next clue giver | In WAITING, draw the names and start the clock, with the time left if the last turn emptied the bowl. |
+| `fishbowl.guess`      | Clue giver      | Count the named prompt if it is the one on screen, then show the next.                                |
+| `fishbowl.skip`       | Clue giver      | Set the named prompt aside and show the next. Refused while another skipped prompt is waiting.        |
+| `fishbowl.switch`     | Clue giver      | After a skip, change between the skipped prompt and the one that replaced it.                         |
+| `fishbowl.recount`    | Host            | Before the next turn, change whether a guess counts.                                                  |
 
 Host commands and `start` carry the expected control version. `guess`, `skip` and `switch` name the turn and the prompt they were meant for, so a second tap cannot count the next name.
 
@@ -82,6 +82,7 @@ A stored match can only be read by the rules version that wrote it. When a relea
 - **The clue giver is away.** Before the turn the host picks a teammate. During a turn the clock ends it, and names already guessed count.
 - **An answer from the server is lost.** The phone repeats the request with its original ID, possibly on another replica, and receives the original receipt. The name counts once.
 - **A skip races a guess.** Whichever is saved first wins, and the other is refused.
+- **The clue giver taps Skip twice.** The way back to the skipped name takes the place of Skip, and stays disabled for its first second. The second tap does not undo the skip.
 - **A deadline fires twice.** The turn ends once. An earlier turn cannot act on a later one.
 - **A device misses a game change.** It receives the new match and none of the earlier names.
 
@@ -118,7 +119,7 @@ pnpm test:load   # kills one of two servers under 1,000 simulated devices
 | Redis is unreachable             | Play continues by polling PostgreSQL.                                                                                                                                        |
 | Old rules                        | A room stored by an earlier rules version is closed and does not disturb the others.                                                                                         |
 
-The tests above pass with rules version 4. The two checks below were made with version 2 and not repeated.
+The tests above pass with rules version 5. The two checks below were made with version 2 and not repeated.
 
 Five deliberate faults were introduced in a disposable copy, such as showing the name to the whole team or keeping it on screen after the deadline. The tests caught all of them.
 
@@ -136,6 +137,5 @@ Most of that time is the client's randomized delay of 0.5 to 1.5 seconds before 
 
 These defaults were not specified by the owner. Confirm them with real groups:
 
-- A turn ends when it empties the bowl. The remaining seconds are lost, and the other team starts the next round.
 - Every name is worth one point in every round.
 - The host judges mistakes and broken rules between turns, only for the latest turn. There is no way to add a name that was guessed but not tapped in time.

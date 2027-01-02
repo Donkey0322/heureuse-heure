@@ -19,9 +19,10 @@ services:
         fromDatabase:
           name: heureuse-db
           property: connectionString
-      # Origins of the website, separated by commas.
+      # Origins of the website, separated by commas. The second one is the old
+      # address, which leads to the first.
       - key: CLIENT_ORIGIN
-        value: https://heureuse.donkeylee.com
+        value: https://uhoh.donkeylee.com,https://heureuse.donkeylee.com
       # Not documented by Render. Check it with `pnpm check:deployment --limits`.
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip

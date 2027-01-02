@@ -20,3 +20,6 @@ export const promptsNeeded = (players: number) => players;
  * the deadline itself. This only covers the journey of a tap made just before.
  */
 export const GRACE_MS = 1000;
+
+/** With less than this left, a turn that emptied the bowl does not go on. */
+export const MIN_REST_MS = 1000;

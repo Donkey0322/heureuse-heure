@@ -108,6 +108,7 @@ const Navigation = styled.nav<{ $beside: boolean }>`
   margin: -0.5rem 0 0.5rem;
   a {
     display: block;
+    text-decoration: none;
     transition: transform 0.16s;
   }
   a:hover {
@@ -137,12 +138,32 @@ const Navigation = styled.nav<{ $beside: boolean }>`
   }
 `;
 
+/** The same way home as a button in words, for a page people open by mistake. */
+const Leave = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1rem 0 0.5rem;
+  border: var(--edge);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-weight: 700;
+  && img {
+    width: 2.1rem;
+  }
+`;
+
 type PageProps = {
   children: ReactNode;
   wide?: boolean;
   action?: ReactNode;
   /** Leaves out the way home and the action. */
   bare?: boolean;
+  /** Shows the way home as a button with a door and words, not the logo. */
+  leave?: boolean;
   /** Puts the way home beside a short heading, also where space is scarce. */
   beside?: boolean;
 };
@@ -152,6 +173,7 @@ export const Page = ({
   wide = false,
   action,
   bare = false,
+  leave = false,
   beside = false,
 }: PageProps) => (
   <Background>
@@ -172,7 +194,14 @@ export const Page = ({
             navigate("/");
           }}
         >
-          <img src="/favicon.svg" alt="" />
+          {leave ? (
+            <Leave>
+              <img src="/leave.webp" alt="" />
+              {text.backHome}
+            </Leave>
+          ) : (
+            <img src="/favicon.svg" alt="" />
+          )}
         </a>
         {action}
       </Navigation>
