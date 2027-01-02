@@ -4,6 +4,12 @@ body {
   margin: 0;
 }
 
+/* Chinese breaks a line at spaces and commas, and not in the middle of a word. */
+html:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

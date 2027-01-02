@@ -109,6 +109,10 @@ export const Lobby = styled.main`
     height: 100%;
     object-fit: contain;
     animation: breathe 5s ease-in-out infinite;
+    /* One line of letters, which leaves room above and below. */
+    html:lang(zh) & {
+      scale: 1.25;
+    }
   }
   @keyframes breathe {
     50% {
@@ -388,6 +392,11 @@ export const Lobby = styled.main`
     .logo {
       width: min(56vw, 33svh);
       margin-bottom: 0.8rem;
+    }
+    /* Clear of the ears below. */
+    html:lang(zh) & .logo img {
+      scale: 1.12;
+      translate: 0 -12%;
     }
     & {
       padding: 1.2rem 0 1.45rem;

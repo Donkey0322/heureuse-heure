@@ -41,7 +41,7 @@ The following observations describe the working tree on 2026-12-27, after M0, th
 - [App.tsx](../src/app/App.tsx) routes between the landing page with the [game catalog](../src/constants/catalog.ts) and PIN entry, the room settings, the host's page and the guest's page. Fishbowl can be opened. Picture Quiz is marked as coming soon.
 - [package.json](../package.json) describes a single React 18, TypeScript and Vite app with a test runner. See [Vite configuration](../vite.config.ts) and the [M0 evidence](REALTIME_GAME_SPEC.md#m0--reproducible-baseline).
 - The [Fishbowl rules](../src/modules/games/fishbowl/index.ts) and the server's [command transactions](../src/api/services/commands.ts) exist. Node.js runs the [server](../src/api/main.ts) without a build step. [tsx](https://tsx.is) resolves its `@/` paths. Section 5 describes the directories.
-- All interface text is English and lives in [text.ts](../src/app/text.ts) and the catalog. A Traditional Chinese version is planned.
+- The website is in English, and in Traditional Chinese below `/zh`. The address alone decides, so a room opened in Chinese takes its guests to Chinese pages. All interface text lives in [en.ts](../src/app/texts/en.ts) and [zh.ts](../src/app/texts/zh.ts), which have the same shape. In Chinese, Fishbowl is 誰啦 bro, and what goes into the bowl is 題目.
 - Picture Quiz and a pack editor are planned work. Recovery and load were measured on one computer only.
 
 ## 2. Two connected product workflows

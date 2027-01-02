@@ -217,7 +217,7 @@ export function GuestLobby({ snapshot }: { snapshot: Snapshot }) {
     .slice(-NEWEST)
     .reverse();
   return (
-    <Frame title="Fishbowl">
+    <Frame title={text.games.fishbowl.title}>
       <Hero>
         <Television
           sticker={
@@ -275,7 +275,7 @@ export function LateGuest({ snapshot: { view } }: { snapshot: Snapshot }) {
   const counts = Object.values(view.submissionCounts);
   const done = counts.filter((n) => n > 0).length;
   return (
-    <Frame title="Fishbowl">
+    <Frame title={text.games.fishbowl.title}>
       <Role style={{ background: quiet }}>
         <Inside>
           <Scene $scene="bowl" />

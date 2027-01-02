@@ -266,8 +266,8 @@ export function NewRoom({ gameId }: { gameId: string }) {
       <LargeText />
       <Layout {...introProps}>
         <Intro>
-          <Title>{game.title}</Title>
-          <strong>{game.players}</strong>
+          <Title>{text.games[game.id].title}</Title>
+          <strong>{text.games[game.id].players}</strong>
           <p>{text.newRoom.description}</p>
           <Rounds>
             {text.rounds.map(({ name }) => (

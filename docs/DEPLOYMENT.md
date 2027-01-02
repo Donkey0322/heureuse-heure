@@ -110,7 +110,7 @@ The API limits wrong PINs, new rooms and open connections per address, so it mus
 
 ### Search engines and link previews
 
-[index.html](../index.html) holds the title, the description and the picture that chats show for a link. `preview.jpg`, `robots.txt` and `sitemap.xml` are in `public`. They all name the live address, so change them together with it. Staging names the live address as the original too, which asks search engines to list only that one.
+[index.html](../index.html) holds the title, the description and the picture that chats show for a link, and [zh.html](../zh.html) the same for the Chinese pages below `/zh`. `preview.jpg`, `preview-zh.jpg`, `robots.txt` and `sitemap.xml` are in `public`. They all name the live address, so change them together with it. Staging names the live address as the original too, which asks search engines to list only that one.
 
 ### Old rooms
 

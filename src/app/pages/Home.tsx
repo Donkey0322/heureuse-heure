@@ -89,7 +89,7 @@ function GameCard({ game, onPreview }: { game: Game; onPreview: () => void }) {
           <div>
             <h2>
               <button aria-haspopup="dialog" onClick={onPreview}>
-                {game.title}
+                {text.games[game.id].title}
               </button>
             </h2>
             <div className="meta">
@@ -98,7 +98,7 @@ function GameCard({ game, onPreview }: { game: Game; onPreview: () => void }) {
                 <circle cx="17.5" cy="8" r="3" />
                 <path d="M1 20v-3a7 6 0 0 1 14 0v3zm16 0v-3a8 8 0 0 0-1-4q7-1 7 6v1z" />
               </svg>
-              {game.players}
+              {text.games[game.id].players}
             </div>
           </div>
           {game.available ? (
@@ -197,7 +197,7 @@ export function Home() {
         <ScreenSize />
         <Sky />
         <h1 className="logo">
-          <img src="/wordmark.webp" alt={text.brand} />
+          <img src={text.wordmark} alt={text.brand} />
         </h1>
         <div className="bar">
           <span className="dog pal" aria-hidden="true" />

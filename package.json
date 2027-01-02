@@ -31,6 +31,7 @@
     "db:migrate": "node --import tsx src/api/db/migrate.ts"
   },
   "dependencies": {
+    "@fontsource-variable/chiron-goround-tc": "^6.0.1",
     "@fontsource-variable/fredoka": "^6.0.0",
     "pg": "^8.16.0",
     "qrcode.react": "^4.2.0",
@@ -51,6 +52,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
+    "@types/subset-font": "^2.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "eslint-plugin-no-relative-import-paths": "1.7.3",
     "jsqr": "^1.4.0",
@@ -58,6 +60,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "pngjs": "^7.0.0",
     "prettier": "3.10.3",
+    "subset-font": "^2.10.0",
     "typescript": "^5.0.2",
     "vite": "^7.3.8",
     "vitest": "^5.1.2"
