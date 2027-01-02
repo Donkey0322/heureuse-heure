@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0 (2027-01-02)
+
+### Features
+
+- move the live site to an address that is easy to say ([db17189](https://github.com/Donkey0322/heureuse-heure/commit/db1718900c0f4e5b8bb7c714c823ea1443a04621))
+- tell search engines and chats what the site is ([688ea23](https://github.com/Donkey0322/heureuse-heure/commit/688ea23864f299d5ac43d039c44ae1a0338396c7))
+- let whoever empties the bowl keep their time ([5d09bbf](https://github.com/Donkey0322/heureuse-heure/commit/5d09bbfcef635216ff6fd42a8f82825493198791))
+- show a clear way home on the page that opens a room ([01016a2](https://github.com/Donkey0322/heureuse-heure/commit/01016a2eff851c5978a6e3a88a4253f471f3c078))
+
+### Fixes
+
+- fit the final score and small phones without scrolling ([bbdf32f](https://github.com/Donkey0322/heureuse-heure/commit/bbdf32f2252ec1c88e86deb811a691d0d5933b9a))
+- keep titles on phones inside their card while they bounce ([92c12d9](https://github.com/Donkey0322/heureuse-heure/commit/92c12d9a3c1499e881f97ca4611a9074394be888))
+- keep waiting when a starting server refuses requests ([782e4d0](https://github.com/Donkey0322/heureuse-heure/commit/782e4d09c041cf5af2ef88215dbc331dddf4285c))
+- accept the picture on the way home in the bundle check ([d28f91e](https://github.com/Donkey0322/heureuse-heure/commit/d28f91e81b8d1066643a0bb4ae4fdeacf4d8bc37))
+- keep the buttons clear of the lower edge of the screen ([850fa65](https://github.com/Donkey0322/heureuse-heure/commit/850fa6525590f9032c765053413073c3f73ac482))
+- say why the last name cannot be skipped ([2f013e8](https://github.com/Donkey0322/heureuse-heure/commit/2f013e878f664c392f5d4f3272743ccf3af7b0f8))
+- keep a second tap from undoing a skip ([8e4089f](https://github.com/Donkey0322/heureuse-heure/commit/8e4089ff92b8837ad4dbe52b9f19fde5de7b0a97))
+
 ## 1.3.0 (2026-12-29)
 
 ### Features
