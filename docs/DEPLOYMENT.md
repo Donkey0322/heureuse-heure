@@ -5,11 +5,13 @@ Releases follow the same order as the [portfolio](https://github.com/Donkey0322/
 |                   | Staging                                      | Live                                               |
 | ----------------- | -------------------------------------------- | -------------------------------------------------- |
 | Branch            | `main`                                       | `production`                                       |
-| Website on Vercel | `staging.heureuse.donkeylee.com`             | `heureuse.donkeylee.com`                           |
+| Website on Vercel | `staging.heureuse.donkeylee.com`             | `uhoh.donkeylee.com`                               |
 | API on Render     | `api.staging.heureuse.donkeylee.com`         | `api.heureuse.donkeylee.com`                       |
 | Render settings   | [staging.yaml](../infra/render/staging.yaml) | [production.yaml](../infra/render/production.yaml) |
 
 Each side has its own database. Staging has been online since 2026-12-27 and the live site since 2026-12-28. [What has been checked](#what-has-been-checked) separates tested settings from assumptions.
+
+People say and type the website's address, so it is short and easy to spell. `uh-oh.donkeylee.com` and the former address `heureuse.donkeylee.com` lead to it. The API and staging keep the former name, because nobody types those.
 
 ## Release
 
@@ -61,7 +63,7 @@ Keep this order.
    Deploy once and let it fail. Vercel treats a project's [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) as the live site, whatever its branch, and the build refuses to publish `main` there. Later pushes to `main` go to staging.
 
 2. In **Settings > Environments > Production > Branch Tracking**, choose `production`.
-3. In **Settings > Domains**, add `heureuse.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows.
+3. In **Settings > Domains**, add `uhoh.donkeylee.com` for Production, and `staging.heureuse.donkeylee.com` for Preview with the Git branch `main`. Create the DNS records Vercel shows. Then add `uh-oh.donkeylee.com` and `heureuse.donkeylee.com`, each with a permanent redirect (308) to `uhoh.donkeylee.com`.
 4. Keep **Enable access to System Environment Variables** on. The build and the release checks use them.
 5. Redeploy `main`, then open staging in a private window. If Vercel asks for a login, turn off **Vercel Authentication** in **Settings > Deployment Protection**. Otherwise guests cannot join and the release check fails. [vercel.json](../vercel.json) keeps other branches from being deployed.
 
@@ -81,7 +83,7 @@ The database costs money from this step on. Before you deploy, check that Render
 
 1. In Render, create a second Blueprint with the branch `production` and the Blueprint path `infra/render/production.yaml`.
 2. Add the custom domain `api.heureuse.donkeylee.com` to `heureuse-api` and create its CNAME record, with the name `api.heureuse`.
-3. If Vercel shows **Invalid Configuration** for `heureuse.donkeylee.com`, create the CNAME record it asks for, with the name `heureuse`.
+3. If Vercel shows **Invalid Configuration** for `uhoh.donkeylee.com`, create the CNAME record it asks for, with the name `uhoh`.
 4. Follow [Release](#release) to ship 1.0.0. Publish release fails if the API or its certificate is not ready within 25 minutes. Rerun it then.
 
 ## Variables
@@ -105,6 +107,10 @@ The API limits wrong PINs, new rooms and open connections per address, so it mus
 ### Security headers
 
 [vercel.json](../vercel.json) sends a Content-Security-Policy with every page. The browser then loads and contacts only what it lists. Add an address there before the website uses another API, image host or font. `pnpm preview` and the browser tests use the same headers, and `check:deployment` fails if the policy does not allow the API. The policy also blocks Vercel's toolbar on staging.
+
+### Search engines and link previews
+
+[index.html](../index.html) holds the title, the description and the picture that chats show for a link. `preview.jpg`, `robots.txt` and `sitemap.xml` are in `public`. They all name the live address, so change them together with it. Staging names the live address as the original too, which asks search engines to list only that one.
 
 ### Old rooms
 

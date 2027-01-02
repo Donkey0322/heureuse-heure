@@ -49,7 +49,7 @@ jobs:
       - name: Open a room on the live site
         run: >-
           pnpm check:deployment
-          https://heureuse.donkeylee.com
+          https://uhoh.donkeylee.com
           https://api.heureuse.donkeylee.com
           --commit "$GITHUB_SHA"
       - name: Tag and publish the GitHub Release

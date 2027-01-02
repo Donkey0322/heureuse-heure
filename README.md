@@ -6,7 +6,7 @@
 
 Party games for people in the same room. The host opens a room on a computer or TV, and guests join on their phones with a QR code or a six-digit room code. Nobody installs an app or makes an account.
 
-**Try it:** [heureuse.donkeylee.com](https://heureuse.donkeylee.com). The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
+**Try it:** [uhoh.donkeylee.com](https://uhoh.donkeylee.com). The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
 
 ## Games
 
@@ -75,7 +75,7 @@ The website runs on Vercel and the API on Render.
 2. Review Staging.
 3. Run [Prepare release](https://github.com/Donkey0322/heureuse-heure/actions/workflows/release.yml) on `main`, and merge the PR it opens into `production`.
 
-The [live site](https://heureuse.donkeylee.com) and [Staging](https://staging.heureuse.donkeylee.com) are online. [Deployment](docs/DEPLOYMENT.md) explains the setup, releases and what to do when something goes wrong.
+The [live site](https://uhoh.donkeylee.com) and [Staging](https://staging.heureuse.donkeylee.com) are online. [Deployment](docs/DEPLOYMENT.md) explains the setup, releases and what to do when something goes wrong.
 
 ## Documents
 
