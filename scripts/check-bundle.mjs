@@ -75,6 +75,10 @@ const artwork = new Map([
     "leave.webp",
     "de51bfff7a680f2fd7e0fd2cc18da1757878ec97c31074725b45e904395ec10c",
   ],
+  [
+    "preview.jpg",
+    "da0420220a6828a114cff3c5fff68675b0aa3aed8402b6fa5a10d361af0a7a34",
+  ],
 ]);
 const problems = [];
 for (const file of files) {
