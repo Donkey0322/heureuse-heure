@@ -262,7 +262,7 @@ export function NewRoom({ gameId }: { gameId: string }) {
   if (!game?.available) return <GameNotReady />;
 
   return (
-    <Page wide>
+    <Page wide leave>
       <LargeText />
       <Layout {...introProps}>
         <Intro>
