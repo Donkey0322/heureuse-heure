@@ -15,6 +15,9 @@ import { teamFills } from "./teams.ts";
 
 /** The parts of a phone's page that says one thing at a glance. */
 
+/** On its side, a small phone has little width for the card either. */
+export const narrow = `${sideways} and (max-width: 45rem)`;
+
 const Layout = styled.section`
   --digits: 2.75rem;
   display: flex;
@@ -29,6 +32,10 @@ const Layout = styled.section`
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 19rem;
     gap: 0.6rem 1.5rem;
     max-width: 56rem;
+  }
+  @media ${narrow} {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    column-gap: 1rem;
   }
 `;
 
@@ -45,6 +52,12 @@ export const Role = styled.div`
   box-shadow: 0 0.35rem var(--ink);
   text-align: center;
   overflow: hidden;
+  /* Leaves room for a band on a small phone. */
+  &:has(> ${() => Band}) ${() => Scene} {
+    @media (max-height: 37rem) and (orientation: portrait) {
+      width: 11svh;
+    }
+  }
 `;
 
 export const Inside = styled.div`
@@ -112,6 +125,25 @@ export const Inside = styled.div`
       font-size: 1.4rem;
     }
   }
+  @media ${narrow} {
+    padding: 0.3rem 0.75rem;
+    gap: 0.5rem;
+    && h2 {
+      font-size: 1.5rem;
+    }
+    && p {
+      font-size: 1rem;
+    }
+    button {
+      min-height: 3rem;
+      margin-top: 0.4rem;
+      font-size: 1.2rem;
+    }
+    /* The button needs the room more than the picture does. */
+    &:has(button) ${() => Scene} {
+      display: none;
+    }
+  }
 `;
 
 export const Scene = styled(Art)`
@@ -124,6 +156,9 @@ export const Scene = styled(Art)`
   margin-bottom: -0.4rem;
   @media ${sideways} {
     width: min(11rem, 38svh);
+  }
+  @media ${narrow} {
+    width: 24svh;
   }
 `;
 

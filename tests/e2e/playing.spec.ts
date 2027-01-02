@@ -188,16 +188,35 @@ test("nobody has to scroll while waiting", async ({ page: host, browser }) => {
   // Whoever goes on has the most to read.
   for (let i = 0; i < 4; i++) await guess(an);
   await expect(an.getByText("Keep going, 安!")).toBeVisible();
-  for (const [width, height] of [
+  const sizes = [
     [375, 553],
     [390, 664],
+    [430, 739],
+    [667, 331],
     [844, 340],
-  ] as const) {
+  ] as const;
+  for (const [width, height] of sizes) {
     for (const phone of [an, bao, cai]) {
       await phone.setViewportSize({ width, height });
       await expectToFit(phone);
     }
     await expect(button(an, "Start the clock")).toBeInViewport({ ratio: 1 });
+  }
+
+  // The end has the most to show, above all to whoever guessed the last name.
+  for (let round = 0; round < 2; round++) {
+    await start(an);
+    for (let i = 0; i < 4; i++) await guess(an);
+  }
+  await expect(an.getByText("You win!")).toBeVisible();
+  for (const [width, height] of sizes) {
+    for (const phone of [an, bao]) {
+      await phone.setViewportSize({ width, height });
+      await expectToFit(phone);
+      await expect(button(phone, "See all 4 names")).toBeInViewport({
+        ratio: 1,
+      });
+    }
   }
 });
 

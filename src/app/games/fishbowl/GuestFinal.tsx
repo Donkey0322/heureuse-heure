@@ -29,17 +29,32 @@ const Shining = styled(Role)<{ $shines: boolean }>`
       : "none"};
 `;
 
-const Large = styled(Inside)`
+/** The picture takes the height that everything else leaves. */
+const Large = styled(Inside)<{ $rest: number }>`
   h2 {
     font-size: 3.2rem;
-    @media (max-height: 42rem) {
+    @media (max-height: 48rem) {
       font-size: 2.6rem;
+    }
+  }
+  @media (orientation: portrait) {
+    && ${Scene} {
+      width: clamp(3.5rem, 100svh - ${({ $rest }) => $rest}rem, 13rem);
+    }
+    @media (max-height: 40rem) {
+      && ${Scene} {
+        width: clamp(3.5rem, 100svh - ${({ $rest }) => $rest - 4}rem, 13rem);
+      }
     }
   }
 `;
 
 const Team = styled(Members)`
   margin-top: 0.8rem;
+  /* The shared screen names the winners too. */
+  @media (max-height: 40rem) {
+    display: none;
+  }
   li {
     border: var(--edge);
     font-weight: 700;
@@ -63,6 +78,9 @@ const Next = styled.p`
   text-align: center;
   font-size: 1rem;
   font-weight: 600;
+  @media (max-height: 37rem) {
+    display: none;
+  }
 `;
 
 /** What the result means for the team with this index, or for a watcher. */
@@ -107,11 +125,12 @@ export function GuestFinal({ snapshot }: { snapshot: Snapshot }) {
   const own = view.teams.findIndex((ids) => ids.includes(me.id));
   const { title, line, fill, scene } = outcomeOf(snapshot, winners, own);
   const happy = winners.includes(own);
+  const band = view.turn?.performerId === me.id;
   return (
     <Frame title={text.result.final}>
       {happy && <Confetti />}
       <Shining $shines={happy} style={{ backgroundColor: fill }}>
-        <Large>
+        <Large $rest={band ? 39 : 35}>
           <Scene $scene={scene} />
           <div>
             <h2>{title}</h2>
@@ -128,9 +147,7 @@ export function GuestFinal({ snapshot }: { snapshot: Snapshot }) {
             )}
           </div>
         </Large>
-        {view.turn?.performerId === me.id && (
-          <Band $calm>{text.result.askHost}</Band>
-        )}
+        {band && <Band $calm>{text.result.askHost}</Band>}
       </Shining>
       <Facts>
         <ScoreBar snapshot={snapshot} winners={winners} />

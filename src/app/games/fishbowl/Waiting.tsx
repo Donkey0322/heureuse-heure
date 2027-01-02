@@ -17,6 +17,7 @@ import {
   Frame,
   Inside,
   Members,
+  narrow,
   quiet,
   Role,
   Scene,
@@ -38,13 +39,6 @@ const Order = styled.div`
 
 /** Wider than this, a title would take three lines. */
 const LONG = 16;
-
-/** Leaves room for a button and a band on a small phone. */
-const SmallScene = styled(Scene)`
-  @media (max-height: 37rem) and (orientation: portrait) {
-    width: 11svh;
-  }
-`;
 
 const shout = keyframes`
   0%, 100% { transform: none; }
@@ -82,6 +76,14 @@ const News = styled.div`
   }
   > strong {
     background: var(--lemon);
+  }
+  @media ${narrow} {
+    gap: 0.3rem;
+    padding-top: 0.4rem;
+    > * {
+      padding-inline: 0.5rem;
+      font-size: 0.9rem;
+    }
   }
 `;
 
@@ -264,9 +266,7 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
       <Situation
         {...shared}
         fill={teamFills[team]}
-        art={
-          shared.band ? <SmallScene $scene="star" /> : <Scene $scene="star" />
-        }
+        art={<Scene $scene="star" />}
         title={
           secondsLeft === null
             ? text.play.yourTurnNow(name)
