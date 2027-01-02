@@ -2,6 +2,7 @@ import styled, { createGlobalStyle } from "styled-components";
 
 import type { ReactNode } from "react";
 
+import { addressOf } from "@/app/lib/language.ts";
 import { navigate } from "@/app/lib/router.ts";
 import { text } from "@/app/text.ts";
 
@@ -180,7 +181,7 @@ export const Page = ({
     {!bare && (
       <Navigation $beside={beside}>
         <a
-          href="/"
+          href={addressOf("/")}
           aria-label={text.backHome}
           onClick={(event) => {
             if (

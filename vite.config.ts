@@ -3,6 +3,10 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+import type { Plugin, ViteDevServer } from "vite";
+
+import { interfaceFontPlugin } from "./scripts/interface-font.ts";
+
 // The browser talks to one origin, so phones need only the website's port.
 const proxy = Object.fromEntries(
   ["/api", "/socket.io"].map((path) => [
@@ -15,6 +19,22 @@ const proxy = Object.fromEntries(
 const { headers } = JSON.parse(
   readFileSync(new URL("./vercel.json", import.meta.url), "utf8")
 ) as { headers: { headers: { key: string; value: string }[] }[] };
+
+/** Serves zh.html for every page below /zh, as vercel.json does. */
+const chinesePages = (): Plugin => {
+  const serve = ({ middlewares }: Pick<ViteDevServer, "middlewares">) => {
+    middlewares.use((request, _response, next) => {
+      if (/^\/zh(\/[^.]*)?(\?|$)/.test(request.url ?? ""))
+        request.url = "/zh.html";
+      next();
+    });
+  };
+  return {
+    name: "chinese-pages",
+    configureServer: serve,
+    configurePreviewServer: serve,
+  };
+};
 
 // https://vitejs.dev/config/
 export default defineConfig(() => {
@@ -38,6 +58,8 @@ export default defineConfig(() => {
     },
     plugins: [
       react(),
+      interfaceFontPlugin(),
+      chinesePages(),
       // Tells the release workflow which commit is live.
       VERCEL_GIT_COMMIT_SHA !== "" && {
         name: "deployment-marker",
@@ -50,6 +72,7 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: { rollupOptions: { input: ["index.html", "zh.html"] } },
     server: {
       hmr: {
         overlay: false,

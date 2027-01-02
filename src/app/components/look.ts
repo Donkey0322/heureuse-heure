@@ -13,6 +13,8 @@ export const look = css`
   color: var(--ink);
   font:
     500 1.12rem/1.4 "Fredoka Variable",
+    "Interface TC",
+    "Chiron GoRound TC Variable",
     "PingFang TC",
     system-ui,
     sans-serif;

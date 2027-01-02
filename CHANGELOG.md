@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 (2027-01-02)
+
+### Features
+
+- play in Chinese below /zh ([56e34e1](https://github.com/Donkey0322/heureuse-heure/commit/56e34e102e8ff07344b6ebd7ad0649f2dc592b5d))
+
+### Fixes
+
+- serve the Chinese page with a slash at the end too ([5d5bb8b](https://github.com/Donkey0322/heureuse-heure/commit/5d5bb8bedd62e136351ab977299fda5c4a43a7f1))
+- show a long nickname in full while someone joins ([d3d8a10](https://github.com/Donkey0322/heureuse-heure/commit/d3d8a107dba89fde5537f1b528f61c39b13b342c))
+
 ## 1.4.0 (2027-01-02)
 
 ### Features

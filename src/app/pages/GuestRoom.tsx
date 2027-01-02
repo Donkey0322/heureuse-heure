@@ -64,7 +64,7 @@ function Room({ pin, session, onLeave }: RoomProps) {
       <RoomConnection
         online={online}
         playing={phase === "ACTIVE"}
-        title="Fishbowl"
+        title={text.games.fishbowl.title}
         comfort={text.join.safe}
       >
         <GuestView snapshot={snapshot} send={send} serverNow={serverNow} />

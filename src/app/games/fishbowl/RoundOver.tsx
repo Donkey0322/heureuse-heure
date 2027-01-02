@@ -198,7 +198,7 @@ export function RoundOver({ view, round, onDone }: Props) {
   return (
     <Screen>
       <Rays />
-      <Title>{text.result.roundOver(round + 1)}!</Title>
+      <Title>{text.result.roundOverLoud(round + 1)}</Title>
       <Podium>
         {first}
         <Bowl aria-hidden="true">

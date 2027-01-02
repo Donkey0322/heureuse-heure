@@ -79,6 +79,14 @@ const artwork = new Map([
     "preview.jpg",
     "da0420220a6828a114cff3c5fff68675b0aa3aed8402b6fa5a10d361af0a7a34",
   ],
+  [
+    "wordmark-zh.webp",
+    "df7ec57c6f9d37988c8f64fd1e1986c277cab0e87a6f234c6e2addfbe6c14f23",
+  ],
+  [
+    "preview-zh.jpg",
+    "caa07d14d8376ce74192c109726529576fc96da40ea2c77d183e264a91e03eef",
+  ],
 ]);
 const problems = [];
 for (const file of files) {

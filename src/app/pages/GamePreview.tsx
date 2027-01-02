@@ -152,7 +152,7 @@ export const GamePreview = ({ game, handle }: Props) => (
   <Outside>
     <Popup
       handle={handle}
-      title={game.title}
+      title={text.games[game.id].title}
       width={game.id === "fishbowl" ? 64 : 54}
     >
       <Question>

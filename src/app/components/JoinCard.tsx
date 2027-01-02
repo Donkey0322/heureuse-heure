@@ -1,6 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import styled from "styled-components";
 
+import { addressOf } from "@/app/lib/language.ts";
 import { text } from "@/app/text.ts";
 
 import { Card } from "./ui.tsx";
@@ -83,6 +84,7 @@ const Pin = styled.div`
 /** Tells people in the room how to join. */
 export function JoinCard({ pin }: { pin: string }) {
   const { host, hostname, origin } = window.location;
+  const home = host + addressOf("/").replace(/\/$/, "");
   const unreachable = ["localhost", "127.0.0.1"].includes(hostname);
   return (
     <Invitation>
@@ -97,7 +99,7 @@ export function JoinCard({ pin }: { pin: string }) {
         <>
           <Code>
             <QRCodeSVG
-              value={`${origin}/r/${pin}`}
+              value={origin + addressOf(`/r/${pin}`)}
               size={512}
               marginSize={2}
               fgColor="#401e36"
@@ -108,9 +110,9 @@ export function JoinCard({ pin }: { pin: string }) {
           <Address>
             {text.host.orGoTo}{" "}
             <strong
-              style={{ fontSize: `min(1.55rem, ${150 / host.length}cqw)` }}
+              style={{ fontSize: `min(1.55rem, ${150 / home.length}cqw)` }}
             >
-              {host}
+              {home}
             </strong>
           </Address>
         </>

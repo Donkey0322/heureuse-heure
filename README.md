@@ -6,7 +6,7 @@
 
 Party games for people in the same room. The host opens a room on a computer or TV, and guests join on their phones with a QR code or a six-digit room code. Nobody installs an app or makes an account.
 
-**Try it:** [uhoh.donkeylee.com](https://uhoh.donkeylee.com). The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
+**Try it:** [uhoh.donkeylee.com](https://uhoh.donkeylee.com), or in Chinese at [uhoh.donkeylee.com/zh](https://uhoh.donkeylee.com/zh). The first visit after a quiet period can take about a minute, because the free server has to wake up. The website says so while you wait.
 
 ## Games
 
@@ -65,7 +65,7 @@ pnpm test:load  # stops one of two servers under 1,000 simulated devices
 | `tests`                                   | Tests of the rules, website, server, recovery and load           |
 | `infra`, `scripts`                        | Hosting settings, release and build checks                       |
 
-The server decides everything that counts: the clock, the score and who may see a name. Phones only show what it sends them. All text on the website is in [text.ts](src/app/text.ts).
+The server decides everything that counts: the clock, the score and who may see a name. Phones only show what it sends them. All text on the website is in [en.ts](src/app/texts/en.ts), and in Chinese in [zh.ts](src/app/texts/zh.ts).
 
 ## Deployment
 
