@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { Art } from "@/app/components/Scenes.tsx";
 import { text } from "@/app/text.ts";
 
-import { bounce } from "./bounce.ts";
+import { bounceInside } from "./bounce.ts";
 import { Crown } from "./Crown.tsx";
 import { sideways, Top } from "./PhoneTurn.tsx";
 import { TeamIcon } from "./TeamIcon.tsx";
@@ -60,7 +60,7 @@ export const Inside = styled.div`
     font-size: 2.5rem;
     line-height: 1.05;
     text-wrap: balance;
-    animation: ${bounce} 0.5s ease-out;
+    animation: ${bounceInside} 0.5s ease-out;
   }
   /* A long nickname. */
   h2[data-long="true"] {
