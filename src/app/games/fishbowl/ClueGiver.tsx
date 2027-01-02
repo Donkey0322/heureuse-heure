@@ -8,6 +8,7 @@ import { RejectionNotice } from "@/app/components/ErrorNotice.tsx";
 import { KeepAwake } from "@/app/components/KeepAwake.tsx";
 import { Button, PlainButton } from "@/app/components/ui.tsx";
 import { useAction } from "@/app/lib/useAction.ts";
+import { useLate } from "@/app/lib/useLate.ts";
 import { text } from "@/app/text.ts";
 
 import { Countdown, sideways, Top } from "./PhoneTurn.tsx";
@@ -328,19 +329,28 @@ export function StartTurn({ version, send }: { version: number; send: Send }) {
 
 type Prompt = { id: string; text: string };
 
+/** How long a second tap on the same place may follow the first. */
+const SECOND_TAP_MS = 1000;
+
 /** Mount again for each name, so that one tap never counts for two. */
 function PromptActions({
   turnId,
   prompt,
+  swapped,
   secret: { canSkip, other },
   send,
 }: {
   turnId: string;
   prompt: Prompt;
+  /** A skip or a switch brought this name, not a guess. */
+  swapped: boolean;
   secret: NonNullable<View["secret"]>;
   send: Send;
 }) {
   const { busy, done, rejection, run } = useAction(send);
+  // The way back appears where the last tap was. A second tap, made before the
+  // answer to the first was seen, would undo it.
+  const settled = useLate(SECOND_TAP_MS);
   const act = (type: "guess" | "skip" | "switch") =>
     void run({ type: `fishbowl.${type}`, turnId, promptId: prompt.id });
   return (
@@ -356,7 +366,10 @@ function PromptActions({
         </SecondButton>
       )}
       {other && (
-        <SecondButton disabled={busy || done} onClick={() => act("switch")}>
+        <SecondButton
+          disabled={busy || done || (swapped && !settled)}
+          onClick={() => act("switch")}
+        >
           <Icon path="M20 16C18 8 9 6 5 13M4 6v8h8" />
           <span>{text.play.goBack(other.text)}</span>
         </SecondButton>
@@ -384,9 +397,11 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
     points: turn.points,
   });
   const [guessed, setGuessed] = useState<Prompt | null>(null);
+  const [swapped, setSwapped] = useState(false);
   if (seen.prompt.id !== secret.prompt.id || seen.points !== turn.points) {
     setSeen({ prompt: secret.prompt, points: turn.points });
     setGuessed(turn.points > seen.points ? seen.prompt : null);
+    setSwapped(turn.points === seen.points);
   }
   const { name, rule } = text.rounds[turn.round]!;
 
@@ -425,6 +440,7 @@ export function GiveClues({ turn, secret, send, serverNow }: GiveCluesProps) {
           key={prompt.id}
           turnId={turn.id}
           prompt={prompt}
+          swapped={swapped}
           secret={secret}
           send={send}
         />

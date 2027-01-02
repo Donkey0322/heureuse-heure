@@ -82,6 +82,7 @@ A stored match can only be read by the rules version that wrote it. When a relea
 - **The clue giver is away.** Before the turn the host picks a teammate. During a turn the clock ends it, and names already guessed count.
 - **An answer from the server is lost.** The phone repeats the request with its original ID, possibly on another replica, and receives the original receipt. The name counts once.
 - **A skip races a guess.** Whichever is saved first wins, and the other is refused.
+- **The clue giver taps Skip twice.** The way back to the skipped name takes the place of Skip, and stays disabled for its first second. The second tap does not undo the skip.
 - **A deadline fires twice.** The turn ends once. An earlier turn cannot act on a later one.
 - **A device misses a game change.** It receives the new match and none of the earlier names.
 

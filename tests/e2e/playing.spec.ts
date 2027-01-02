@@ -207,6 +207,40 @@ test("the big screen counts each guess and what is left", async ({
   await expectToFit(host);
 });
 
+test("a second tap on the place of a skip does not undo it", async ({
+  page: host,
+  browser,
+}) => {
+  const { an } = await prepare(host, browser, "60");
+  const first = await start(an);
+  const box = (await button(an, "Skip").boundingBox())!;
+  const tap = () =>
+    an.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const back = button(an, "Go back");
+
+  await tap();
+  await expect(secret(an)).not.toHaveText(first);
+  const second = (await secret(an).textContent())!;
+  await expect(back).toBeDisabled();
+  await tap();
+  await expect(back).toBeEnabled();
+  await expect(secret(an)).toHaveText(second);
+
+  // The same holds for going back, which leaves a button in that place too.
+  await tap();
+  await expect(secret(an)).toHaveText(first);
+  await tap();
+  await expect(back).toBeEnabled();
+  await expect(secret(an)).toHaveText(first);
+
+  // Nobody has to wait after a guess, as that tap was elsewhere.
+  await back.click();
+  await expect(secret(an)).toHaveText(second);
+  await button(an, "Guessed").click();
+  await expect(secret(an)).not.toHaveText(second);
+  await expect(back).toBeEnabled({ timeout: 500 });
+});
+
 test("a phone held sideways shows the name and both buttons", async ({
   page: host,
   browser,
