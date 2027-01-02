@@ -48,6 +48,24 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
+test("a host waits when the first requests are refused", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/health", async (route) => {
+    requests += 1;
+    // What a page can tell of a refusal: no answer, except to a request that
+    // does not want to read it.
+    if (requests > 6) await route.continue();
+    else if (requests % 2 === 1) await route.abort();
+    else await route.fulfill({ status: 502 });
+  });
+  await page.goto("/new/fishbowl");
+  await button(page, "Open room").click();
+  await expect(tidying(page)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Join the game!" })
+  ).toBeVisible();
+});
+
 test("guests wait for a sleeping server and then go on", async ({
   page: host,
   browser,
