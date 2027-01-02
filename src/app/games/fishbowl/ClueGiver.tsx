@@ -27,11 +27,17 @@ const Play = styled.section`
   height: calc(100svh - clamp(1rem, 3vh, 3rem) - 1.5rem);
   min-height: 24rem;
   margin: 0 auto;
+  /* Safari may keep taps near the lower edge of the screen for its own bar.
+     Where the height is scarce, the name needs it more. */
+  padding-bottom: clamp(0rem, 100svh - 27rem, 2.25rem);
+  /* Quick taps must not zoom, which could also push a button off the screen. */
+  touch-action: manipulation;
   @media ${sideways} {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 14.5rem;
     gap: 0.6rem 1.75rem;
     max-width: 56rem;
     min-height: 15rem;
+    padding-bottom: clamp(0rem, 100svh - 18rem, 0.75rem);
   }
   /* A notice lies over the lower edge of the paper, and the name moves up. */
   &:has([role="alert"]) ${() => Slip} {

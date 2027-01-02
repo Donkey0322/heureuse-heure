@@ -243,6 +243,31 @@ test("a second tap on the place of a skip does not undo it", async ({
   await expect(back).toBeEnabled({ timeout: 500 });
 });
 
+test("no button is where Safari may keep a tap for itself", async ({
+  page: host,
+  browser,
+}) => {
+  const { an } = await prepare(host, browser, "60");
+  await start(an);
+  // What Safari leaves of an iPhone SE and an iPhone 14, upright and sideways.
+  for (const [width, height] of [
+    [375, 553],
+    [390, 664],
+    [667, 325],
+    [844, 340],
+  ] as const) {
+    await an.setViewportSize({ width, height });
+    await expect
+      .poll(async () => {
+        const box = (await button(an, "Skip").boundingBox())!;
+        return height - box.y - box.height;
+      })
+      .toBeGreaterThanOrEqual(44);
+    await expectToFit(an);
+    await expect(secret(an)).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("a phone held sideways shows the name and both buttons", async ({
   page: host,
   browser,
