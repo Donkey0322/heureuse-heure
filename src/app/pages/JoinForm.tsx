@@ -10,7 +10,7 @@ import { tidySpaces } from "@/utils/text.ts";
 
 import { ErrorNotice } from "@/app/components/ErrorNotice.tsx";
 import { RoomCode } from "@/app/components/RoomCode.tsx";
-import { NameCard, Television } from "@/app/components/Television.tsx";
+import { NameCard, Place, Television } from "@/app/components/Television.tsx";
 import { Arrow, Button, Page } from "@/app/components/ui.tsx";
 import { errorCodeOf, findRoom, joinRoom } from "@/app/lib/api.ts";
 import { behindCurtain, behindCurtainIfAsleep } from "@/app/lib/curtain.ts";
@@ -231,9 +231,9 @@ export function JoinForm({ pin: original, onJoined }: JoinProps) {
               <p>
                 {text.join.place} <b>{pin}</b>
               </p>
-              <div aria-hidden="true">
+              <Place aria-hidden="true">
                 <NameCard nickname={tidySpaces(nickname)} />
-              </div>
+              </Place>
             </>
           )}
         </Television>

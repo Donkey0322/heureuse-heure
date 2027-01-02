@@ -96,6 +96,13 @@ const Friend = styled.i<{ $right?: boolean }>`
   }
 `;
 
+/** As wide as the screen, or the slip would be a share of its own width. */
+export const Place = styled.div`
+  display: grid;
+  justify-items: center;
+  width: 100%;
+`;
+
 const Slip = styled.div<{ $empty: boolean }>`
   min-width: 9.4rem;
   max-width: 94%;
