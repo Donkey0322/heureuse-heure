@@ -71,6 +71,10 @@ const artwork = new Map([
     "wordmark.webp",
     "c23a206ea39de09a374f3b15f9ed32056de1af751debd024ab3cb7abb816a7fa",
   ],
+  [
+    "leave.webp",
+    "de51bfff7a680f2fd7e0fd2cc18da1757878ec97c31074725b45e904395ec10c",
+  ],
 ]);
 const problems = [];
 for (const file of files) {
