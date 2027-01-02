@@ -39,6 +39,13 @@ const Order = styled.div`
 /** Wider than this, a title would take three lines. */
 const LONG = 16;
 
+/** Leaves room for a button and a band on a small phone. */
+const SmallScene = styled(Scene)`
+  @media (max-height: 37rem) and (orientation: portrait) {
+    width: 11svh;
+  }
+`;
+
 const shout = keyframes`
   0%, 100% { transform: none; }
   8%, 24% { transform: scale(1.05) rotate(-3deg); }
@@ -244,20 +251,34 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
   }
   const team = view.teams.findIndex((ids) => ids.includes(me.id));
   const name = nicknameOf(snapshot, next.performerId);
+  const { secondsLeft } = next;
   const shared = {
     snapshot,
     news: <LastTurn turn={turn} round={view.round} />,
+    band: turn?.performerId === me.id && (
+      <Band $calm>{text.result.askHost}</Band>
+    ),
   };
   if (next.performerId === me.id) {
     return (
       <Situation
         {...shared}
         fill={teamFills[team]}
-        art={<Scene $scene="star" />}
-        title={text.play.yourTurnNow(name)}
+        art={
+          shared.band ? <SmallScene $scene="star" /> : <Scene $scene="star" />
+        }
+        title={
+          secondsLeft === null
+            ? text.play.yourTurnNow(name)
+            : text.play.goOn(name)
+        }
         alone
       >
-        <p>{text.play.howToStart}</p>
+        <p>
+          {secondsLeft === null
+            ? text.play.howToStart
+            : text.play.goOnHint(secondsLeft)}
+        </p>
         <StartTurn key={view.version} version={view.version} send={send} />
       </Situation>
     );
@@ -270,7 +291,11 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
         art={<Scene $scene="bowl" />}
         title={text.play.getReady}
       >
-        <p>{text.play.waitingForClues(name)}</p>
+        <p>
+          {secondsLeft === null
+            ? text.play.waitingForClues(name)
+            : text.play.goOnSoon(name, secondsLeft)}
+        </p>
       </Situation>
     );
   }
@@ -289,12 +314,17 @@ export function Waiting({ snapshot, send, serverNow }: Props) {
     <Situation
       {...shared}
       art={<Scene $scene="waiting" />}
-      title={text.play.nextTeam(text.teamNames[next.team]!)}
-      band={
-        turn?.performerId === me.id && <Band $calm>{text.result.askHost}</Band>
+      title={
+        secondsLeft === null
+          ? text.play.nextTeam(text.teamNames[next.team]!)
+          : text.play.teamGoesOn(text.teamNames[next.team]!)
       }
     >
-      <p>{text.play.waitingForStart(name)}</p>
+      <p>
+        {secondsLeft === null
+          ? text.play.waitingForStart(name)
+          : text.play.goOnSoon(name, secondsLeft)}
+      </p>
     </Situation>
   );
 }

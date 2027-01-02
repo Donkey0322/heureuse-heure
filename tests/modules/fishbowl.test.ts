@@ -109,9 +109,10 @@ class Game {
     return this.tick(this.turn.deadlineAt + GRACE_MS);
   }
 
-  /** Plays a turn: this many guesses, and then the time runs out. */
+  /** Plays a turn: this many guesses in the last moment, and the time is up. */
   play(guesses: number) {
     this.open();
+    this.now = this.turn.deadlineAt;
     for (let i = 0; i < guesses; i++) this.act("guess");
     if (this.state.phase === "ACTIVE") this.timeOut();
     return this;
@@ -466,6 +467,100 @@ describe("three rounds", () => {
   it("ranks tied teams equally", () => {
     expect(rank([3, 3])).toEqual([1, 1]);
     expect(rank([1, 5, 5])).toEqual([3, 1, 1]);
+  });
+});
+
+describe("a turn that empties the bowl", () => {
+  /** The first clue giver guesses every name and has this much time left. */
+  const emptied = (rest: number, game = ready()) => {
+    game.open();
+    game.act("guess").act("guess").act("guess");
+    game.now = game.turn.deadlineAt - rest;
+    return game.act("guess");
+  };
+
+  it("goes on in the next round with the time it had left", () => {
+    const game = emptied(20_400);
+    expect(game.view()).toMatchObject({
+      phase: "WAITING",
+      round: 1,
+      prompts: { left: 4 },
+      next: { round: 1, team: 0, performerId: "p1", secondsLeft: 21 },
+    });
+    // The clock stands still until the same clue giver starts it again.
+    game.now += 600_000;
+    expect(codeOf(() => game.guarded(player("p3"), "start"))).toBe("FORBIDDEN");
+    game.open();
+    expect(game.turn).toMatchObject({
+      round: 1,
+      performerId: "p1",
+      deadlineAt: game.now + 20_400,
+    });
+    expect(game.view().turn!.fullMs).toBe(TURN);
+  });
+
+  it("takes nobody's place in the order", () => {
+    const game = emptied(20_000).open();
+    expect(game.view().follower).toBe("p3");
+    game.timeOut();
+    expect(game.view().next).toMatchObject({
+      team: 1,
+      performerId: "p3",
+      secondsLeft: null,
+    });
+    game.play(0);
+    expect(game.view().next!.performerId).toBe("p2");
+  });
+
+  it("can go on through every round until the game is over", () => {
+    const game = emptied(20_000);
+    emptied(5_000, game);
+    expect(game.view().next).toMatchObject({ round: 2, secondsLeft: 5 });
+    emptied(1_000, game);
+    expect(game.view()).toMatchObject({
+      phase: "FINISHED",
+      next: null,
+      scores: [12, 0],
+    });
+  });
+
+  it.each([999, 0, -GRACE_MS + 1])(
+    "is over with %i milliseconds left",
+    (rest) => {
+      expect(emptied(rest).view().next).toMatchObject({
+        team: 1,
+        performerId: "p3",
+        secondsLeft: null,
+      });
+    }
+  );
+
+  it("goes on in the same round if a guess did not count", () => {
+    const game = emptied(20_000);
+    const [mistake] = game.turn.guesses;
+    game.recount(mistake!.promptId);
+    expect(game.view().next).toMatchObject({
+      round: 0,
+      performerId: "p1",
+      secondsLeft: 20,
+    });
+    expect(game.open().turn.queue).toEqual([mistake!.promptId]);
+  });
+
+  it("can be rebuilt from the log", () => {
+    const game = emptied(20_000).open().act("skip").timeOut();
+    const saved = JSON.parse(JSON.stringify(game.events)) as MatchEvent[];
+    expect(replay(fishbowl, game.settings, saved)).toEqual(game.state);
+  });
+
+  it("can be finished by a teammate", () => {
+    const game = emptied(20_000);
+    game.guarded(host, "substitute", { performerId: "p2" }).open();
+    expect(game.turn).toMatchObject({
+      performerId: "p2",
+      deadlineAt: game.now + 20_000,
+    });
+    expect(game.timeOut().view().next!.performerId).toBe("p3");
   });
 });
 

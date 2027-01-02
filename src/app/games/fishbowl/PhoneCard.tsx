@@ -152,6 +152,9 @@ export const Band = styled.div<{ $calm?: boolean }>`
   font-weight: ${({ $calm }) => ($calm ? 600 : 700)};
   line-height: 1.25;
   text-wrap: balance;
+  @media ${sideways} {
+    padding-block: 0.3rem;
+  }
 `;
 
 /** Everything below the card. It stands beside the card on a phone's side. */

@@ -29,6 +29,8 @@ export type Turn = {
   round: number;
   team: number;
   performerId: string;
+  /** Goes on with the time that the turn before it had left. */
+  resumed: boolean;
   openedAt: number;
   deadlineAt: number;
   closedAt: number | null;

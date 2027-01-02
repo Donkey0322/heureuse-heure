@@ -79,6 +79,17 @@ test("a whole game with a skip, a mistake and a second match", async ({
   }
   await expectNoNames([host, bao, cai, ding]);
 
+  // The same clue giver goes on, and the clock waits for them.
+  await expect(an.getByText("Keep going, 安!")).toBeVisible();
+  await expect(
+    cai.getByText(/^安 goes on with \d+ seconds left/)
+  ).toBeVisible();
+  await expect(bao.getByText("Team A goes on")).toBeVisible();
+  await expect(host.getByText(/^\d+ seconds left. Go on/)).toBeVisible();
+  const hint = (await an.getByText(/^You have \d+ seconds/).textContent())!;
+  const rest = Number(/\d+/.exec(hint)![0]);
+  expect(rest).toBeLessThan(60);
+
   // The last tap was a mistake, so round 1 goes on with that name.
   await expect(an.getByText("Ask the host to fix the score")).toBeVisible();
   await expect(host.getByText(first)).toBeHidden();
@@ -95,13 +106,20 @@ test("a whole game with a skip, a mistake and a second match", async ({
     await expect(page.getByText("Round 1 is over")).toBeHidden();
     await expect(score(page, "A")).toHaveText("3");
   }
-  expect(await start(bao)).toBe(first);
-  await guess(bao);
-  await expect(score(host, "B")).toHaveText("1");
-  await expect(an.getByText("Tapped by mistake?")).toBeHidden();
+  expect(await start(an)).toBe(first);
+  const shown = Number(await an.getByRole("timer").textContent());
+  expect(shown).toBeLessThanOrEqual(rest);
+  // All the time spent on fixing the score did not count.
+  expect(shown).toBeGreaterThanOrEqual(rest - 2);
+  await guess(an);
+  await expect(score(host, "A")).toHaveText("4");
 
-  // Rounds 2 and 3 use the same names again.
+  // Rounds 2 and 3 use the same names again. A teammate may take over.
   await expect(host.getByText("One word only")).toBeVisible();
+  await host.getByText("安 is away?").click();
+  await button(host, "彩").click();
+  await expect(cai.getByText("Keep going, 彩!")).toBeVisible();
+  await expect(an.getByText("Ask the host to fix the score")).toBeVisible();
   const owed = await start(cai);
   await button(cai, "Skip").click();
   await expect(secret(cai)).not.toHaveText(owed);
@@ -114,11 +132,11 @@ test("a whole game with a skip, a mistake and a second match", async ({
   for (let i = 0; i < 3; i++) await guess(cai);
   // Nobody has to wait for the celebration.
   await expect(host.getByText("Round 2 is over")).toBeVisible();
-  await start(ding);
+  await start(cai);
   await expect(host.getByRole("timer")).toBeVisible();
   await expect(host.getByText("Round 2 is over")).toBeHidden();
   await expect(host.getByText("No words, no sounds")).toBeVisible();
-  for (let i = 0; i < 4; i++) await guess(ding);
+  for (let i = 0; i < 4; i++) await guess(cai);
 
   // Each phone tells its owner what the result means for them.
   for (const [page, title] of [
@@ -127,11 +145,11 @@ test("a whole game with a skip, a mistake and a second match", async ({
     [ding, "Good game!"],
   ] as const) {
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(score(page, "A")).toHaveText("7");
-    await expect(score(page, "B")).toHaveText("5");
+    await expect(score(page, "A")).toHaveText("12");
+    await expect(score(page, "B")).toHaveText("0");
   }
-  await expect(ding.getByText("Team A wins by 2 points")).toBeVisible();
-  await expect(ding.getByText("Ask the host to fix the score")).toBeVisible();
+  await expect(ding.getByText("Team A wins by 12 points")).toBeVisible();
+  await expect(cai.getByText("Ask the host to fix the score")).toBeVisible();
   await expect(an.getByText("Ask the host to fix the score")).toBeHidden();
   await expectToFit(an);
   await button(an, "See all 4 names").click();
@@ -139,11 +157,11 @@ test("a whole game with a skip, a mistake and a second match", async ({
   await expect(an.getByRole("listitem").getByText(first)).toBeVisible();
   // The big screen belongs to the winners, and fits on a TV.
   await expect(host.getByRole("listitem").getByText("安")).toBeVisible();
-  const shown = host.getByRole("listitem").getByText(first);
-  await expect(shown).toBeHidden();
+  const listed = host.getByRole("listitem").getByText(first);
+  await expect(listed).toBeHidden();
   await expectToFit(host);
   await button(host, "See all 4 names").click();
-  await expect(shown).toBeVisible();
+  await expect(listed).toBeVisible();
   await host.keyboard.press("Escape");
 
   // Same room, same people, fresh names.
@@ -166,6 +184,21 @@ test("nobody has to scroll while waiting", async ({ page: host, browser }) => {
   await expect(bao.getByText("You give clues next!")).toBeVisible();
   await expect(cai.getByText("Shout your guesses!")).toBeVisible();
   await fits();
+
+  // Whoever goes on has the most to read.
+  for (let i = 0; i < 4; i++) await guess(an);
+  await expect(an.getByText("Keep going, 安!")).toBeVisible();
+  for (const [width, height] of [
+    [375, 553],
+    [390, 664],
+    [844, 340],
+  ] as const) {
+    for (const phone of [an, bao, cai]) {
+      await phone.setViewportSize({ width, height });
+      await expectToFit(phone);
+    }
+    await expect(button(an, "Start the clock")).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("a long word shrinks instead of being split", async ({

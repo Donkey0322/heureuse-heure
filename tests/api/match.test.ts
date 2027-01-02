@@ -29,14 +29,26 @@ async function timeOut(room: Room, closesAt: number) {
   await room.refresh();
 }
 
+/** Guesses the last names just as the time is up, so that nothing is left. */
+async function guessAtTheBell(
+  room: Room,
+  { performer, closesAt }: { performer: string; closesAt: number },
+  count: number
+) {
+  test.time.now = closesAt - 1;
+  await room.guess(performer, count);
+}
+
 describe("a whole match", () => {
   it("plays three rounds, reconciles and starts another match", async () => {
     const room = await prepared();
     // Team A empties the bowl once, and team B needs two turns for it.
     for (const guesses of [4, 1, 0, 3]) {
-      const { performer, closesAt } = await room.startTurn();
-      await room.guess(performer, guesses);
-      if ((await room.view()).phase === "ACTIVE") await timeOut(room, closesAt);
+      const turn = await room.startTurn();
+      await guessAtTheBell(room, turn, guesses);
+      if ((await room.view()).phase === "ACTIVE") {
+        await timeOut(room, turn.closesAt);
+      }
     }
     const { performer } = await room.startTurn();
     const left = room.envelope("guess", await room.shown(performer));
@@ -76,12 +88,39 @@ describe("a whole match", () => {
     expect(stored).toMatchObject({ phase: "FINISHED" });
   });
 
+  it("keeps the time that a turn had left when it emptied the bowl", async () => {
+    const room = await prepared();
+    const { performer, closesAt } = await room.startTurn();
+    const { next } = await room.view();
+    expect(next).toBeNull();
+    // With 20 seconds left on the clock, and one more for taps on their way.
+    test.time.now = closesAt - 21_000;
+    await room.guess(performer, 4);
+    test.time.now += 300_000;
+    await closeOverdueMatches(test.database);
+    expect(await room.view()).toMatchObject({
+      phase: "WAITING",
+      round: 1,
+      next: { team: 0, secondsLeft: 20 },
+    });
+    const again = await room.startTurn();
+    expect(again.performer).toBe(performer);
+    expect(again.closesAt).toBe(test.time.now + 21_000);
+    await timeOut(room, again.closesAt);
+    expect((await room.view()).next).toMatchObject({
+      team: 1,
+      secondsLeft: null,
+    });
+    await expectReplayMatches(room);
+  });
+
   it("lets the host take back a guess, even one that ended the game", async () => {
     const room = await prepared();
     let performer = "";
     for (let round = 0; round < 3; round++) {
-      ({ performer } = await room.startTurn());
-      await room.guess(performer, 4);
+      const turn = await room.startTurn();
+      ({ performer } = turn);
+      await guessAtTheBell(room, turn, 4);
     }
     const { phase, guesses, turn } = await room.view();
     expect(phase).toBe("FINISHED");
