@@ -376,6 +376,8 @@ export const text = {
     guessed: "Guessed",
     skip: "Skip for now",
     goBack: (name: string) => `Go back to “${name}”`,
+    /** Where the button to skip would be. */
+    lastName: "Last one in the bowl!",
     secret: "Name to describe",
     soFar: "guessed",
   },

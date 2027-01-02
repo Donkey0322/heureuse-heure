@@ -296,6 +296,19 @@ const SecondButton = styled(PlainButton)`
   }
 `;
 
+/** Says why there is no second button, and does not look like one. */
+const LastName = styled.p`
+  align-self: center;
+  && {
+    margin: 0;
+  }
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+`;
+
 const Icon = ({ path, width = 2.8 }: { path: string; width?: number }) => (
   <svg
     aria-hidden="true"
@@ -374,6 +387,7 @@ function PromptActions({
           <span>{text.play.goBack(other.text)}</span>
         </SecondButton>
       )}
+      {!canSkip && !other && <LastName>{text.play.lastName}</LastName>}
       <OverPaper>
         <RejectionNotice rejection={rejection} />
       </OverPaper>

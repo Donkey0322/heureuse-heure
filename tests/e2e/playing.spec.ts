@@ -56,6 +56,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
 
   // One name is owed now. All that is left is changing between the two names.
   await expect(button(an, "Skip")).toBeHidden();
+  await expect(an.getByText("Last one in the bowl!")).toBeHidden();
   await button(an, `Go back to “${first}”`).click();
   await expect(secret(an)).toHaveText(first);
   await expect(button(an, "Skip")).toBeHidden();
@@ -66,6 +67,7 @@ test("a whole game with a skip, a mistake and a second match", async ({
   // The skipped name comes back, and it is the last one.
   await expect(secret(an)).toHaveText(first);
   await expect(button(an, "Go back")).toBeHidden();
+  await expect(an.getByText("Last one in the bowl!")).toBeVisible();
   await guess(an);
   for (const page of [host, an, bao]) {
     await expect(page.getByText("Round 1 is over")).toBeVisible();
